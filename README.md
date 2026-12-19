@@ -144,6 +144,7 @@ firebase emulators:start --only firestore
 |---|---|---|
 | `GEMINI_API_KEY` | Gemini API 金鑰 | — |
 | `GEMINI_MODEL` | 使用的 Gemini 模型 | `gemini-flash-latest` |
+| `GEMINI_THINKING_LEVEL` | 思考程度 `LOW` / `MEDIUM` / `HIGH`（部分模型支援 `MINIMAL`），越低回應越快 | `LOW` |
 | `GOOGLE_APPLICATION_CREDENTIALS` | Firebase 服務帳戶 JSON 路徑 | — |
 | `FIREBASE_PROJECT_ID` | Firebase 專案 ID | — |
 | `FIRESTORE_EMULATOR_HOST` | 設定後改連本機模擬器 | — |
@@ -246,6 +247,7 @@ git push -u origin main
 
 - **新增景點**：編輯 `data/destinations.json` 後重新 `npm run seed`（同 id 會覆寫），或呼叫 `POST /api/destinations`。
 - **調整 AI 的語氣與規則**：修改 `src/llm.ts` 的 `SYSTEM_PROMPT`。
+- **回應逾時**：單次回答超過 90 秒會中止並提示使用者重試；使用者關閉頁面時也會中止請求（`src/server.ts`）。
 - **更換 Gemini 模型**：設定 `GEMINI_MODEL`（`npm run models` 可查詢）。`gemini-flash-latest` 是會自動指向最新 Flash 的別名；正式上線建議改填固定版本，避免模型更新造成回答風格改變。
 
 ## 費用說明

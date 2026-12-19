@@ -1,4 +1,4 @@
-import { ApiError, GoogleGenAI, type Content } from "@google/genai";
+import { ApiError, GoogleGenAI, ThinkingLevel, type Content } from "@google/genai";
 import { config } from "./config.js";
 import { childLogger } from "./logger.js";
 import { toDocumentText, type RetrievedDoc } from "./rag.js";
@@ -25,7 +25,7 @@ export interface AnswerResult {
   text: string;
   stopReason: string | null;
   model: string;
-  usage: { inputTokens: number; outputTokens: number };
+  usage: { inputTokens: number; outputTokens: number; thinkingTokens: number };
 }
 
 function buildUserMessage(question: string, docs: RetrievedDoc[]): string {
@@ -44,6 +44,7 @@ export async function streamAnswer(
   question: string,
   docs: RetrievedDoc[],
   onText: (delta: string) => void,
+  signal?: AbortSignal,
 ): Promise<AnswerResult> {
   const start = Date.now();
   // Gemini 的角色名稱是 "user" / "model"
@@ -58,13 +59,17 @@ export async function streamAnswer(
   const stream = await ai.models.generateContentStream({
     model: config.geminiModel,
     contents,
-    config: { systemInstruction: SYSTEM_PROMPT },
+    config: {
+      systemInstruction: SYSTEM_PROMPT,
+      thinkingConfig: { thinkingLevel: config.geminiThinkingLevel as ThinkingLevel },
+      abortSignal: signal,
+    },
   });
 
   let text = "";
   let stopReason: string | null = null;
   let model: string = config.geminiModel;
-  let usage = { inputTokens: 0, outputTokens: 0 };
+  let usage = { inputTokens: 0, outputTokens: 0, thinkingTokens: 0 };
   let blockReason: string | undefined;
 
   for await (const chunk of stream) {
@@ -80,6 +85,7 @@ export async function streamAnswer(
       usage = {
         inputTokens: chunk.usageMetadata.promptTokenCount ?? 0,
         outputTokens: chunk.usageMetadata.candidatesTokenCount ?? 0,
+        thinkingTokens: chunk.usageMetadata.thoughtsTokenCount ?? 0,
       };
     }
   }

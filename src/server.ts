@@ -81,6 +81,10 @@ app.post("/api/chat", async (req, res) => {
   res.setHeader("Cache-Control", "no-cache");
   res.setHeader("Connection", "keep-alive");
   res.flushHeaders();
+  // 逾時 90 秒，或使用者關掉頁面時，中止 Gemini 請求
+  const clientGone = new AbortController();
+  res.on("close", () => clientGone.abort());
+  const signal = AbortSignal.any([AbortSignal.timeout(90_000), clientGone.signal]);
   const send = (event: string, data: unknown) =>
     res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
 
@@ -93,7 +97,13 @@ app.post("/api/chat", async (req, res) => {
     });
 
     // 2) Generate：把檢索結果交給 Gemini 產生回答
-    const result = await streamAnswer(history, message, docs, (delta) => send("delta", { text: delta }));
+    const result = await streamAnswer(
+      history,
+      message,
+      docs,
+      (delta) => send("delta", { text: delta }),
+      signal,
+    );
 
     // 3) 存到 Firestore：chats/{sessionId}/messages
     const session = db.collection(COLLECTIONS.chats).doc(sessionId);
@@ -110,9 +120,14 @@ app.post("/api/chat", async (req, res) => {
 
     send("done", { sessionId, stopReason: result.stopReason, usage: result.usage });
   } catch (err) {
+    if (clientGone.signal.aborted) {
+      req.log.info({ sessionId }, "Client disconnected, request aborted");
+      return;
+    }
     req.log.error({ err, sessionId }, "Chat failed");
     let msg = "伺服器發生錯誤，請稍後再試。";
-    if (err instanceof ApiError) {
+    if (err instanceof Error && err.name === "TimeoutError") msg = "AI 回應逾時，請再試一次。";
+    else if (err instanceof ApiError) {
       if (err.status === 400 || err.status === 401 || err.status === 403)
         msg = "Gemini API 驗證失敗或請求無效，請檢查 GEMINI_API_KEY 與 GEMINI_MODEL。";
       else if (err.status === 404) msg = "找不到指定的 Gemini 模型，請檢查 GEMINI_MODEL（可執行 npm run models 查詢）。";
