@@ -1,0 +1,272 @@
+import { ApiError, GoogleGenAI } from "@google/genai";
+import { z } from "zod";
+import { config } from "./config.js";
+import { isTransient } from "./errors.js";
+import { childLogger } from "./logger.js";
+import { toDocumentText, type PublicDestination, type RetrievedDoc } from "./rag.js";
+
+const log = childLogger("plan");
+const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+
+/* ------------------------------------------------------------------ */
+/* 行程資料結構                                                         */
+/* ------------------------------------------------------------------ */
+
+export const ActivitySchema = z.object({
+  id: z.string().optional(),
+  placeId: z.string().nullable().default(null),
+  kind: z.enum(["sight", "food", "hotel", "shopping", "transport", "other"]).default("sight"),
+  time: z.string().regex(/^\d{1,2}:\d{2}$/).nullable().default(null),
+  name: z.string().min(1).max(80),
+  description: z.string().max(400).default(""),
+  durationMinutes: z.number().int().min(0).max(1440).nullable().default(null),
+  /** 每人預估費用（TWD），AI 估算 */
+  estimatedCost: z.number().min(0).max(1_000_000).nullable().default(null),
+  transport: z.string().max(40).nullable().default(null),
+  /** 前往下一站的交通時間（分鐘），AI 估算 */
+  transportMinutes: z.number().int().min(0).max(1440).nullable().default(null),
+  latitude: z.number().min(-90).max(90).nullable().default(null),
+  longitude: z.number().min(-180).max(180).nullable().default(null),
+  /** 座標來源；AI 不得提供座標，只能來自資料庫或地理編碼服務 */
+  geoSource: z.string().nullable().default(null),
+  imageUrl: z.string().nullable().default(null),
+  note: z.string().max(500).default(""),
+});
+
+export const DaySchema = z.object({
+  day: z.number().int().min(1),
+  title: z.string().max(60).default(""),
+  activities: z.array(ActivitySchema).default([]),
+});
+
+export const PlanSchema = z.object({
+  destination: z.string().min(1),
+  destinationId: z.string().nullable().default(null),
+  duration: z.number().int().min(1).max(30),
+  travelers: z.number().int().min(1).max(50).default(1),
+  startDate: z.string().nullable().default(null),
+  currency: z.literal("TWD").default("TWD"),
+  /** 全團預估總預算（TWD），AI 估算 */
+  estimatedBudget: z.number().min(0).nullable().default(null),
+  summary: z.string().max(1000).default(""),
+  tips: z.array(z.string().max(200)).max(10).default([]),
+  days: z.array(DaySchema).min(1),
+});
+export type Plan = z.infer<typeof PlanSchema>;
+
+/** 給 Gemini 的 JSON Schema（不含座標與圖片欄位：那些不能由 AI 產生） */
+const RESPONSE_SCHEMA = {
+  type: "object",
+  properties: {
+    destination: { type: "string", description: "旅遊目的地名稱" },
+    destinationId: { type: ["string", "null"], description: "若目的地是資料庫中的景點，填該景點 id，否則 null" },
+    duration: { type: "integer", description: "旅遊天數" },
+    travelers: { type: "integer", description: "旅遊人數" },
+    estimatedBudget: { type: ["integer", "null"], description: "全團預估總花費（新台幣），不確定時 null" },
+    summary: { type: "string", description: "用 2–3 句繁體中文說明這份行程的重點" },
+    tips: { type: "array", items: { type: "string" }, description: "最多 5 條實用提醒" },
+    days: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          day: { type: "integer" },
+          title: { type: "string", description: "當天主題，10 字內" },
+          activities: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                placeId: { type: ["string", "null"], description: "只有當這個活動就是資料庫中的某個景點時才填 id" },
+                kind: { type: "string", enum: ["sight", "food", "hotel", "shopping", "transport", "other"] },
+                time: { type: "string", description: "抵達時間 HH:MM" },
+                name: { type: "string", description: "真實存在的地點名稱（用當地常用名稱，方便地圖查詢）" },
+                description: { type: "string", description: "一句話介紹" },
+                durationMinutes: { type: "integer", description: "建議停留分鐘數" },
+                estimatedCost: { type: ["integer", "null"], description: "每人預估費用（新台幣），免費填 0，不確定填 null" },
+                transport: { type: ["string", "null"], description: "前往下一站的交通方式，最後一站填 null" },
+                transportMinutes: { type: ["integer", "null"], description: "前往下一站約需分鐘數，不確定填 null" },
+              },
+              required: ["kind", "time", "name", "description", "durationMinutes", "estimatedCost", "transport", "transportMinutes", "placeId"],
+            },
+          },
+        },
+        required: ["day", "title", "activities"],
+      },
+    },
+  },
+  required: ["destination", "destinationId", "duration", "travelers", "estimatedBudget", "summary", "tips", "days"],
+} as const;
+
+const SYSTEM = `你是「旅途小幫手」的行程規劃引擎，只輸出符合 JSON Schema 的行程資料，所有文字使用繁體中文（台灣）。
+規則：
+1. 優先使用 <documents> 中資料庫景點的資訊；活動名稱必須是真實存在的地點，不要虛構店名。
+2. 依天數安排，每天 3–6 個活動，時間由早到晚、動線順路，包含用餐。
+3. 費用與交通時間都是估算：不確定就填 null，不要捏造精確票價。
+4. destinationId 與 placeId 只能填 <documents> 裡出現的 id，否則填 null。
+5. 修改既有行程時，只改使用者要求的部分，其他天與活動盡量保持原樣（名稱、時間、順序）。`;
+
+export interface PlanRequest {
+  request: string;
+  days?: number;
+  travelers?: number;
+  budget?: number;
+  startDate?: string;
+  currentPlan?: Plan;
+  instruction?: string;
+}
+
+export interface PlanResult {
+  plan: Plan | null;
+  /** JSON 解析失敗時的文字回答 */
+  text: string | null;
+  model: string;
+  ms: number;
+}
+
+function buildPrompt(req: PlanRequest, docs: RetrievedDoc[]): string {
+  const docText = docs
+    .map((d) => `<document id="${d.id}">\n${toDocumentText(d)}\n</document>`)
+    .join("\n");
+  const conditions = [
+    req.days ? `天數：${req.days} 天` : "",
+    req.travelers ? `人數：${req.travelers} 人` : "",
+    req.budget ? `總預算：約新台幣 ${req.budget} 元` : "",
+    req.startDate ? `出發日期：${req.startDate}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  if (req.currentPlan && req.instruction) {
+    return `<documents>\n${docText}\n</documents>
+
+目前的行程（JSON）：
+${JSON.stringify(stripForPrompt(req.currentPlan))}
+
+修改要求：${req.instruction}
+${conditions ? `使用者條件：\n${conditions}\n` : ""}
+請輸出修改後的完整行程。`;
+  }
+  return `<documents>\n${docText}\n</documents>
+
+使用者需求：${req.request}
+${conditions ? `使用者條件：\n${conditions}` : ""}`;
+}
+
+/** 傳給 AI 時移除座標等非 AI 欄位，減少 token */
+function stripForPrompt(plan: Plan) {
+  return {
+    ...plan,
+    days: plan.days.map((d) => ({
+      ...d,
+      activities: d.activities.map(({ latitude, longitude, geoSource, imageUrl, id, ...a }) => a),
+    })),
+  };
+}
+
+let seq = 0;
+const newId = () => `a${Date.now().toString(36)}${(seq++).toString(36)}`;
+
+/**
+ * 驗證並整理 AI 回傳的行程：
+ *  - 結構不合法 → 回傳 null
+ *  - 不存在的 placeId / destinationId → null
+ *  - 座標只從資料庫景點帶入，AI 不能提供
+ */
+export function normalizePlan(raw: unknown, known: Map<string, PublicDestination>, req: Partial<PlanRequest> = {}): Plan | null {
+  const parsed = PlanSchema.safeParse(raw);
+  if (!parsed.success) {
+    log.warn({ issues: parsed.error.issues.slice(0, 5) }, "Plan JSON failed validation");
+    return null;
+  }
+  const plan = parsed.data;
+  if (plan.destinationId && !known.has(plan.destinationId)) plan.destinationId = null;
+  plan.days = plan.days
+    .sort((a, b) => a.day - b.day)
+    .map((d, i) => ({ ...d, day: i + 1 }));
+  plan.duration = plan.days.length;
+  if (req.startDate) plan.startDate = req.startDate;
+  for (const day of plan.days) {
+    for (const a of day.activities) {
+      a.id = a.id || newId();
+      a.latitude = null;
+      a.longitude = null;
+      a.geoSource = null;
+      a.imageUrl = null;
+      if (a.placeId && !known.has(a.placeId)) a.placeId = null;
+      const place = a.placeId ? known.get(a.placeId) : undefined;
+      if (place?.location) {
+        a.latitude = place.location.lat;
+        a.longitude = place.location.lng;
+        a.geoSource = `資料庫：${place.location.source}`;
+      }
+      if (place?.image) a.imageUrl = place.image.url;
+    }
+  }
+  return plan;
+}
+
+/** 把舊行程中已經查到的座標，帶回 AI 修改後同名的活動 */
+export function carryOverGeo(next: Plan, prev?: Plan): Plan {
+  if (!prev) return next;
+  const byName = new Map<string, z.infer<typeof ActivitySchema>>();
+  for (const d of prev.days) for (const a of d.activities) byName.set(a.name, a);
+  for (const d of next.days)
+    for (const a of d.activities) {
+      const old = byName.get(a.name);
+      if (!old) continue;
+      if (a.latitude == null && old.latitude != null) {
+        a.latitude = old.latitude;
+        a.longitude = old.longitude;
+        a.geoSource = old.geoSource;
+      }
+      if (old.note && !a.note) a.note = old.note;
+    }
+  return next;
+}
+
+export async function generatePlan(
+  req: PlanRequest,
+  docs: RetrievedDoc[],
+  known: Map<string, PublicDestination>,
+  signal?: AbortSignal,
+): Promise<PlanResult> {
+  const start = Date.now();
+  const call = () =>
+    ai.models.generateContent({
+      model: config.geminiModel,
+      contents: [{ role: "user", parts: [{ text: buildPrompt(req, docs) }] }],
+      config: {
+        systemInstruction: SYSTEM,
+        responseMimeType: "application/json",
+        responseJsonSchema: RESPONSE_SCHEMA,
+        abortSignal: signal,
+      },
+    });
+  let response;
+  try {
+    response = await call();
+  } catch (err) {
+    // 伺服器忙碌（503）時等一下重試一次，仍失敗才回報給使用者
+    if (!isTransient(err) || signal?.aborted) throw err;
+    log.warn({ err }, "Gemini busy, retrying plan once");
+    await new Promise((r) => setTimeout(r, 1500));
+    response = await call();
+  }
+  const text = response.text ?? "";
+  let plan: Plan | null = null;
+  try {
+    plan = normalizePlan(JSON.parse(text), known, req);
+  } catch (err) {
+    log.warn({ err, preview: text.slice(0, 200) }, "Plan JSON parse failed");
+  }
+  if (plan) plan = carryOverGeo(plan, req.currentPlan);
+  const result = { plan, text: plan ? null : text, model: response.modelVersion ?? config.geminiModel, ms: Date.now() - start };
+  log.info(
+    { ms: result.ms, ok: Boolean(plan), days: plan?.days.length, usage: response.usageMetadata, instruction: req.instruction },
+    "Plan generated",
+  );
+  return result;
+}
+
+export { ApiError };

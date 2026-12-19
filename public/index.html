@@ -1,44 +1,125 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant-TW">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>旅途小幫手｜AI 旅遊規劃</title>
-  <link rel="stylesheet" href="/style.css" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="旅途小幫手：探索世界的美好，讓 AI 為你規劃專屬旅程。景點探索、每日行程、互動地圖與預算管理一次搞定。" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>旅途小幫手｜AI 智慧旅遊規劃</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <script>
+    // 在載入 CSS 前套用深色模式，避免閃爍
+    (function () {
+      try {
+        var t = JSON.parse(localStorage.getItem("travel.v1") || "{}").theme;
+        if (!t) t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;800&display=swap" />
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css" />
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/layout.css" />
+  <link rel="stylesheet" href="/css/pages.css" />
+  <link rel="stylesheet" href="/css/print.css" />
 </head>
 <body>
-  <header class="hero">
-    <div class="hero-inner">
-      <h1>旅途小幫手</h1>
-      <p>告訴我你想去哪、玩幾天、喜歡什麼，我會從景點資料庫找資料，幫你排行程。</p>
+  <a class="skip-link" href="#app">跳到主要內容</a>
+
+  <header class="navbar" id="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="#/" aria-label="旅途小幫手 首頁">
+        <span class="brand-mark"><i data-lucide="compass"></i></span>
+        <span>旅途小幫手</span>
+      </a>
+      <nav aria-label="主要導覽">
+        <ul class="nav-links">
+          <li><a class="nav-link" href="#/" data-route="home">首頁</a></li>
+          <li><a class="nav-link" href="#/explore" data-route="explore">探索景點</a></li>
+          <li><a class="nav-link" href="#/planner" data-route="planner">AI 行程規劃</a></li>
+          <li><a class="nav-link" href="#/trips" data-route="trips">我的行程</a></li>
+          <li><a class="nav-link" href="#/favorites" data-route="favorites">我的收藏</a></li>
+        </ul>
+      </nav>
+      <div class="nav-actions">
+        <button class="icon-btn" id="open-search" type="button" aria-label="搜尋景點（快捷鍵 /）" title="搜尋（/）"><i data-lucide="search"></i></button>
+        <button class="icon-btn" id="theme-toggle" type="button" aria-label="切換深色模式" aria-pressed="false"><i data-lucide="moon"></i></button>
+        <button class="icon-btn nav-burger" id="open-drawer" type="button" aria-label="開啟選單" aria-expanded="false" aria-controls="drawer"><i data-lucide="menu"></i></button>
+      </div>
     </div>
   </header>
 
-  <main class="layout">
-    <section class="chat" aria-label="AI 旅遊助理">
-      <div id="messages" class="messages">
-        <div class="msg assistant">
-          <div class="bubble">嗨！想去哪裡玩呢？可以試試看下面的問題 👇</div>
+  <div class="drawer" id="drawer" aria-hidden="true">
+    <div class="drawer-backdrop" data-close></div>
+    <nav class="drawer-panel" aria-label="行動版導覽">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <span class="brand"><span class="brand-mark"><i data-lucide="compass"></i></span>旅途小幫手</span>
+        <button class="icon-btn" type="button" data-close aria-label="關閉選單"><i data-lucide="x"></i></button>
+      </div>
+      <a class="nav-link" href="#/" data-route="home"><i data-lucide="home"></i>&nbsp; 首頁</a>
+      <a class="nav-link" href="#/explore" data-route="explore"><i data-lucide="map"></i>&nbsp; 探索景點</a>
+      <a class="nav-link" href="#/planner" data-route="planner"><i data-lucide="sparkles"></i>&nbsp; AI 行程規劃</a>
+      <a class="nav-link" href="#/trips" data-route="trips"><i data-lucide="calendar-days"></i>&nbsp; 我的行程</a>
+      <a class="nav-link" href="#/favorites" data-route="favorites"><i data-lucide="heart"></i>&nbsp; 我的收藏</a>
+      <a class="nav-link" href="#/quiz" data-route="quiz"><i data-lucide="wand-sparkles"></i>&nbsp; 旅遊偏好測驗</a>
+      <a class="nav-link" href="#/compare" data-route="compare"><i data-lucide="columns-3"></i>&nbsp; 目的地比較</a>
+    </nav>
+  </div>
+
+  <main id="app" tabindex="-1"></main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <a class="brand" href="#/"><span class="brand-mark"><i data-lucide="compass"></i></span>旅途小幫手</a>
+          <p class="muted small" style="margin-top:12px;max-width:32em">探索世界的美好，讓 AI 為你規劃專屬旅程。AI 產生的建議與估算僅供參考，出發前請再向官方確認營業時間、票價與交通資訊。</p>
+        </div>
+        <div>
+          <h4>探索</h4>
+          <ul>
+            <li><a href="#/explore">探索景點</a></li>
+            <li><a href="#/quiz">不知道去哪？做個測驗</a></li>
+            <li><a href="#/compare">目的地比較</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>規劃</h4>
+          <ul>
+            <li><a href="#/planner">AI 行程規劃</a></li>
+            <li><a href="#/trips">我的行程</a></li>
+            <li><a href="#/favorites">我的收藏</a></li>
+          </ul>
         </div>
       </div>
-      <div class="suggestions" id="suggestions">
-        <button type="button">秋天想去日本賞楓，推薦哪裡？</button>
-        <button type="button">幫我排台南兩天一夜美食行程</button>
-        <button type="button">預算不高、想去海邊放鬆，有什麼選擇？</button>
-      </div>
-      <form id="chat-form" class="chat-form">
-        <input id="chat-input" type="text" placeholder="輸入你的旅遊問題…" autocomplete="off" maxlength="2000" required />
-        <button id="send-btn" type="submit">送出</button>
-      </form>
-    </section>
+      <p class="credits">
+        景點照片來自 <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a>，作者與授權標示於各照片。
+        地圖資料 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 貢獻者。
+        天氣資料來自 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>。
+        收藏、行程等資料只儲存在你的瀏覽器中。
+      </p>
+    </div>
+  </footer>
 
-    <aside class="destinations" aria-label="景點資料庫">
-      <h2>景點資料庫</h2>
-      <input id="filter" type="search" placeholder="篩選：國家、城市、標籤…" />
-      <div id="cards" class="cards"><p class="muted">載入中…</p></div>
-    </aside>
-  </main>
+  <nav class="bottom-nav" aria-label="底部導覽">
+    <a href="#/" data-route="home"><i data-lucide="home"></i>首頁</a>
+    <a href="#/explore" data-route="explore"><i data-lucide="map"></i>探索</a>
+    <a href="#/planner" data-route="planner"><i data-lucide="sparkles"></i>AI 規劃</a>
+    <a href="#/trips" data-route="trips"><i data-lucide="calendar-days"></i>行程</a>
+    <a href="#/favorites" data-route="favorites"><i data-lucide="heart"></i>收藏</a>
+  </nav>
 
-  <script src="/app.js" type="module"></script>
+  <div class="toast-region" id="toasts" role="status" aria-live="polite"></div>
+  <div id="compare-tray-root"></div>
+
+  <script src="/vendor/lucide/lucide.min.js"></script>
+  <script src="/vendor/leaflet/leaflet.js"></script>
+  <script src="/vendor/sortablejs/Sortable.min.js"></script>
+  <script type="module" src="/js/main.js"></script>
 </body>
 </html>

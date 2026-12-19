@@ -5,9 +5,20 @@ import { pinoHttp } from "pino-http";
 import { z } from "zod";
 import { COLLECTIONS, config } from "./config.js";
 import { db } from "./firebase.js";
-import { ApiError, streamAnswer } from "./llm.js";
+import { aiErrorMessage } from "./errors.js";
+import { geocode } from "./geocode.js";
+import { streamAnswer } from "./llm.js";
 import { logger } from "./logger.js";
-import { DestinationSchema, listDestinations, retrieve, upsertDestination } from "./rag.js";
+import { generatePlan, PlanSchema } from "./plan.js";
+import { rateLimit } from "./rateLimit.js";
+import {
+  DestinationSchema,
+  getDestination,
+  listDestinations,
+  retrieve,
+  upsertDestination,
+  type PublicDestination,
+} from "./rag.js";
 
 const app = express();
 app.use(express.json({ limit: "1mb" }));
@@ -28,6 +39,23 @@ app.use(
 );
 
 app.use(express.static("public"));
+// 前端用的第三方套件與共用模組（從 node_modules 提供，不依賴 CDN）
+app.use("/shared", express.static("shared"));
+app.use("/vendor/leaflet", express.static("node_modules/leaflet/dist"));
+app.use("/vendor/sortablejs", express.static("node_modules/sortablejs"));
+app.use("/vendor/lucide", express.static("node_modules/lucide/dist/umd"));
+
+const aiLimiter = rateLimit({ windowMs: 60_000, max: 20 });
+const geoLimiter = rateLimit({ windowMs: 60_000, max: 120 });
+
+/** 景點清單快取 60 秒，減少 Firestore 讀取 */
+let destCache: { at: number; data: PublicDestination[] } | null = null;
+async function allDestinations(): Promise<PublicDestination[]> {
+  if (destCache && Date.now() - destCache.at < 60_000) return destCache.data;
+  const data = await listDestinations();
+  destCache = { at: Date.now(), data };
+  return data;
+}
 
 app.get("/api/health", (_req, res) => {
   res.json({ ok: true, model: config.geminiModel });
@@ -35,7 +63,7 @@ app.get("/api/health", (_req, res) => {
 
 app.get("/api/destinations", async (_req, res, next) => {
   try {
-    res.json(await listDestinations());
+    res.json(await allDestinations());
   } catch (err) {
     next(err);
   }
@@ -49,9 +77,85 @@ app.post("/api/destinations", async (req, res, next) => {
       return;
     }
     const id = await upsertDestination(parsed.data);
+    destCache = null;
     res.status(201).json({ id });
   } catch (err) {
     next(err);
+  }
+});
+
+app.get("/api/destinations/:id", async (req, res, next) => {
+  try {
+    const d = await getDestination(req.params.id);
+    if (!d) {
+      res.status(404).json({ error: "找不到這個景點" });
+      return;
+    }
+    res.json(d);
+  } catch (err) {
+    next(err);
+  }
+});
+
+const PlanRequest = z.object({
+  request: z.string().max(1000).default(""),
+  days: z.number().int().min(1).max(30).optional(),
+  travelers: z.number().int().min(1).max(50).optional(),
+  budget: z.number().int().min(0).max(10_000_000).optional(),
+  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  currentPlan: PlanSchema.optional(),
+  instruction: z.string().max(500).optional(),
+});
+
+/**
+ * 產生或修改結構化行程（JSON）
+ * 回傳 { plan, text, sources }；plan 為 null 時前端改顯示 text
+ */
+app.post("/api/plan", aiLimiter, async (req, res) => {
+  const parsed = PlanRequest.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "資料格式錯誤", issues: parsed.error.issues });
+    return;
+  }
+  const body = parsed.data;
+  if (!body.request && !body.currentPlan) {
+    res.status(400).json({ error: "請描述想去的地方或旅遊需求" });
+    return;
+  }
+  try {
+    const query = [body.currentPlan?.destination, body.request, body.instruction].filter(Boolean).join(" ");
+    const [docs, all] = await Promise.all([retrieve(query), allDestinations()]);
+    const known = new Map(all.map((d) => [d.id, d]));
+    const result = await generatePlan(body, docs, known, AbortSignal.timeout(90_000));
+    res.json({
+      plan: result.plan,
+      text: result.text,
+      model: result.model,
+      sources: docs.map(({ id, name, city, country }) => ({ id, name, city, country })),
+    });
+  } catch (err) {
+    req.log.error({ err }, "Plan failed");
+    res.status(502).json({ error: aiErrorMessage(err) });
+  }
+});
+
+const GeocodeRequest = z.object({
+  query: z.string().min(1).max(120),
+  near: z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }).optional(),
+});
+
+/** 地點名稱 → 座標（OpenStreetMap Nominatim，含快取與限流） */
+app.post("/api/geocode", geoLimiter, async (req, res) => {
+  const parsed = GeocodeRequest.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "資料格式錯誤" });
+    return;
+  }
+  try {
+    res.json({ result: await geocode(parsed.data.query, parsed.data.near) });
+  } catch (err) {
+    req.log.warn({ err }, "Geocode failed");
+    res.status(502).json({ error: "地圖定位服務暫時無法使用" });
   }
 });
 
@@ -68,7 +172,7 @@ const ChatRequest = z.object({
  * 聊天 API（Server-Sent Events 串流）
  * 事件：sources → delta (多次) → done；出錯時送 error
  */
-app.post("/api/chat", async (req, res) => {
+app.post("/api/chat", aiLimiter, async (req, res) => {
   const parsed = ChatRequest.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "資料格式錯誤", issues: parsed.error.issues });
@@ -125,15 +229,7 @@ app.post("/api/chat", async (req, res) => {
       return;
     }
     req.log.error({ err, sessionId }, "Chat failed");
-    let msg = "伺服器發生錯誤，請稍後再試。";
-    if (err instanceof Error && err.name === "TimeoutError") msg = "AI 回應逾時，請再試一次。";
-    else if (err instanceof ApiError) {
-      if (err.status === 400 || err.status === 401 || err.status === 403)
-        msg = "Gemini API 驗證失敗或請求無效，請檢查 GEMINI_API_KEY 與 GEMINI_MODEL。";
-      else if (err.status === 404) msg = "找不到指定的 Gemini 模型，請檢查 GEMINI_MODEL（可執行 npm run models 查詢）。";
-      else if (err.status === 429) msg = "請求太頻繁或超過免費額度，請稍後再試。";
-      else msg = `Gemini API 錯誤 (${err.status})`;
-    }
+    const msg = aiErrorMessage(err);
     send("error", { error: msg });
   } finally {
     res.end();

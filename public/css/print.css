@@ -1,0 +1,22 @@
+/* 列印 / 另存 PDF：只保留行程摘要與每日時間軸 */
+@media print {
+  :root { color-scheme: light; }
+  body { background: #fff !important; color: #1e293b; padding: 0 !important; }
+  .navbar, .bottom-nav, .footer, .toast-region, .compare-tray, .skip-link,
+  .col-chat, .col-map, .planner-toolbar, .planner-mobile-tabs, .day-tabs,
+  .day-actions, .act .tools, .act .handle, .col-head .collapse-btn, .no-print,
+  .center-tabs { display: none !important; }
+  .planner { height: auto; }
+  .planner-cols { display: block !important; }
+  .planner-col { display: block !important; border: 0 !important; }
+  .col-center .col-body { overflow: visible; padding: 0; }
+  .col-center .col-head { display: none; }
+  .tab-panel { display: none !important; }
+  .tab-panel[data-panel="itinerary"] { display: block !important; }
+  .act { break-inside: avoid; box-shadow: none !important; }
+  .day-block { break-inside: auto; }
+  .day-badge { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .print-only { display: block !important; }
+  a { color: inherit; text-decoration: none; }
+}
+.print-only { display: none; }

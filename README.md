@@ -4,11 +4,30 @@
 
 ## 功能
 
-- 💬 **AI 旅遊助理**：串流回覆（逐字出現），支援多輪對話
-- 🔎 **RAG 檢索**：本機產生 embedding，用 Firestore 向量搜尋 (`findNearest`) 找相關景點，回答時附上參考資料
-- 🗂️ **景點資料庫**：景點、聊天紀錄都存在 Firestore，可用 API 新增景點
+### 探索
+- 🏠 **首頁**：大圖 Hero（Wikimedia 授權照片並標示作者）、自然語言搜尋＋目的地／日期／天數／人數／預算條件、主題分類、精選景點、當季推薦、為你推薦（依收藏、瀏覽紀錄、偏好測驗計算，並說明推薦原因）、最近瀏覽、隨機推薦
+- 🧭 **探索景點**：國家、城市、季節、月份、主題、預算、天數、族群、標籤多條件篩選（顯示各選項數量），排序、列表／地圖切換，篩選條件保存在網址
+- 📍 **景點詳情**：介紹、實用資訊（沒有資料時標示「尚無資料」，不自行捏造）、適合月份、必吃美食、天氣、地圖與附近景點、相似推薦
+- 🧩 **偏好測驗**：5 題找出最適合的目的地，可一鍵產生行程
+- ⚖️ **目的地比較**：最多 3 個並排比較
+- ❤️ **收藏**：依國家分組、自訂收藏清單、批次加入行程
+
+### AI 行程規劃（三欄式）
+- 💬 **AI 助理**：「規劃／修改行程」與「旅遊問答」兩種模式；快捷提問；8 個快速調整按鈕（降低預算、增加美食、行程輕鬆一點、雨天備案…）；回答附上資料庫參考來源
+- 🗓️ **每日行程時間軸**：拖曳排序（可跨天）、編輯／新增／刪除活動、編輯當天、新增或刪除一天、只重新規劃某一天、Undo／Redo（Ctrl+Z / Ctrl+Y）
+- 🗺️ **地圖**：Leaflet + OpenStreetMap，依天數上色的編號標記，景點之間以**虛線**相連並標示為「示意連線」（不是實際路線）；點時間軸的活動會在地圖上聚焦
+- 💰 **預算管理**：設定總預算、記錄實際支出、依類別的圓餅圖、AI 估算與實際花費對照、AI 省錢建議
+- 🧳 **行李清單**：依目的地與季節建議項目，可勾選
+- ☁️ **天氣**：Open-Meteo 16 天預報（超過範圍時清楚說明）
+- 📤 **輸出**：自動儲存、複製行程、列印／另存 PDF、分享連結（行程壓縮在網址中，不經過伺服器，不含預算支出、清單與對話）
+
+### 其他
+- 🌙 深色模式、RWD（桌機三欄／平板／手機分頁＋底部導覽）、鍵盤操作與螢幕閱讀器標示
+- 🔎 全站搜尋（按 `/` 或 Ctrl+K）
 - 📝 **Log 系統**：終端機彩色 log + `logs/app.log`（JSON）+ `logs/error.log`；每個 API 請求都有 request id、耗時、狀態碼；RAG 命中結果與 Gemini token 用量也會記錄
-- 🌿 **Git 版本控制**：專案已初始化 git，`.gitignore` 已排除金鑰、`.env`、log 檔
+- 🛡️ **資料真實性**：景點座標與照片只來自資料庫（OpenStreetMap／Wikimedia），AI 給的費用與交通時間一律標示「AI 估算」；AI 行程中不在資料庫的地點，才用 OpenStreetMap Nominatim 定位，找不到就標示「無法定位」
+
+> 使用者資料（收藏、行程、預算、清單）存在瀏覽器的 localStorage，不會上傳到伺服器。
 
 ## 架構
 
@@ -33,7 +52,9 @@
 | Embedding | `@huggingface/transformers`，模型 `paraphrase-multilingual-MiniLM-L12-v2`（384 維，支援中文，在本機執行、不需金鑰） |
 | 資料庫 / 向量庫 | Firebase Firestore（Admin SDK + Vector Search） |
 | Log | pino、pino-http、pino-pretty |
-| 前端 | 原生 HTML / CSS / JavaScript |
+| 前端 | 原生 HTML / CSS / ES Modules（不需建置），Lucide 圖示、Leaflet 地圖、SortableJS 拖曳 |
+| 外部資料 | OpenStreetMap 圖磚與 Nominatim、Wikimedia Commons 照片、Open-Meteo 天氣 |
+| 測試 | node:test（單元測試）、ESLint、playwright-core（瀏覽器端對端測試） |
 
 ## 專案結構
 
@@ -41,16 +62,37 @@
 .
 ├── src/
 │   ├── server.ts        # Express 伺服器與 API 路由
-│   ├── llm.ts           # 呼叫 Gemini、組 prompt、串流回覆
-│   ├── rag.ts           # 景點資料、向量寫入與檢索
+│   ├── llm.ts           # 旅遊問答：組 prompt、串流回覆
+│   ├── plan.ts          # AI 行程：結構化 JSON 行程、驗證、只用資料庫座標
+│   ├── geocode.ts       # OpenStreetMap Nominatim 定位（限速 1 次/秒、Firestore 快取）
+│   ├── rag.ts           # 景點資料結構、向量寫入與檢索
+│   ├── seedData.ts      # 合併 destinations.json 與 enrichment.json
 │   ├── embeddings.ts    # 本機 embedding 模型
+│   ├── errors.ts        # Gemini 錯誤 → 中文訊息、暫時性錯誤判斷
+│   ├── rateLimit.ts     # 簡易 API 頻率限制
 │   ├── firebase.ts      # Firebase Admin 初始化
 │   ├── logger.ts        # Log 設定（終端機 + 檔案）
 │   └── config.ts        # 環境變數設定
-├── scripts/seed.ts      # 把 data/destinations.json 匯入 Firestore
-├── scripts/list-models.ts  # 列出可用的 Gemini 模型
-├── data/destinations.json  # 範例景點資料（台、日、韓、泰、越共 12 筆）
-├── public/              # 前端網頁
+├── shared/taxonomy.js   # 前後端共用：主題、族群、預算等級、季節
+├── scripts/
+│   ├── seed.ts          # 匯入景點到 Firestore
+│   ├── enrich.ts        # 取得景點座標（Nominatim）與授權照片（Wikimedia）
+│   ├── migrate-v2.ts    # 資料庫 migration（先備份再合併更新）
+│   ├── rollback.ts      # 從備份還原
+│   └── list-models.ts   # 列出可用的 Gemini 模型
+├── data/
+│   ├── destinations.json  # 景點資料（台、日、韓、泰、越共 12 筆）
+│   └── enrichment.json    # 座標與照片（含作者、授權、來源）
+├── public/
+│   ├── index.html
+│   ├── css/             # tokens（設計變數）、base、components、layout、pages、print
+│   └── js/
+│       ├── main.js      # 註冊路由
+│       ├── core/        # dom、router、store（localStorage）、api、toast、modal
+│       ├── lib/         # 篩選、推薦、格式化、行程計算、分享、markdown
+│       ├── components/  # 卡片、地圖、時間軸、AI 聊天、預算、清單、天氣…
+│       └── pages/       # 首頁、探索、詳情、規劃、我的行程、收藏、測驗、比較、分享
+├── tests/               # 單元測試；tests/e2e/ 瀏覽器測試
 ├── firebase.json        # Firebase CLI 設定（含模擬器）
 ├── firestore.indexes.json  # 向量索引定義
 ├── firestore.rules      # Firestore 安全規則（前端禁止直接存取）
@@ -120,6 +162,8 @@ npm run seed
 
 第一次執行會下載 embedding 模型（約 120MB，之後會快取）。
 
+> **已經有舊版資料庫？** 改用 migration（見下方「資料庫 Migration」），會先備份再更新，不會刪除任何資料。
+
 ### 6. 啟動網站
 
 ```bash
@@ -129,6 +173,50 @@ npm start
 ```
 
 打開 <http://localhost:3000>。
+
+## 常用指令
+
+| 指令 | 說明 |
+|---|---|
+| `npm run dev` | 開發模式 |
+| `npm start` | 啟動伺服器 |
+| `npm run seed` | 匯入景點資料 |
+| `npm run enrich` | 重新抓取座標與照片，寫入 `data/enrichment.json` |
+| `npm run migrate` | 資料庫 migration（加 `-- --dry-run` 只預覽） |
+| `npm run migrate:rollback -- backups/檔名.json` | 從備份還原 |
+| `npm run typecheck` | TypeScript 型別檢查 |
+| `npm run lint` | ESLint 檢查前端與測試 |
+| `npm test` | 單元測試（篩選、推薦、格式化、分享、行程驗證） |
+| `npm run test:smoke` | 瀏覽器冒煙測試：所有頁面 × 桌機／平板／手機（需先啟動伺服器） |
+| `npm run test:e2e` | 瀏覽器端對端測試（會實際呼叫 Gemini，需先啟動伺服器） |
+| `npm run models` | 列出可用的 Gemini 模型 |
+
+> 瀏覽器測試預設使用本機的 Microsoft Edge；設定 `BROWSER_CHANNEL=chrome` 可改用 Chrome。截圖存在 `logs/screenshots/`。
+
+## 資料庫 Migration
+
+v2 為景點新增了欄位：`months`（適合月份）、`days`（建議天數）、`audiences`（適合族群）、`categories`（主題）、`foods`（必吃美食）、`location`（座標與來源）、`image`（照片、作者、授權）、`schemaVersion`。
+
+```bash
+npm run migrate -- --dry-run   # 只列出會變更的內容
+npm run migrate                # 備份 → 合併更新
+```
+
+- 執行前會把整個 `destinations` 集合（含向量）備份到 `backups/destinations-時間.json`。
+- 使用 merge 更新：只新增或更新欄位，不刪除文件，也不刪除你自己加的欄位或景點。
+- 還原：`npm run migrate:rollback -- backups/destinations-時間.json`，會把每筆文件完整還原成備份時的內容。
+
+## 資料來源與授權
+
+| 資料 | 來源 | 說明 |
+|---|---|---|
+| 地圖圖磚 | © OpenStreetMap 貢獻者（ODbL） | 地圖右下角顯示署名；遵守 [圖磚使用政策](https://operations.osmfoundation.org/policies/tiles/)，僅適合小流量使用 |
+| 景點座標 | OpenStreetMap Nominatim | 伺服器端限速每秒 1 次、結果快取在 Firestore `geocache`，使用一般性的 User-Agent |
+| 景點照片 | Wikimedia Commons | 每張照片都存有作者、授權與來源連結，並顯示在畫面上 |
+| 天氣 | Open-Meteo | 免費、不需金鑰；只提供 16 天內的預報 |
+| 費用、交通時間 | Gemini 估算 | 一律標示「AI 估算」，僅供參考 |
+
+> 正式上線、流量較大時，請改用付費的圖磚與地理編碼服務。
 
 ## 使用本機 Firestore 模擬器（不想連雲端時）
 
@@ -159,9 +247,25 @@ firebase emulators:start --only firestore
 | 方法 | 路徑 | 說明 |
 |---|---|---|
 | `GET` | `/api/health` | 健康檢查 |
-| `GET` | `/api/destinations` | 列出所有景點 |
+| `GET` | `/api/destinations` | 列出所有景點（不含向量） |
+| `GET` | `/api/destinations/:id` | 單一景點 |
 | `POST` | `/api/destinations` | 新增景點（會自動產生向量） |
-| `POST` | `/api/chat` | AI 對話，回傳 Server-Sent Events 串流 |
+| `POST` | `/api/chat` | 旅遊問答，回傳 Server-Sent Events 串流 |
+| `POST` | `/api/plan` | 產生或修改結構化行程（JSON） |
+| `POST` | `/api/geocode` | 地點名稱 → 座標（OpenStreetMap Nominatim） |
+
+AI 相關 API 每個 IP 每分鐘 20 次，定位 API 每分鐘 120 次。
+
+**行程 API：**
+
+```json
+// 新行程
+{ "request": "京都三天，喜歡寺廟和美食", "days": 3, "travelers": 2, "budget": 60000, "startDate": "2027-04-01" }
+// 修改既有行程
+{ "request": "行程輕鬆一點", "currentPlan": { ... }, "instruction": "每天減少景點數量" }
+```
+
+回應 `{ plan, text, model, sources }`。`plan` 的每天有 `activities`（時間、名稱、類型、停留時間、估算費用、交通方式）；座標只會在活動對應到資料庫景點時填入，其餘由前端再用 `/api/geocode` 定位。Gemini 忙碌（503）時會自動重試一次。
 
 **新增景點範例：**
 
@@ -189,6 +293,10 @@ curl -X POST http://localhost:3000/api/destinations \
 ```
 destinations/{id}
   name, country, city, tags[], bestSeason, budget, description, tips[]
+  months[], days{min,max}, audiences[], categories[], foods[]      # v2
+  location{lat,lng,displayName,source,sourceUrl}                   # v2
+  image{url,credit,license,sourceUrl}                              # v2
+  schemaVersion
   text        # 組合後拿去做 embedding 的文字
   embedding   # Vector(384)
   updatedAt
@@ -197,6 +305,9 @@ chats/{sessionId}
   updatedAt
   messages/{autoId}
     question, answer, sources[], model, stopReason, usage, createdAt
+
+geocache/{sha1}        # 地點定位快取
+  query, area, result, createdAt
 ```
 
 ## Log 功能
@@ -237,16 +348,20 @@ git log --oneline --graph  # 查看 commit 歷史
 推到 GitHub：
 
 ```bash
-git remote add origin https://github.com/你的帳號/travel-rag.git
+git remote add origin https://github.com/你的帳號/travel-LLM.git
 git push -u origin main
 ```
+
+> 如果 push 出現 `GH007: Your push would publish a private email address`，請到 GitHub → Settings → Emails 取得 `…@users.noreply.github.com` 地址，執行 `git config user.email "那個地址"` 後再 commit；或關閉「Block command line pushes that expose my email」。
 
 > ⚠️ `.env`、`serviceAccountKey*.json`、`logs/` 已在 `.gitignore` 中，請勿手動加入版本控制。
 
 ## 自訂與延伸
 
 - **新增景點**：編輯 `data/destinations.json` 後重新 `npm run seed`（同 id 會覆寫），或呼叫 `POST /api/destinations`。
-- **調整 AI 的語氣與規則**：修改 `src/llm.ts` 的 `SYSTEM_PROMPT`。
+- **調整 AI 的語氣與規則**：問答在 `src/llm.ts` 的 `SYSTEM_PROMPT`，行程在 `src/plan.ts` 的 `SYSTEM`。
+- **新增主題分類**：修改 `shared/taxonomy.js`（前後端共用）。
+- **設計樣式**：顏色、字級、間距、圓角、陰影都在 `public/css/tokens.css`。
 - **回應逾時**：單次回答超過 90 秒會中止並提示使用者重試；使用者關閉頁面時也會中止請求（`src/server.ts`）。
 - **更換 Gemini 模型**：設定 `GEMINI_MODEL`（`npm run models` 可查詢）。預設的 `gemini-3.5-flash-lite` 回應最快（實測第一個字約 0.5 秒）；一般 Flash 模型推理較強，但實測光是第一個字就要 10 秒以上。
 

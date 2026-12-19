@@ -1,0 +1,135 @@
+/* =========================================================
+   Design Tokens — 旅途小幫手
+   對比度檢查（WCAG AA，一般文字需 ≥ 4.5:1）：
+   - primary #0F766E / 白底 5.5:1
+   - accent-strong #C2410C / 白字 5.2:1（主要 CTA 按鈕用這個）
+   - accent #F97316 只用於圖示、裝飾、大字，不放白色小字
+   - muted #64748B / 白底 4.8:1
+   ========================================================= */
+:root {
+  /* Brand */
+  --color-primary: #0f766e;
+  --color-primary-hover: #115e59;
+  --color-primary-soft: #ccfbf1;
+  /* 實心按鈕背景：深淺模式都用深青綠，白字對比 5.5:1 */
+  --color-primary-solid: #0f766e;
+  --color-primary-solid-hover: #115e59;
+  --color-secondary: #0284c7;
+  --color-accent: #f97316;
+  --color-accent-strong: #c2410c;
+  --color-accent-strong-hover: #9a3412;
+
+  /* Neutrals */
+  --color-bg: #f8fafc;
+  --color-surface: #ffffff;
+  --color-surface-2: #f1f5f9;
+  --color-heading: #1e293b;
+  --color-text: #475569;
+  --color-muted: #64748b;
+  --color-border: #e2e8f0;
+  --color-tag-bg: #ccfbf1;
+  --color-tag-text: #115e59;
+
+  /* Feedback */
+  --color-danger: #b91c1c;
+  --color-danger-soft: #fee2e2;
+  --color-warning: #b45309;
+  --color-warning-soft: #fef3c7;
+  --color-success: #15803d;
+  --color-success-soft: #dcfce7;
+  --color-heart: #e11d48;
+
+  /* Overlay */
+  --overlay-hero: linear-gradient(180deg, rgba(15, 23, 42, 0.25) 0%, rgba(15, 23, 42, 0.65) 100%);
+  --glass: rgba(255, 255, 255, 0.86);
+
+  /* Typography */
+  --font-sans: "Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --fs-display: clamp(2.25rem, 1.6rem + 2.6vw, 3.5rem); /* 36–56px */
+  --fs-h2: clamp(1.5rem, 1.25rem + 1vw, 2rem); /* 24–32px */
+  --fs-h3: clamp(1.125rem, 1.05rem + 0.3vw, 1.375rem); /* 18–22px */
+  --fs-body: 1rem;
+  --fs-small: 0.875rem;
+  --fs-xs: 0.75rem;
+  --lh-tight: 1.25;
+  --lh-body: 1.65;
+
+  /* Spacing (8px system) */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+  --sp-8: 64px;
+  --sp-9: 96px;
+
+  /* Radius */
+  --radius-sm: 8px;
+  --radius-btn: 12px;
+  --radius-card: 18px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+
+  /* Shadow */
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-card: 0 4px 16px rgba(15, 23, 42, 0.07);
+  --shadow-hover: 0 12px 28px rgba(15, 23, 42, 0.12);
+  --shadow-pop: 0 20px 48px rgba(15, 23, 42, 0.18);
+
+  /* Motion */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-fast: 150ms;
+  --dur: 220ms;
+  --dur-slow: 300ms;
+
+  /* Layout */
+  --container: 1440px;
+  --nav-h: 68px;
+  --bottom-nav-h: 64px;
+  --focus-ring: 0 0 0 3px rgba(2, 132, 199, 0.45);
+
+  /* Day colors（行程每天的地圖顏色，深色以確保白色數字可讀） */
+  --day-1: #0f766e;
+  --day-2: #c2410c;
+  --day-3: #0369a1;
+  --day-4: #7e22ce;
+  --day-5: #be123c;
+  --day-6: #4d7c0f;
+  --day-7: #a16207;
+  --day-8: #334155;
+
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --color-primary: #2dd4bf;
+  --color-primary-hover: #5eead4;
+  --color-primary-soft: rgba(45, 212, 191, 0.14);
+  --color-secondary: #38bdf8;
+
+  --color-bg: #0b1220;
+  --color-surface: #111a2b;
+  --color-surface-2: #172236;
+  --color-heading: #f1f5f9;
+  --color-text: #cbd5e1;
+  --color-muted: #94a3b8;
+  --color-border: #243248;
+  --color-tag-bg: rgba(45, 212, 191, 0.14);
+  --color-tag-text: #5eead4;
+
+  --color-danger: #f87171;
+  --color-danger-soft: rgba(248, 113, 113, 0.14);
+  --color-warning: #fbbf24;
+  --color-warning-soft: rgba(251, 191, 36, 0.14);
+  --color-success: #4ade80;
+  --color-success-soft: rgba(74, 222, 128, 0.14);
+
+  --glass: rgba(17, 26, 43, 0.86);
+  --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.35);
+  --shadow-hover: 0 12px 28px rgba(0, 0, 0, 0.45);
+  --shadow-pop: 0 20px 48px rgba(0, 0, 0, 0.55);
+
+  color-scheme: dark;
+}

@@ -1,0 +1,182 @@
+{
+  "tw-jiufen": {
+    "location": {
+      "lat": 25.11111,
+      "lng": 121.84448,
+      "displayName": "九份明聖宮, 37, 坑尾巷, 基山里, 瑞芳區, 九份, 新北市, 22448, 臺灣",
+      "source": "OpenStreetMap Nominatim",
+      "sourceUrl": "https://www.openstreetmap.org/way/271979320"
+    },
+    "image": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3c/%E4%B9%9D%E4%BB%BD%E8%88%87%E9%87%91%E7%93%9C%E7%9F%B3%E7%AB%8B%E9%AB%94%E5%9C%B0%E5%9C%96.jpg/1280px-%E4%B9%9D%E4%BB%BD%E8%88%87%E9%87%91%E7%93%9C%E7%9F%B3%E7%AB%8B%E9%AB%94%E5%9C%B0%E5%9C%96.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "credit": "丘崈",
+      "license": "CC0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E4%B9%9D%E4%BB%BD%E8%88%87%E9%87%91%E7%93%9C%E7%9F%B3%E7%AB%8B%E9%AB%94%E5%9C%B0%E5%9C%96.jpg"
+    }
+  },
+  "tw-taroko": {
+    "location": {
+      "lat": 24.21344,
+      "lng": 121.4903,
+      "displayName": "太魯閣國家公園, 花蓮縣, 臺灣",
+      "source": "OpenStreetMap Nominatim",
+      "sourceUrl": "https://www.openstreetmap.org/relation/5240045"
+    },
+    "image": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b0/Taiwan_2009_HuaLien_Taroko_Gorge_Biking_PB160057.jpg/1280px-Taiwan_2009_HuaLien_Taroko_Gorge_Biking_PB160057.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "credit": "Tom Cheng",
+      "license": "CC BY-SA 3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Taiwan_2009_HuaLien_Taroko_Gorge_Biking_PB160057.jpg"
+    }
+  },
+  "tw-tainan": {
+    "location": {
+      "lat": 22.99123,
+      "lng": 120.18498,
+      "displayName": "臺南市, 臺灣",
+      "source": "OpenStreetMap Nominatim",
+      "sourceUrl": "https://www.openstreetmap.org/relation/2418506"
+    },
+    "image": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4f/%E5%8F%B0%E5%8D%97_%E8%B5%A4%E5%B4%81%E6%A8%93.jpg/1280px-%E5%8F%B0%E5%8D%97_%E8%B5%A4%E5%B4%81%E6%A8%93.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "credit": "Tess1223",
+      "license": "CC BY-SA 3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E5%8F%B0%E5%8D%97_%E8%B5%A4%E5%B4%81%E6%A8%93.jpg"
+    }
+  },
+  "tw-alishan": {
+    "location": {
+      "lat": 23.53245,
+      "lng": 120.80505,
+      "displayName": "阿里山國家森林遊樂區, 阿里山鄉, 嘉義縣, 605, 臺灣",
+      "source": "OpenStreetMap Nominatim",
+      "sourceUrl": "https://www.openstreetmap.org/relation/6996818"
+    },
+    "image": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/70/Alishan_National_Forest_Recreation_Area_main_entrance_20170317.jpg/1280px-Alishan_National_Forest_Recreation_Area_main_entrance_20170317.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "credit": "徐芳蘭",
+      "license": "CC BY 2.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Alishan_National_Forest_Recreation_Area_main_entrance_20170317.jpg"
+    }
+  },
+  "tw-kenting": {
+    "location": {
+      "lat": 21.94531,
+      "lng": 120.79879,
+      "displayName": "墾丁, 恆春鎮, 屏東縣, 946, 臺灣",
+      "source": "OpenStreetMap Nominatim",
+      "sourceUrl": "https://www.openstreetmap.org/node/4252467696"
+    },
+    "image": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/Nanwan_%28South_Bay%29.jpg/1280px-Nanwan_%28South_Bay%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "credit": "kudumomo",
+      "license": "CC BY 2.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Nanwan_(South_Bay).jpg"
+    }
+  },
+  "jp-kyoto": {
+    "location": {
+      "lat": 35.01158,
+      "lng": 135.76814,
+      "displayName": "京都市, 京都府, 日本",
+      "source": "OpenStreetMap Nominatim",
+      "sourceUrl": "https://www.openstreetmap.org/relation/357794"
+    },
+    "image": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/Kiyomizu-dera%2C_Kyoto%2C_November_2016_-02.jpg/1280px-Kiyomizu-dera%2C_Kyoto%2C_November_2016_-02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "credit": "Martin Falbisoner",
+      "license": "CC BY-SA 4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kiyomizu-dera,_Kyoto,_November_2016_-02.jpg"
+    }
+  },
+  "jp-tokyo": {
+    "location": {
+      "lat": 35.67686,
+      "lng": 139.76389,
+      "displayName": "东京都/東京都, 日本",
+      "source": "OpenStreetMap Nominatim",
+      "sourceUrl": "https://www.openstreetmap.org/relation/1543125"
+    },
+    "image": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/%E6%B5%85%E8%8D%89%E5%AF%BA%E5%AE%9D%E8%94%B5%E9%96%8020250719-P1070566.jpg/1280px-%E6%B5%85%E8%8D%89%E5%AF%BA%E5%AE%9D%E8%94%B5%E9%96%8020250719-P1070566.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "credit": "くろふね",
+      "license": "CC BY 4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E6%B5%85%E8%8D%89%E5%AF%BA%E5%AE%9D%E8%94%B5%E9%96%8020250719-P1070566.jpg"
+    }
+  },
+  "jp-hokkaido": {
+    "location": {
+      "lat": 43.06194,
+      "lng": 141.35429,
+      "displayName": "札幌市, 石狩振興局, 北海道, 北海道地方, 日本",
+      "source": "OpenStreetMap Nominatim",
+      "sourceUrl": "https://www.openstreetmap.org/relation/4085749"
+    },
+    "image": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bf/Otaru_Canal_on_July_19th%2C_2018.jpg/1280px-Otaru_Canal_on_July_19th%2C_2018.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "credit": "Choi2451",
+      "license": "CC BY-SA 3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Otaru_Canal_on_July_19th,_2018.jpg"
+    }
+  },
+  "jp-okinawa": {
+    "location": {
+      "lat": 26.21223,
+      "lng": 127.67915,
+      "displayName": "那霸市, 冲绳县 / 沖繩縣, 900-8585, 日本",
+      "source": "OpenStreetMap Nominatim",
+      "sourceUrl": "https://www.openstreetmap.org/relation/4556097"
+    },
+    "image": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/2/21/%E4%B8%87%E5%BA%A7%E6%AF%9B.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+      "credit": "Yuniko",
+      "license": "CC BY-SA 3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E4%B8%87%E5%BA%A7%E6%AF%9B.jpg"
+    }
+  },
+  "kr-seoul": {
+    "location": {
+      "lat": 37.56668,
+      "lng": 126.97829,
+      "displayName": "首尔特别市, 韩国 / 南韓",
+      "source": "OpenStreetMap Nominatim",
+      "sourceUrl": "https://www.openstreetmap.org/relation/2297418"
+    },
+    "image": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/%EA%B4%91%ED%99%94%EB%AC%B8_%EC%9B%94%EB%8C%80.jpg/1280px-%EA%B4%91%ED%99%94%EB%AC%B8_%EC%9B%94%EB%8C%80.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "credit": "서울관광 아카이브",
+      "license": "KOGL Type 1",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:%EA%B4%91%ED%99%94%EB%AC%B8_%EC%9B%94%EB%8C%80.jpg"
+    }
+  },
+  "th-chiangmai": {
+    "location": {
+      "lat": 18.78828,
+      "lng": 98.98588,
+      "displayName": "清迈, ฟ้าฮ่าม, อำเภอเมืองเชียงใหม่, 清迈府, 泰国;泰國",
+      "source": "OpenStreetMap Nominatim",
+      "sourceUrl": "https://www.openstreetmap.org/relation/18271830"
+    },
+    "image": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Phra_That_Doi_Suthep_01.jpg/1280px-Phra_That_Doi_Suthep_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "credit": "ผู้สร้างสรรค์ผลงาน/ส่งข้อมูลเก็บในคลังข้อมูลเสรีวิกิมีเดียคอมมอนส์ - เทวประภาส มากคล้าย",
+      "license": "CC BY 3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Phra_That_Doi_Suthep_01.jpg"
+    }
+  },
+  "vn-danang": {
+    "location": {
+      "lat": 16.07157,
+      "lng": 108.2093,
+      "displayName": "岘港, Đường Hải Phòng, Tổ dân phố 13 Tân Chính, Phường Thanh Khê, 岘港市, 50316, 越南",
+      "source": "OpenStreetMap Nominatim",
+      "sourceUrl": "https://www.openstreetmap.org/node/10553910677"
+    },
+    "image": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/Da_Nang%2C_Vietnam.jpg/1280px-Da_Nang%2C_Vietnam.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "credit": "Quangpraha",
+      "license": "CC0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Da_Nang,_Vietnam.jpg"
+    }
+  }
+}
