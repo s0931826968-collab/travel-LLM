@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>旅途小幫手｜AI 旅遊規劃</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <h1>旅途小幫手</h1>
+      <p>告訴我你想去哪、玩幾天、喜歡什麼，我會從景點資料庫找資料，幫你排行程。</p>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="chat" aria-label="AI 旅遊助理">
+      <div id="messages" class="messages">
+        <div class="msg assistant">
+          <div class="bubble">嗨！想去哪裡玩呢？可以試試看下面的問題 👇</div>
+        </div>
+      </div>
+      <div class="suggestions" id="suggestions">
+        <button type="button">秋天想去日本賞楓，推薦哪裡？</button>
+        <button type="button">幫我排台南兩天一夜美食行程</button>
+        <button type="button">預算不高、想去海邊放鬆，有什麼選擇？</button>
+      </div>
+      <form id="chat-form" class="chat-form">
+        <input id="chat-input" type="text" placeholder="輸入你的旅遊問題…" autocomplete="off" maxlength="2000" required />
+        <button id="send-btn" type="submit">送出</button>
+      </form>
+    </section>
+
+    <aside class="destinations" aria-label="景點資料庫">
+      <h2>景點資料庫</h2>
+      <input id="filter" type="search" placeholder="篩選：國家、城市、標籤…" />
+      <div id="cards" class="cards"><p class="muted">載入中…</p></div>
+    </aside>
+  </main>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "destinations",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "embedding",
+          "vectorConfig": { "dimension": 384, "flat": {} }
+        }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

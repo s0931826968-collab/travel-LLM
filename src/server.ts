@@ -1,0 +1,134 @@
+import { randomUUID } from "node:crypto";
+import express, { type NextFunction, type Request, type Response } from "express";
+import { FieldValue } from "firebase-admin/firestore";
+import { pinoHttp } from "pino-http";
+import { z } from "zod";
+import { COLLECTIONS, config } from "./config.js";
+import { db } from "./firebase.js";
+import { Anthropic, streamAnswer } from "./llm.js";
+import { logger } from "./logger.js";
+import { DestinationSchema, listDestinations, retrieve, upsertDestination } from "./rag.js";
+
+const app = express();
+app.use(express.json({ limit: "1mb" }));
+
+// 每個 HTTP 請求自動寫一筆 log（含 request id、狀態碼、耗時）
+app.use(
+  pinoHttp({
+    logger,
+    genReqId: (req, res) => {
+      const id = (req.headers["x-request-id"] as string) ?? randomUUID();
+      res.setHeader("x-request-id", id);
+      return id;
+    },
+    customLogLevel: (_req, res, err) =>
+      err || res.statusCode >= 500 ? "error" : res.statusCode >= 400 ? "warn" : "info",
+    autoLogging: { ignore: (req) => !req.url?.startsWith("/api") },
+  }),
+);
+
+app.use(express.static("public"));
+
+app.get("/api/health", (_req, res) => {
+  res.json({ ok: true, model: config.claudeModel });
+});
+
+app.get("/api/destinations", async (_req, res, next) => {
+  try {
+    res.json(await listDestinations());
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.post("/api/destinations", async (req, res, next) => {
+  try {
+    const parsed = DestinationSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: "資料格式錯誤", issues: parsed.error.issues });
+      return;
+    }
+    const id = await upsertDestination(parsed.data);
+    res.status(201).json({ id });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const ChatRequest = z.object({
+  sessionId: z.string().max(100).optional(),
+  message: z.string().min(1).max(2000),
+  history: z
+    .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string() }))
+    .max(40)
+    .default([]),
+});
+
+/**
+ * 聊天 API（Server-Sent Events 串流）
+ * 事件：sources → delta (多次) → done；出錯時送 error
+ */
+app.post("/api/chat", async (req, res) => {
+  const parsed = ChatRequest.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "資料格式錯誤", issues: parsed.error.issues });
+    return;
+  }
+  const { message, history } = parsed.data;
+  const sessionId = parsed.data.sessionId ?? randomUUID();
+
+  res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Connection", "keep-alive");
+  res.flushHeaders();
+  const send = (event: string, data: unknown) =>
+    res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+
+  try {
+    // 1) Retrieve：向量檢索相關景點
+    const docs = await retrieve(message);
+    send("sources", {
+      sessionId,
+      sources: docs.map(({ id, name, city, country }) => ({ id, name, city, country })),
+    });
+
+    // 2) Generate：把檢索結果交給 Claude 產生回答
+    const result = await streamAnswer(history, message, docs, (delta) => send("delta", { text: delta }));
+
+    // 3) 存到 Firestore：chats/{sessionId}/messages
+    const session = db.collection(COLLECTIONS.chats).doc(sessionId);
+    await session.set({ updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    await session.collection("messages").add({
+      question: message,
+      answer: result.text,
+      sources: docs.map((d) => d.id),
+      model: result.model,
+      stopReason: result.stopReason,
+      usage: result.usage,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+
+    send("done", { sessionId, stopReason: result.stopReason, usage: result.usage });
+  } catch (err) {
+    req.log.error({ err, sessionId }, "Chat failed");
+    let msg = "伺服器發生錯誤，請稍後再試。";
+    if (err instanceof Anthropic.AuthenticationError) msg = "Claude API 驗證失敗，請檢查金鑰或登入狀態。";
+    else if (err instanceof Anthropic.RateLimitError) msg = "請求太頻繁，請稍後再試。";
+    else if (err instanceof Anthropic.APIError) msg = `Claude API 錯誤 (${err.status})`;
+    send("error", { error: msg });
+  } finally {
+    res.end();
+  }
+});
+
+// 統一錯誤處理
+app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
+  req.log.error({ err }, "Unhandled error");
+  res.status(500).json({ error: "伺服器發生錯誤" });
+});
+
+app.listen(config.port, () => {
+  logger.info(`🌏 Travel RAG server running at http://localhost:${config.port}`);
+});
+
+process.on("unhandledRejection", (reason) => logger.error({ reason }, "Unhandled rejection"));
