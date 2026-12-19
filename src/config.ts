@@ -2,7 +2,7 @@ import "dotenv/config";
 
 export const config = {
   port: Number(process.env.PORT ?? 3000),
-  geminiModel: process.env.GEMINI_MODEL ?? "gemini-flash-latest",
+  geminiModel: process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite",
   embeddingModel:
     process.env.EMBEDDING_MODEL ?? "Xenova/paraphrase-multilingual-MiniLM-L12-v2",
   // 思考程度：MINIMAL / LOW / MEDIUM / HIGH，越高越慢但推理越深

@@ -29,7 +29,7 @@
 | 項目 | 技術 |
 |---|---|
 | 後端 | Node.js 20+、TypeScript、Express 5（以 `tsx` 執行） |
-| LLM | Google Gemini（`@google/genai`，預設模型 `gemini-flash-latest`） |
+| LLM | Google Gemini（`@google/genai`，預設模型 `gemini-3.5-flash-lite`） |
 | Embedding | `@huggingface/transformers`，模型 `paraphrase-multilingual-MiniLM-L12-v2`（384 維，支援中文，在本機執行、不需金鑰） |
 | 資料庫 / 向量庫 | Firebase Firestore（Admin SDK + Vector Search） |
 | Log | pino、pino-http、pino-pretty |
@@ -71,7 +71,7 @@ npm install
 2. 在下一步建立的 `.env` 中填入：
    ```env
    GEMINI_API_KEY=你的金鑰
-   GEMINI_MODEL=gemini-flash-latest
+   GEMINI_MODEL=gemini-3.5-flash-lite
    ```
 3. 想確認自己能用哪些模型，可以執行：
    ```bash
@@ -143,7 +143,7 @@ firebase emulators:start --only firestore
 | 變數 | 說明 | 預設值 |
 |---|---|---|
 | `GEMINI_API_KEY` | Gemini API 金鑰 | — |
-| `GEMINI_MODEL` | 使用的 Gemini 模型 | `gemini-flash-latest` |
+| `GEMINI_MODEL` | 使用的 Gemini 模型 | `gemini-3.5-flash-lite` |
 | `GEMINI_THINKING_LEVEL` | 思考程度 `LOW` / `MEDIUM` / `HIGH`（部分模型支援 `MINIMAL`），越低回應越快 | `LOW` |
 | `GOOGLE_APPLICATION_CREDENTIALS` | Firebase 服務帳戶 JSON 路徑 | — |
 | `FIREBASE_PROJECT_ID` | Firebase 專案 ID | — |
@@ -248,7 +248,7 @@ git push -u origin main
 - **新增景點**：編輯 `data/destinations.json` 後重新 `npm run seed`（同 id 會覆寫），或呼叫 `POST /api/destinations`。
 - **調整 AI 的語氣與規則**：修改 `src/llm.ts` 的 `SYSTEM_PROMPT`。
 - **回應逾時**：單次回答超過 90 秒會中止並提示使用者重試；使用者關閉頁面時也會中止請求（`src/server.ts`）。
-- **更換 Gemini 模型**：設定 `GEMINI_MODEL`（`npm run models` 可查詢）。`gemini-flash-latest` 是會自動指向最新 Flash 的別名；正式上線建議改填固定版本，避免模型更新造成回答風格改變。
+- **更換 Gemini 模型**：設定 `GEMINI_MODEL`（`npm run models` 可查詢）。預設的 `gemini-3.5-flash-lite` 回應最快（實測第一個字約 0.5 秒）；一般 Flash 模型推理較強，但實測光是第一個字就要 10 秒以上。
 
 ## 費用說明
 
