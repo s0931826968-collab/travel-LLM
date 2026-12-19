@@ -32,3 +32,9 @@ test("有收藏時推薦相似景點且不重複推薦已收藏的", () => {
   assert.ok(!r.items.some((x) => x.dest.id === "b"));
   assert.ok(r.items.every((x) => x.reasons.length > 0));
 });
+
+test("偏好測驗：不在適合月份的景點會被扣分", () => {
+  const off = quizRecommend(DESTS, { styles: ["relax"], companion: "kids", month: 1 }, 3).find((x) => x.dest.id === "a");
+  const on = quizRecommend(DESTS, { styles: ["relax"], companion: "kids", month: 7 }, 3).find((x) => x.dest.id === "a");
+  assert.ok(on.score - off.score >= 3);
+});

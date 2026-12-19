@@ -11,7 +11,7 @@ const raw = {
   destination: "沖繩", destinationId: "jp-okinawa", duration: 9, travelers: 2, currency: "TWD", estimatedBudget: 40000, summary: "s", tips: [],
   days: [
     { day: 2, title: "第二天", activities: [{ kind: "food", name: "國際通", time: "12:00", placeId: "made-up-id", latitude: 1, longitude: 2 }] },
-    { day: 1, title: "第一天", activities: [{ kind: "sight", name: "沖繩美麗海水族館", placeId: "jp-okinawa", time: "09:00" }] },
+    { day: 1, title: "第一天", activities: [{ kind: "sight", name: "沖繩", placeId: "jp-okinawa", time: "09:00" }, { kind: "sight", name: "沖繩美麗海水族館", placeId: "jp-okinawa", time: "13:00" }] },
   ],
 };
 
@@ -34,6 +34,22 @@ test("normalizePlan：座標只來自資料庫，AI 給的座標與不存在的 
   assert.ok(a1.id && a2.id);
 });
 
+test("normalizePlan：景點內的子景點不套用城市座標，但保留景點連結", () => {
+  const p = normalizePlan(raw, known)!;
+  const aquarium = p.days[0].activities[1];
+  assert.equal(aquarium.placeId, "jp-okinawa");
+  assert.equal(aquarium.latitude, null);
+  assert.equal(aquarium.imageUrl, null);
+});
+
+test("isSamePlace：全名或分段名稱才算同一個景點", async () => {
+  const { isSamePlace } = await import("../src/plan.js");
+  const hokkaido = { name: "北海道（札幌・小樽）" } as unknown as PublicDestination;
+  assert.equal(isSamePlace("札幌", hokkaido), true);
+  assert.equal(isSamePlace("北海道（札幌・小樽）", hokkaido), true);
+  assert.equal(isSamePlace("小樽運河", hokkaido), false);
+});
+
 test("normalizePlan：格式錯誤回傳 null", () => {
   assert.equal(normalizePlan({ foo: 1 }, known), null);
 });
@@ -50,4 +66,15 @@ test("carryOverGeo：修改行程時保留已定位的座標", () => {
   prev.days[1].activities[0].geoSource = "OpenStreetMap Nominatim";
   const next = carryOverGeo(normalizePlan(raw, known)!, prev);
   assert.equal(next.days[1].activities[0].latitude, 26.21);
+});
+
+test("混合檢索：地區範圍與關鍵字加權", async () => {
+  const { scopeCountries, keywordBoost } = await import("../src/rag.js");
+  assert.deepEqual(scopeCountries("北歐看極光")?.sort(), ["挪威", "芬蘭"].sort());
+  assert.ok(scopeCountries("想去歐洲")!.includes("葡萄牙"));
+  assert.deepEqual(scopeCountries("北美自駕")?.sort(), ["加拿大", "墨西哥", "美國"].sort());
+  assert.equal(scopeCountries("推薦海島"), null);
+  const base = { name: "特羅姆瑟", country: "挪威", city: "特羅姆斯郡", tags: ["極光"], bestSeason: "", budget: "高", description: "x", tips: [], months: [], days: null, audiences: ["couple"], categories: ["snow"], foods: [], location: null, image: null };
+  assert.ok(keywordBoost("北歐看極光", base) > keywordBoost("北歐美食", base));
+  assert.ok(keywordBoost("便宜的美食", { ...base, budget: "低", categories: ["food"] }) > keywordBoost("便宜的美食", { ...base, categories: ["food"] }));
 });

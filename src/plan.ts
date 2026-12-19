@@ -173,6 +173,15 @@ const newId = () => `a${Date.now().toString(36)}${(seq++).toString(36)}`;
  *  - 不存在的 placeId / destinationId → null
  *  - 座標只從資料庫景點帶入，AI 不能提供
  */
+const norm = (s: string) => s.replace(/[\s・·（）()「」]/g, "").toLowerCase();
+/** 活動名稱是否就是資料庫中的這個景點（與全名，或名稱中「・」「（）」分隔的其中一段完全相同） */
+export function isSamePlace(activityName: string, place?: PublicDestination): boolean {
+  if (!place) return false;
+  const n = norm(activityName);
+  const parts = [place.name, ...place.name.split(/[（）()・]/)].map(norm).filter((p) => p.length >= 2);
+  return parts.some((p) => n === p);
+}
+
 export function normalizePlan(raw: unknown, known: Map<string, PublicDestination>, req: Partial<PlanRequest> = {}): Plan | null {
   const parsed = PlanSchema.safeParse(raw);
   if (!parsed.success) {
@@ -194,7 +203,9 @@ export function normalizePlan(raw: unknown, known: Map<string, PublicDestination
       a.geoSource = null;
       a.imageUrl = null;
       if (a.placeId && !known.has(a.placeId)) a.placeId = null;
-      const place = a.placeId ? known.get(a.placeId) : undefined;
+      // 只有活動就是該景點本身時才套用資料庫座標與照片；
+      // 例如「聖誕老人村」掛在「羅瓦涅米」底下時，不能用城市中心的座標代替，改由前端定位
+      const place = a.placeId && isSamePlace(a.name, known.get(a.placeId)) ? known.get(a.placeId) : undefined;
       if (place?.location) {
         a.latitude = place.location.lat;
         a.longitude = place.location.lng;

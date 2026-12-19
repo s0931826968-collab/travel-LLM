@@ -30,6 +30,25 @@ ok(n === 5, `篩選台灣 → ${n} 筆`);
 await page.goto(BASE + "#/explore?countries=台灣&categories=snow", { waitUntil: "networkidle" });
 ok(await page.locator(".state").count() >= 1, "無結果時顯示空狀態");
 
+// 2b. 洲別
+await page.goto(BASE + "#/", { waitUntil: "networkidle" });
+await page.waitForSelector(".continent-card", { timeout: 5000 }).catch(() => {});
+ok(await page.locator(".continent-card").count() === 3, "首頁顯示 3 個洲別卡片");
+await page.locator(".continent-card").nth(1).getByRole("link", { name: /北歐/ }).click();
+await page.waitForURL(/regions=northern-europe/, { timeout: 5000 }).catch(() => {});
+await page.waitForSelector(".continent-tabs .chip", { timeout: 5000 }).catch(() => {});
+const nordic = await page.locator(".dest-card h3").allInnerTexts();
+ok(nordic.length === 6 && /歐洲/.test(await page.locator(".active-filters").innerText()), `點北歐 → ${nordic.length} 筆（${nordic.join("、")}）`);
+await page.goto(BASE + "#/explore?continents=europe", { waitUntil: "networkidle" });
+await page.waitForTimeout(300);
+ok(/找到 27 個/.test(await page.locator("main").innerText()), "歐洲共 27 個目的地");
+await page.locator(".continent-tabs").getByRole("button", { name: /美洲/ }).click();
+await page.waitForTimeout(300);
+ok(/找到 9 個/.test(await page.locator("main").innerText()) && /continents=americas/.test(page.url()), "切換美洲分頁 → 9 個並寫入網址");
+await page.goto(BASE + "#/destination/no-tromso", { waitUntil: "networkidle" });
+await page.waitForSelector(".crumbs", { timeout: 5000 }).catch(() => {});
+ok(/歐洲/.test(await page.locator(".crumbs").innerText()), "詳情頁麵包屑包含洲別");
+
 // 3. 偏好測驗
 await page.goto(BASE + "#/quiz", { waitUntil: "networkidle" });
 await page.getByRole("button", { name: "放鬆度假" }).click();
@@ -39,7 +58,7 @@ await page.getByRole("radio", { name: "3～5 天" }).click();
 await page.getByRole("radio", { name: "親子" }).click();
 await page.getByRole("radio", { name: "7 月" }).click();
 const top = await page.locator(".quiz .dest-card h3").first().innerText();
-ok(/沖繩/.test(top), `測驗結果第一名：${top}`);
+ok(/7 月適合/.test(await page.locator(".quiz .dest-card").first().innerText()), `測驗結果第一名是 7 月適合前往的景點：${top}`);
 
 // 4. AI 產生行程
 await page.goto(BASE + "#/planner?" + new URLSearchParams({ q: "幫我規劃京都 3 天行程，喜歡寺廟和美食", dest: "jp-kyoto", days: "3", people: "2", auto: "1" }), { waitUntil: "networkidle" });

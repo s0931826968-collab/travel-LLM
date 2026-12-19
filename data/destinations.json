@@ -558,5 +558,3524 @@
     "foods": [],
     "geoQuery": "峴港, 越南",
     "wikiTitle": "峴港"
+  },
+  {
+    "id": "cn-beijing",
+    "name": "北京",
+    "country": "中國",
+    "city": "北京市",
+    "tags": [
+      "故宮",
+      "胡同",
+      "皇家園林",
+      "世界遺產"
+    ],
+    "bestSeason": "4–5月、9–10月秋高氣爽",
+    "budget": "中",
+    "description": "六朝古都，故宮（紫禁城）是世界現存規模最大的木造宮殿建築群，另有天壇、頤和園等世界遺產，可在胡同騎車感受老北京生活。",
+    "tips": [
+      "故宮、國家博物館等熱門景點需提前實名預約",
+      "冬季寒冷乾燥、春季偶有沙塵",
+      "地鐵四通八達，安檢較多需預留時間"
+    ],
+    "months": [
+      4,
+      5,
+      9,
+      10
+    ],
+    "days": {
+      "min": 3,
+      "max": 5
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "culture",
+      "city",
+      "food"
+    ],
+    "foods": [
+      "北京烤鴨",
+      "炸醬麵",
+      "涮羊肉"
+    ],
+    "geoQuery": "北京市, 中国",
+    "wikiTitle": "故宫",
+    "wikiTitleEn": "Forbidden City"
+  },
+  {
+    "id": "cn-mutianyu",
+    "name": "慕田峪長城",
+    "country": "中國",
+    "city": "北京市懷柔區",
+    "tags": [
+      "長城",
+      "健行",
+      "纜車",
+      "世界遺產"
+    ],
+    "bestSeason": "4–5月新綠、10月紅葉",
+    "budget": "中",
+    "description": "萬里長城保存最完整的段落之一，城牆沿山脊蜿蜒，敵樓密集，可搭纜車上山、坐滑道下山，人潮通常比八達嶺少。",
+    "tips": [
+      "城牆坡度大，請穿好走的鞋",
+      "夏季日曬強，記得防曬與補水",
+      "從北京市區前往車程約 1.5–2 小時"
+    ],
+    "months": [
+      4,
+      5,
+      9,
+      10
+    ],
+    "days": {
+      "min": 1,
+      "max": 1
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "culture",
+      "nature",
+      "adventure"
+    ],
+    "foods": [],
+    "geoQuery": "慕田峪长城",
+    "wikiTitle": "慕田峪",
+    "wikiTitleEn": "Mutianyu"
+  },
+  {
+    "id": "cn-shanghai",
+    "name": "上海",
+    "country": "中國",
+    "city": "上海市",
+    "tags": [
+      "外灘",
+      "夜景",
+      "購物",
+      "老洋房"
+    ],
+    "bestSeason": "3–5月、9–11月",
+    "budget": "中高",
+    "description": "中國最國際化的城市，外灘萬國建築群與對岸陸家嘴摩天大樓隔江相望，夜景迷人；豫園、武康路老洋房與新天地各有風情。",
+    "tips": [
+      "外灘夜景建議日落後前往",
+      "梅雨季約 6 月中到 7 月初，濕熱多雨",
+      "地鐵為主要交通方式"
+    ],
+    "months": [
+      3,
+      4,
+      5,
+      10,
+      11
+    ],
+    "days": {
+      "min": 2,
+      "max": 4
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "city",
+      "shopping",
+      "food"
+    ],
+    "foods": [
+      "小籠包",
+      "生煎包",
+      "蔥油拌麵"
+    ],
+    "geoQuery": "上海市, 中国",
+    "wikiTitle": "外滩",
+    "wikiTitleEn": "The Bund"
+  },
+  {
+    "id": "cn-xian",
+    "name": "西安",
+    "country": "中國",
+    "city": "陝西省西安市",
+    "tags": [
+      "兵馬俑",
+      "古城牆",
+      "回民街",
+      "絲路"
+    ],
+    "bestSeason": "3–5月、9–11月",
+    "budget": "中",
+    "description": "十三朝古都、絲綢之路起點，秦始皇兵馬俑被譽為世界第八大奇蹟；可在完整的明代古城牆上騎單車，晚上逛回民街品嚐小吃。",
+    "tips": [
+      "兵馬俑距市區約 1 小時車程，建議預留半天以上",
+      "夏季炎熱，參觀戶外景點避開正午",
+      "大唐不夜城晚上燈光最美"
+    ],
+    "months": [
+      3,
+      4,
+      5,
+      9,
+      10,
+      11
+    ],
+    "days": {
+      "min": 2,
+      "max": 4
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "culture",
+      "food"
+    ],
+    "foods": [
+      "肉夾饃",
+      "羊肉泡饃",
+      "Biangbiang麵"
+    ],
+    "geoQuery": "西安市, 陕西省",
+    "wikiTitle": "秦始皇兵马俑",
+    "wikiTitleEn": "Terracotta Army"
+  },
+  {
+    "id": "cn-hangzhou",
+    "name": "杭州",
+    "country": "中國",
+    "city": "浙江省杭州市",
+    "tags": [
+      "西湖",
+      "龍井茶",
+      "古典園林",
+      "世界遺產"
+    ],
+    "bestSeason": "3–4月春暖花開、9–11月桂花與秋色",
+    "budget": "中",
+    "description": "「上有天堂，下有蘇杭」，西湖山水是世界文化遺產，蘇堤春曉、斷橋殘雪等西湖十景四季各異，周邊龍井村可品茶。",
+    "tips": [
+      "環湖可租單車或步行",
+      "假日西湖周邊交通管制、人潮多",
+      "春季龍井新茶上市"
+    ],
+    "months": [
+      3,
+      4,
+      9,
+      10,
+      11
+    ],
+    "days": {
+      "min": 2,
+      "max": 3
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "nature",
+      "culture",
+      "food",
+      "flowers"
+    ],
+    "foods": [
+      "西湖醋魚",
+      "東坡肉",
+      "龍井蝦仁"
+    ],
+    "geoQuery": "杭州市, 浙江省",
+    "wikiTitle": "西湖",
+    "wikiTitleEn": "West Lake"
+  },
+  {
+    "id": "cn-suzhou",
+    "name": "蘇州",
+    "country": "中國",
+    "city": "江蘇省蘇州市",
+    "tags": [
+      "古典園林",
+      "水鄉",
+      "平江路",
+      "世界遺產"
+    ],
+    "bestSeason": "3–5月、9–11月",
+    "budget": "中",
+    "description": "以古典園林聞名，拙政園、留園等被列為世界遺產；平江路與山塘街保留小橋流水的江南水鄉風貌，可搭船遊古運河。",
+    "tips": [
+      "園林人多，建議開園即入場",
+      "可與上海、杭州串成江南行程",
+      "高鐵從上海出發約 30 分鐘"
+    ],
+    "months": [
+      3,
+      4,
+      5,
+      9,
+      10,
+      11
+    ],
+    "days": {
+      "min": 1,
+      "max": 2
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "culture",
+      "food"
+    ],
+    "foods": [
+      "松鼠鱖魚",
+      "蘇式湯麵",
+      "生煎"
+    ],
+    "geoQuery": "苏州市, 江苏省",
+    "wikiTitle": "拙政园",
+    "wikiTitleEn": "Humble Administrator's Garden"
+  },
+  {
+    "id": "cn-guilin",
+    "name": "桂林・陽朔",
+    "country": "中國",
+    "city": "廣西桂林市",
+    "tags": [
+      "漓江",
+      "喀斯特",
+      "竹筏",
+      "山水"
+    ],
+    "bestSeason": "4–10月，9–10月天氣最穩定",
+    "budget": "中",
+    "description": "「桂林山水甲天下」，喀斯特峰林與漓江構成水墨畫般的風景，可搭遊船或竹筏從桂林順流到陽朔，在遇龍河騎單車穿越田園。",
+    "tips": [
+      "4–6 月雨季江景朦朧但偶有暴雨",
+      "陽朔西街夜生活熱鬧",
+      "20 元人民幣背面的風景就在興坪"
+    ],
+    "months": [
+      4,
+      5,
+      9,
+      10
+    ],
+    "days": {
+      "min": 3,
+      "max": 4
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "nature",
+      "adventure"
+    ],
+    "foods": [
+      "桂林米粉",
+      "啤酒魚"
+    ],
+    "geoQuery": "阳朔县, 桂林市",
+    "wikiTitle": "漓江",
+    "wikiTitleEn": "Li River"
+  },
+  {
+    "id": "cn-zhangjiajie",
+    "name": "張家界",
+    "country": "中國",
+    "city": "湖南省張家界市",
+    "tags": [
+      "石英砂岩峰林",
+      "玻璃橋",
+      "天門山",
+      "世界遺產"
+    ],
+    "bestSeason": "4–6月、9–10月",
+    "budget": "中",
+    "description": "武陵源的數千座石英砂岩柱拔地而起，被列為世界自然遺產；天門山的玻璃棧道、百龍天梯與袁家界峰林景色震撼。",
+    "tips": [
+      "景區很大，至少安排 2–3 天",
+      "山上天氣多變，雲霧時能見度低",
+      "旺季人潮多，建議早上入園"
+    ],
+    "months": [
+      4,
+      5,
+      6,
+      9,
+      10
+    ],
+    "days": {
+      "min": 2,
+      "max": 4
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends"
+    ],
+    "categories": [
+      "nature",
+      "adventure"
+    ],
+    "foods": [
+      "三下鍋",
+      "土家臘肉"
+    ],
+    "geoQuery": "张家界市, 湖南省",
+    "wikiTitle": "武陵源",
+    "wikiTitleEn": "Wulingyuan"
+  },
+  {
+    "id": "cn-jiuzhaigou",
+    "name": "九寨溝",
+    "country": "中國",
+    "city": "四川省阿壩州",
+    "tags": [
+      "彩色湖泊",
+      "瀑布",
+      "紅葉",
+      "世界遺產"
+    ],
+    "bestSeason": "9月底–10月秋色最美",
+    "budget": "中高",
+    "description": "高山湖泊群因鈣華沉積與藻類呈現藍綠多彩的色澤，搭配瀑布與森林，秋季紅葉倒映湖面如童話世界，是世界自然遺產。",
+    "tips": [
+      "海拔約 2000–3100 公尺，注意高山反應",
+      "景區實施每日人數限制，需事先購票",
+      "早晚溫差大，請準備保暖衣物"
+    ],
+    "months": [
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "days": {
+      "min": 2,
+      "max": 3
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "nature",
+      "flowers"
+    ],
+    "foods": [],
+    "geoQuery": "九寨沟",
+    "wikiTitle": "九寨沟",
+    "wikiTitleEn": "Jiuzhaigou"
+  },
+  {
+    "id": "cn-chengdu",
+    "name": "成都",
+    "country": "中國",
+    "city": "四川省成都市",
+    "tags": [
+      "大熊貓",
+      "川菜",
+      "茶館",
+      "寬窄巷子"
+    ],
+    "bestSeason": "3–6月、9–11月",
+    "budget": "中",
+    "description": "悠閒的「天府之國」，可在大熊貓繁育研究基地近距離看熊貓，逛寬窄巷子、錦里，坐茶館聽川劇變臉，是知名美食之都。",
+    "tips": [
+      "熊貓早上最活躍，建議開園就去",
+      "川菜多麻辣，可請店家調整辣度",
+      "可順遊樂山大佛與峨眉山"
+    ],
+    "months": [
+      3,
+      4,
+      5,
+      9,
+      10,
+      11
+    ],
+    "days": {
+      "min": 2,
+      "max": 4
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "food",
+      "city",
+      "family"
+    ],
+    "foods": [
+      "火鍋",
+      "麻婆豆腐",
+      "擔擔麵",
+      "兔頭"
+    ],
+    "geoQuery": "成都市, 四川省",
+    "wikiTitle": "成都大熊猫繁育研究基地",
+    "wikiTitleEn": "Chengdu Research Base of Giant Panda Breeding"
+  },
+  {
+    "id": "cn-chongqing",
+    "name": "重慶",
+    "country": "中國",
+    "city": "重慶市",
+    "tags": [
+      "山城",
+      "夜景",
+      "洪崖洞",
+      "火鍋"
+    ],
+    "bestSeason": "3–5月、10–11月",
+    "budget": "中",
+    "description": "依山而建的「8D 魔幻山城」，輕軌穿樓、立體交通令人驚奇；洪崖洞吊腳樓夜景與長江索道是必訪景點，也是長江三峽遊輪起點。",
+    "tips": [
+      "夏季是著名的「火爐」，非常炎熱",
+      "地形高低起伏大，地圖導航容易迷路",
+      "重慶火鍋以牛油麻辣為主"
+    ],
+    "months": [
+      3,
+      4,
+      5,
+      10,
+      11
+    ],
+    "days": {
+      "min": 2,
+      "max": 3
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends"
+    ],
+    "categories": [
+      "city",
+      "food"
+    ],
+    "foods": [
+      "重慶火鍋",
+      "小麵",
+      "酸辣粉"
+    ],
+    "geoQuery": "渝中区, 重庆市",
+    "wikiTitle": "洪崖洞",
+    "wikiTitleEn": "Hongyadong"
+  },
+  {
+    "id": "cn-lijiang",
+    "name": "麗江",
+    "country": "中國",
+    "city": "雲南省麗江市",
+    "tags": [
+      "古城",
+      "玉龍雪山",
+      "納西文化",
+      "世界遺產"
+    ],
+    "bestSeason": "3–5月、9–11月",
+    "budget": "中",
+    "description": "麗江古城是保存完好的納西族古鎮，被列為世界文化遺產；可搭纜車登玉龍雪山，或到藍月谷欣賞湛藍湖水。",
+    "tips": [
+      "古城海拔約 2400 公尺，雪山更高，注意高山反應",
+      "紫外線強，務必防曬",
+      "束河古鎮較安靜"
+    ],
+    "months": [
+      3,
+      4,
+      5,
+      9,
+      10,
+      11
+    ],
+    "days": {
+      "min": 3,
+      "max": 4
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends"
+    ],
+    "categories": [
+      "culture",
+      "nature"
+    ],
+    "foods": [
+      "臘排骨火鍋",
+      "雞豆涼粉",
+      "麗江粑粑"
+    ],
+    "geoQuery": "丽江古城, 丽江市",
+    "wikiTitle": "丽江古城",
+    "wikiTitleEn": "Old Town of Lijiang"
+  },
+  {
+    "id": "cn-dali",
+    "name": "大理",
+    "country": "中國",
+    "city": "雲南省大理州",
+    "tags": [
+      "洱海",
+      "蒼山",
+      "白族",
+      "古城"
+    ],
+    "bestSeason": "3–5月、9–11月",
+    "budget": "中",
+    "description": "蒼山洱海之間的白族古城，氣候溫和、步調悠閒，可環洱海騎行、參觀崇聖寺三塔，或在喜洲古鎮體驗白族建築。",
+    "tips": [
+      "環洱海建議租電動車或包車",
+      "風大日曬強，注意防曬",
+      "雨季集中在 6–8 月"
+    ],
+    "months": [
+      3,
+      4,
+      5,
+      9,
+      10,
+      11
+    ],
+    "days": {
+      "min": 2,
+      "max": 3
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends"
+    ],
+    "categories": [
+      "nature",
+      "culture"
+    ],
+    "foods": [
+      "喜洲粑粑",
+      "乳扇",
+      "酸辣魚"
+    ],
+    "geoQuery": "大理古城, 大理市",
+    "wikiTitle": "崇圣寺三塔",
+    "wikiTitleEn": "Three Pagodas"
+  },
+  {
+    "id": "cn-shangrila",
+    "name": "香格里拉",
+    "country": "中國",
+    "city": "雲南省迪慶州",
+    "tags": [
+      "藏傳佛教",
+      "高原",
+      "普達措",
+      "松贊林寺"
+    ],
+    "bestSeason": "5–6月花季、9–10月秋色",
+    "budget": "中",
+    "description": "滇西北的藏區高原，松贊林寺被稱為「小布達拉宮」，普達措國家公園有高山湖泊與草甸，獨克宗古城充滿藏族風情。",
+    "tips": [
+      "海拔約 3300 公尺，請放慢步調預防高山症",
+      "早晚溫差大，夏天也要帶外套",
+      "可與麗江、大理串成滇西北行程"
+    ],
+    "months": [
+      5,
+      6,
+      9,
+      10
+    ],
+    "days": {
+      "min": 2,
+      "max": 3
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends"
+    ],
+    "categories": [
+      "nature",
+      "culture",
+      "adventure"
+    ],
+    "foods": [
+      "犛牛肉火鍋",
+      "酥油茶"
+    ],
+    "geoQuery": "香格里拉市, 迪庆藏族自治州",
+    "wikiTitle": "噶丹·松赞林寺",
+    "wikiTitleEn": "Songzanlin Monastery"
+  },
+  {
+    "id": "cn-huangshan",
+    "name": "黃山",
+    "country": "中國",
+    "city": "安徽省黃山市",
+    "tags": [
+      "奇松",
+      "雲海",
+      "日出",
+      "世界遺產"
+    ],
+    "bestSeason": "4–5月、9–11月",
+    "budget": "中",
+    "description": "以奇松、怪石、雲海、溫泉「四絕」聞名，被列為世界文化與自然雙遺產；在山頂過夜看日出雲海是經典行程，山下有宏村徽派古村落。",
+    "tips": [
+      "石階很多，建議搭纜車上下山",
+      "山頂住宿需提早預訂",
+      "冬季可能有霧凇雪景，但部分步道封閉"
+    ],
+    "months": [
+      4,
+      5,
+      9,
+      10,
+      11
+    ],
+    "days": {
+      "min": 2,
+      "max": 3
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends"
+    ],
+    "categories": [
+      "nature",
+      "adventure",
+      "culture"
+    ],
+    "foods": [
+      "臭鱖魚",
+      "毛豆腐"
+    ],
+    "geoQuery": "黄山风景区, 黄山市",
+    "wikiTitle": "黄山",
+    "wikiTitleEn": "Huangshan"
+  },
+  {
+    "id": "cn-xiamen",
+    "name": "廈門・鼓浪嶼",
+    "country": "中國",
+    "city": "福建省廈門市",
+    "tags": [
+      "鼓浪嶼",
+      "海島",
+      "閩南文化",
+      "文青"
+    ],
+    "bestSeason": "3–5月、10–12月",
+    "budget": "中",
+    "description": "濱海花園城市，鼓浪嶼保留大量萬國建築，以「歷史國際社區」列入世界遺產；曾厝垵、沙坡尾文青小店林立，閩南小吃豐富。",
+    "tips": [
+      "鼓浪嶼需預約船票，島上禁止機動車",
+      "夏秋季有颱風",
+      "南普陀寺與廈門大學相鄰"
+    ],
+    "months": [
+      3,
+      4,
+      5,
+      10,
+      11,
+      12
+    ],
+    "days": {
+      "min": 2,
+      "max": 3
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "island",
+      "culture",
+      "food"
+    ],
+    "foods": [
+      "沙茶麵",
+      "海蠣煎",
+      "土筍凍"
+    ],
+    "geoQuery": "鼓浪屿, 厦门市",
+    "wikiTitle": "鼓浪屿",
+    "wikiTitleEn": "Gulangyu"
+  },
+  {
+    "id": "cn-harbin",
+    "name": "哈爾濱",
+    "country": "中國",
+    "city": "黑龍江省哈爾濱市",
+    "tags": [
+      "冰雪大世界",
+      "冰燈",
+      "俄式建築",
+      "滑雪"
+    ],
+    "bestSeason": "12月底–2月冰雪季",
+    "budget": "中",
+    "description": "「冰城」哈爾濱每年冬季舉辦冰雪節，冰雪大世界以巨型冰雕打造夢幻城堡；中央大街與聖索菲亞教堂洋溢俄羅斯風情。",
+    "tips": [
+      "冬季氣溫可低至零下 20–30 度，需專業保暖裝備",
+      "手機電池遇冷耗電快，帶行動電源",
+      "可順遊亞布力滑雪場或雪鄉"
+    ],
+    "months": [
+      12,
+      1,
+      2
+    ],
+    "days": {
+      "min": 3,
+      "max": 4
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "snow",
+      "culture",
+      "family"
+    ],
+    "foods": [
+      "鍋包肉",
+      "紅腸",
+      "馬迭爾冰棍"
+    ],
+    "geoQuery": "哈尔滨市, 黑龙江省",
+    "wikiTitle": "哈尔滨冰雪大世界",
+    "wikiTitleEn": "Harbin International Ice and Snow Sculpture Festival"
+  },
+  {
+    "id": "cn-lhasa",
+    "name": "拉薩",
+    "country": "中國",
+    "city": "西藏拉薩市",
+    "tags": [
+      "布達拉宮",
+      "大昭寺",
+      "藏傳佛教",
+      "高原"
+    ],
+    "bestSeason": "5–10月",
+    "budget": "中高",
+    "description": "海拔約 3650 公尺的「日光城」，布達拉宮巍峨聳立於紅山之上，大昭寺與八廓街轉經的信徒絡繹不絕，充滿濃厚的宗教氛圍。",
+    "tips": [
+      "外國旅客入藏需辦理特別許可並跟團",
+      "抵達後先休息適應，避免劇烈運動與洗澡受涼",
+      "參觀寺院請順時針繞行、勿觸碰佛像"
+    ],
+    "months": [
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "days": {
+      "min": 4,
+      "max": 6
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends"
+    ],
+    "categories": [
+      "culture",
+      "nature",
+      "adventure"
+    ],
+    "foods": [
+      "酥油茶",
+      "糌粑",
+      "犛牛肉"
+    ],
+    "geoQuery": "拉萨市, 西藏自治区",
+    "wikiTitle": "布达拉宫",
+    "wikiTitleEn": "Potala Palace"
+  },
+  {
+    "id": "cn-dunhuang",
+    "name": "敦煌",
+    "country": "中國",
+    "city": "甘肅省酒泉市",
+    "tags": [
+      "莫高窟",
+      "鳴沙山",
+      "月牙泉",
+      "絲路"
+    ],
+    "bestSeason": "5–10月",
+    "budget": "中",
+    "description": "絲路重鎮，莫高窟保存千年佛教壁畫與塑像，是世界文化遺產；鳴沙山可騎駱駝、滑沙，沙漠中的月牙泉千年不涸。",
+    "tips": [
+      "莫高窟實施預約制，旺季需提早訂票",
+      "沙漠日夜溫差大、日照強",
+      "可順遊雅丹地貌與陽關"
+    ],
+    "months": [
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "days": {
+      "min": 2,
+      "max": 3
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "culture",
+      "adventure",
+      "nature"
+    ],
+    "foods": [
+      "驢肉黃麵",
+      "杏皮水"
+    ],
+    "geoQuery": "敦煌市, 酒泉市",
+    "wikiTitle": "莫高窟",
+    "wikiTitleEn": "Mogao Caves"
+  },
+  {
+    "id": "cn-qingdao",
+    "name": "青島",
+    "country": "中國",
+    "city": "山東省青島市",
+    "tags": [
+      "海濱",
+      "啤酒",
+      "德式建築",
+      "嶗山"
+    ],
+    "bestSeason": "5–10月，7–8月啤酒節",
+    "budget": "中",
+    "description": "紅瓦綠樹、碧海藍天的海濱城市，八大關與德國總督府舊址保留歐式建築；每年夏天舉辦國際啤酒節，海鮮新鮮豐富。",
+    "tips": [
+      "夏季是旺季，海水浴場人多",
+      "棧橋看日出、小魚山俯瞰紅瓦老城",
+      "嶗山適合安排一日健行"
+    ],
+    "months": [
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "days": {
+      "min": 2,
+      "max": 3
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "city",
+      "food",
+      "island"
+    ],
+    "foods": [
+      "青島啤酒",
+      "辣炒蛤蜊",
+      "鮁魚水餃"
+    ],
+    "geoQuery": "青岛市, 山东省",
+    "wikiTitle": "栈桥",
+    "wikiTitleEn": "Zhanqiao"
+  },
+  {
+    "id": "cn-sanya",
+    "name": "三亞",
+    "country": "中國",
+    "city": "海南省三亞市",
+    "tags": [
+      "熱帶海島",
+      "沙灘",
+      "度假村",
+      "潛水"
+    ],
+    "bestSeason": "10月–翌年4月",
+    "budget": "中高",
+    "description": "中國最南端的熱帶海濱城市，亞龍灣、海棠灣聚集國際度假飯店，蜈支洲島海水清澈適合浮潛與潛水，冬季溫暖如夏。",
+    "tips": [
+      "夏秋季有颱風，請留意天氣",
+      "陽光強烈，請使用珊瑚友善防曬",
+      "春節期間住宿價格大幅上漲"
+    ],
+    "months": [
+      10,
+      11,
+      12,
+      1,
+      2,
+      3,
+      4
+    ],
+    "days": {
+      "min": 3,
+      "max": 5
+    },
+    "audiences": [
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "island",
+      "family"
+    ],
+    "foods": [
+      "文昌雞",
+      "清補涼",
+      "海鮮"
+    ],
+    "geoQuery": "三亚市, 海南省",
+    "wikiTitle": "蜈支洲岛",
+    "wikiTitleEn": "Wuzhizhou Island"
+  },
+  {
+    "id": "cn-pingyao",
+    "name": "平遙古城",
+    "country": "中國",
+    "city": "山西省晉中市",
+    "tags": [
+      "明清古城",
+      "票號",
+      "城牆",
+      "世界遺產"
+    ],
+    "bestSeason": "4–5月、9–10月",
+    "budget": "低",
+    "description": "中國保存最完整的明清古縣城之一，城牆、街道與民居格局完整，是世界文化遺產；日昇昌票號被視為中國銀行業的起源。",
+    "tips": [
+      "可購買古城聯票參觀多個景點",
+      "入住古城內的四合院客棧別有風味",
+      "可順遊太原、喬家大院"
+    ],
+    "months": [
+      4,
+      5,
+      9,
+      10
+    ],
+    "days": {
+      "min": 1,
+      "max": 2
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends"
+    ],
+    "categories": [
+      "culture"
+    ],
+    "foods": [
+      "平遙牛肉",
+      "刀削麵",
+      "碗托"
+    ],
+    "geoQuery": "平遥古城, 晋中市",
+    "wikiTitle": "平遥古城",
+    "wikiTitleEn": "Pingyao"
+  },
+  {
+    "id": "cn-luoyang",
+    "name": "洛陽",
+    "country": "中國",
+    "city": "河南省洛陽市",
+    "tags": [
+      "龍門石窟",
+      "牡丹",
+      "白馬寺",
+      "古都"
+    ],
+    "bestSeason": "4月牡丹花會、9–10月",
+    "budget": "低",
+    "description": "十三朝古都，龍門石窟在伊河兩岸山壁上雕鑿逾十萬尊佛像，是世界文化遺產；每年四月牡丹花會，有「洛陽牡丹甲天下」之稱。",
+    "tips": [
+      "龍門石窟夜遊燈光別具特色",
+      "牡丹花期約在 4 月中旬",
+      "可順遊少林寺"
+    ],
+    "months": [
+      4,
+      9,
+      10
+    ],
+    "days": {
+      "min": 2,
+      "max": 2
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "culture",
+      "flowers"
+    ],
+    "foods": [
+      "洛陽水席",
+      "牛肉湯",
+      "漿麵條"
+    ],
+    "geoQuery": "洛阳市, 河南省",
+    "wikiTitle": "龙门石窟",
+    "wikiTitleEn": "Longmen Grottoes"
+  },
+  {
+    "id": "cn-wuyuan",
+    "name": "婺源",
+    "country": "中國",
+    "city": "江西省上饒市",
+    "tags": [
+      "油菜花",
+      "徽派古村",
+      "曬秋",
+      "田園"
+    ],
+    "bestSeason": "3月油菜花、10–11月曬秋",
+    "budget": "低",
+    "description": "被稱為「中國最美鄉村」，粉牆黛瓦的徽派村落掩映在山林間，春天漫山油菜花金黃耀眼，秋天篁嶺村民曬秋色彩繽紛。",
+    "tips": [
+      "景點分散，建議包車或自駕",
+      "油菜花期約 3 月中下旬",
+      "篁嶺可搭纜車上山"
+    ],
+    "months": [
+      3,
+      4,
+      10,
+      11
+    ],
+    "days": {
+      "min": 2,
+      "max": 3
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends"
+    ],
+    "categories": [
+      "flowers",
+      "nature",
+      "culture"
+    ],
+    "foods": [
+      "粉蒸肉",
+      "荷包紅鯉魚"
+    ],
+    "geoQuery": "婺源县, 上饶市",
+    "wikiTitle": "婺源县",
+    "wikiTitleEn": "Wuyuan County, Jiangxi"
+  },
+  {
+    "id": "cn-fenghuang",
+    "name": "鳳凰古城",
+    "country": "中國",
+    "city": "湖南省湘西州",
+    "tags": [
+      "吊腳樓",
+      "沱江",
+      "苗族",
+      "夜景"
+    ],
+    "bestSeason": "4–6月、9–11月",
+    "budget": "低",
+    "description": "沱江兩岸的吊腳樓依水而建，石板街巷與夜晚的燈火倒影宛如畫中，是作家沈從文的故鄉，周邊可體驗苗族與土家族文化。",
+    "tips": [
+      "夜晚酒吧街較熱鬧，想安靜可住遠一點",
+      "雨後石板路濕滑",
+      "可與張家界串聯"
+    ],
+    "months": [
+      4,
+      5,
+      6,
+      9,
+      10,
+      11
+    ],
+    "days": {
+      "min": 1,
+      "max": 2
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends"
+    ],
+    "categories": [
+      "culture"
+    ],
+    "foods": [
+      "血粑鴨",
+      "薑糖",
+      "米豆腐"
+    ],
+    "geoQuery": "凤凰古城, 湘西土家族苗族自治州",
+    "wikiTitle": "凤凰古城",
+    "wikiTitleEn": "Fenghuang Ancient Town"
+  },
+  {
+    "id": "cn-wuzhen",
+    "name": "烏鎮",
+    "country": "中國",
+    "city": "浙江省嘉興市",
+    "tags": [
+      "江南水鄉",
+      "古鎮",
+      "夜景",
+      "藍印花布"
+    ],
+    "bestSeason": "3–5月、9–11月",
+    "budget": "中",
+    "description": "典型的江南水鄉古鎮，西柵河道縱橫、石橋古宅保存完整，夜晚燈光倒映水面格外浪漫；東柵保留較多傳統作坊。",
+    "tips": [
+      "推薦入住西柵景區內，欣賞夜景與清晨",
+      "從上海、杭州出發約 1–2 小時",
+      "可搭搖櫓船遊河"
+    ],
+    "months": [
+      3,
+      4,
+      5,
+      9,
+      10,
+      11
+    ],
+    "days": {
+      "min": 1,
+      "max": 2
+    },
+    "audiences": [
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "culture"
+    ],
+    "foods": [
+      "紅燒羊肉",
+      "定勝糕",
+      "三白酒"
+    ],
+    "geoQuery": "乌镇, 桐乡市",
+    "wikiTitle": "乌镇",
+    "wikiTitleEn": "Wuzhen"
+  },
+  {
+    "id": "cn-guangzhou",
+    "name": "廣州",
+    "country": "中國",
+    "city": "廣東省廣州市",
+    "tags": [
+      "早茶",
+      "廣州塔",
+      "騎樓",
+      "粵菜"
+    ],
+    "bestSeason": "10月–翌年4月",
+    "budget": "中",
+    "description": "千年商都、粵菜發源地，喝早茶是當地生活日常；廣州塔與珠江夜遊展現現代風貌，陳家祠、沙面與上下九騎樓保留嶺南特色。",
+    "tips": [
+      "夏季濕熱、颱風多",
+      "早茶通常早上就人潮洶湧",
+      "每年春秋兩季有廣交會，期間住宿較貴"
+    ],
+    "months": [
+      10,
+      11,
+      12,
+      1,
+      2,
+      3,
+      4
+    ],
+    "days": {
+      "min": 2,
+      "max": 3
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "food",
+      "city",
+      "culture"
+    ],
+    "foods": [
+      "蝦餃",
+      "腸粉",
+      "燒鵝",
+      "雙皮奶"
+    ],
+    "geoQuery": "广州市, 广东省",
+    "wikiTitle": "广州塔",
+    "wikiTitleEn": "Canton Tower"
+  },
+  {
+    "id": "cn-nanjing",
+    "name": "南京",
+    "country": "中國",
+    "city": "江蘇省南京市",
+    "tags": [
+      "六朝古都",
+      "中山陵",
+      "秦淮河",
+      "梧桐大道"
+    ],
+    "bestSeason": "3–5月、9–11月",
+    "budget": "中",
+    "description": "六朝古都，中山陵、明孝陵與明城牆見證歷史興衰；夫子廟與秦淮河畫舫夜景熱鬧，秋天梧桐大道一片金黃。",
+    "tips": [
+      "中山陵需預約參觀",
+      "夏季炎熱，是長江沿岸「火爐」之一",
+      "鴨血粉絲湯是代表小吃"
+    ],
+    "months": [
+      3,
+      4,
+      5,
+      10,
+      11
+    ],
+    "days": {
+      "min": 2,
+      "max": 3
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "culture",
+      "city",
+      "food"
+    ],
+    "foods": [
+      "鹽水鴨",
+      "鴨血粉絲湯",
+      "小籠湯包"
+    ],
+    "geoQuery": "南京市, 江苏省",
+    "wikiTitle": "中山陵",
+    "wikiTitleEn": "Sun Yat-sen Mausoleum"
+  },
+  {
+    "id": "cn-zhangye",
+    "name": "張掖丹霞",
+    "country": "中國",
+    "city": "甘肅省張掖市",
+    "tags": [
+      "七彩丹霞",
+      "地質公園",
+      "攝影",
+      "絲路"
+    ],
+    "bestSeason": "6–9月",
+    "budget": "低",
+    "description": "七彩丹霞地貌由不同顏色的砂岩層層堆疊，在陽光下呈現紅、黃、橙等繽紛色彩，日落時分最為壯觀，是熱門攝影地點。",
+    "tips": [
+      "日出、日落時光線最美",
+      "雨後岩層色彩更鮮豔",
+      "可與敦煌、嘉峪關串成河西走廊行程"
+    ],
+    "months": [
+      6,
+      7,
+      8,
+      9
+    ],
+    "days": {
+      "min": 1,
+      "max": 2
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends"
+    ],
+    "categories": [
+      "nature",
+      "adventure"
+    ],
+    "foods": [
+      "搓魚面",
+      "臥龍拉麵"
+    ],
+    "geoQuery": "Zhangye Danxia",
+    "wikiTitle": "张掖丹霞国家地质公园",
+    "wikiTitleEn": "Zhangye National Geopark"
+  },
+  {
+    "id": "cn-changbaishan",
+    "name": "長白山",
+    "country": "中國",
+    "city": "吉林省延邊州",
+    "tags": [
+      "天池",
+      "火山",
+      "滑雪",
+      "溫泉"
+    ],
+    "bestSeason": "7–9月看天池、12–3月滑雪",
+    "budget": "中",
+    "description": "中朝邊境的休眠火山，山頂天池湖水湛藍；夏季可看瀑布與高山花海，冬季有大型滑雪場與露天溫泉，四季皆宜。",
+    "tips": [
+      "天池常被雲霧遮蔽，能否看到要靠運氣",
+      "山上氣溫比山下低很多",
+      "延吉可品嚐朝鮮族料理"
+    ],
+    "months": [
+      7,
+      8,
+      9,
+      12,
+      1,
+      2
+    ],
+    "days": {
+      "min": 2,
+      "max": 4
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "nature",
+      "snow",
+      "onsen"
+    ],
+    "foods": [
+      "冷麵",
+      "石鍋拌飯",
+      "烤肉"
+    ],
+    "geoQuery": "长白山, 吉林省",
+    "wikiTitle": "长白山天池",
+    "wikiTitleEn": "Heaven Lake"
+  },
+  {
+    "id": "sg-marinabay",
+    "name": "濱海灣",
+    "country": "新加坡",
+    "city": "新加坡",
+    "tags": [
+      "濱海灣金沙",
+      "濱海灣花園",
+      "夜景",
+      "超級樹"
+    ],
+    "bestSeason": "全年皆宜，2–4月雨量較少",
+    "budget": "高",
+    "description": "新加坡的城市地標，濱海灣金沙酒店與魚尾獅隔水相望；濱海灣花園的超級樹夜晚有燈光秀，雲霧林與花穹溫室適合親子。",
+    "tips": [
+      "超級樹燈光秀每晚固定時段免費觀賞",
+      "室內冷氣很強，帶件薄外套",
+      "MRT 非常方便"
+    ],
+    "months": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "days": {
+      "min": 2,
+      "max": 3
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "city",
+      "family",
+      "shopping"
+    ],
+    "foods": [
+      "辣椒螃蟹",
+      "肉骨茶",
+      "叻沙"
+    ],
+    "geoQuery": "Marina Bay, Singapore",
+    "wikiTitle": "滨海湾花园",
+    "wikiTitleEn": "Gardens by the Bay"
+  },
+  {
+    "id": "sg-sentosa",
+    "name": "聖淘沙",
+    "country": "新加坡",
+    "city": "新加坡",
+    "tags": [
+      "環球影城",
+      "海灘",
+      "水族館",
+      "度假村"
+    ],
+    "bestSeason": "全年皆宜",
+    "budget": "高",
+    "description": "新加坡南方的度假島嶼，有環球影城、S.E.A. 海洋館、水上樂園與多處人工海灘，是親子家庭的熱門度假地。",
+    "tips": [
+      "環球影城建議提早購票，熱門設施開園先衝",
+      "可搭單軌列車或纜車上島",
+      "熱帶陽光強，注意防曬與補水"
+    ],
+    "months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "days": {
+      "min": 1,
+      "max": 2
+    },
+    "audiences": [
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "family",
+      "island"
+    ],
+    "foods": [],
+    "geoQuery": "Sentosa, Singapore",
+    "wikiTitle": "圣淘沙",
+    "wikiTitleEn": "Sentosa"
+  },
+  {
+    "id": "sg-heritage",
+    "name": "牛車水與小印度",
+    "country": "新加坡",
+    "city": "新加坡",
+    "tags": [
+      "多元文化",
+      "小販中心",
+      "寺廟",
+      "街頭藝術"
+    ],
+    "bestSeason": "全年皆宜；農曆新年與屠妖節期間有燈飾",
+    "budget": "中",
+    "description": "華人、印度與馬來文化交融，牛車水有佛牙寺與熱鬧的小販中心，小印度色彩繽紛、充滿香料氣味，甘榜格南則有蘇丹回教堂。",
+    "tips": [
+      "小販中心用紙巾佔位是當地習慣",
+      "參觀寺廟請穿著端莊、入內脫鞋",
+      "節慶期間街區有燈飾"
+    ],
+    "months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "days": {
+      "min": 1,
+      "max": 1
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "culture",
+      "food"
+    ],
+    "foods": [
+      "海南雞飯",
+      "炒粿條",
+      "印度煎餅"
+    ],
+    "geoQuery": "Chinatown, Singapore",
+    "wikiTitle": "牛车水",
+    "wikiTitleEn": "Chinatown, Singapore"
+  },
+  {
+    "id": "my-kualalumpur",
+    "name": "吉隆坡",
+    "country": "馬來西亞",
+    "city": "吉隆坡",
+    "tags": [
+      "雙子星塔",
+      "黑風洞",
+      "購物",
+      "多元美食"
+    ],
+    "bestSeason": "全年皆宜，5–7月、12–2月雨較少",
+    "budget": "低",
+    "description": "馬來西亞首都，國油雙峰塔是城市地標，黑風洞的彩虹階梯與巨大金色神像吸引大量遊客；茨廠街與亞羅街夜市美食多元。",
+    "tips": [
+      "午後常有雷陣雨，隨身帶傘",
+      "黑風洞參觀需注意服裝規定",
+      "Grab 叫車方便便宜"
+    ],
+    "months": [
+      1,
+      2,
+      5,
+      6,
+      7,
+      12
+    ],
+    "days": {
+      "min": 2,
+      "max": 3
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "city",
+      "food",
+      "shopping"
+    ],
+    "foods": [
+      "椰漿飯",
+      "肉骨茶",
+      "沙嗲"
+    ],
+    "geoQuery": "Kuala Lumpur, Malaysia",
+    "wikiTitle": "国油双峰塔",
+    "wikiTitleEn": "Petronas Towers"
+  },
+  {
+    "id": "my-penang",
+    "name": "檳城",
+    "country": "馬來西亞",
+    "city": "檳城州喬治市",
+    "tags": [
+      "喬治市",
+      "壁畫",
+      "娘惹文化",
+      "美食"
+    ],
+    "bestSeason": "12–3月",
+    "budget": "低",
+    "description": "喬治市以多元族群的歷史街區列為世界文化遺產，街頭壁畫與僑生（娘惹）建築別具特色，被譽為馬來西亞美食之都。",
+    "tips": [
+      "騎單車或步行尋找壁畫最方便",
+      "升旗山可俯瞰城市夜景",
+      "小吃攤多為現金交易"
+    ],
+    "months": [
+      12,
+      1,
+      2,
+      3
+    ],
+    "days": {
+      "min": 2,
+      "max": 3
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends"
+    ],
+    "categories": [
+      "culture",
+      "food"
+    ],
+    "foods": [
+      "炒粿條",
+      "亞參叻沙",
+      "煎蕊"
+    ],
+    "geoQuery": "George Town, Penang",
+    "wikiTitle": "乔治市",
+    "wikiTitleEn": "George Town, Penang"
+  },
+  {
+    "id": "my-langkawi",
+    "name": "蘭卡威",
+    "country": "馬來西亞",
+    "city": "吉打州蘭卡威",
+    "tags": [
+      "海島",
+      "免稅",
+      "天空之橋",
+      "紅樹林"
+    ],
+    "bestSeason": "11–4月乾季",
+    "budget": "中",
+    "description": "安達曼海上的免稅群島，珍南海灘適合看夕陽，天空之橋懸於山頂可遠眺群島，紅樹林生態遊可觀察老鷹與猴群。",
+    "tips": [
+      "島上交通以租車或叫車為主",
+      "5–10 月雨季海況較差",
+      "免稅島，購買酒類與巧克力較便宜"
+    ],
+    "months": [
+      11,
+      12,
+      1,
+      2,
+      3,
+      4
+    ],
+    "days": {
+      "min": 3,
+      "max": 4
+    },
+    "audiences": [
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "island",
+      "nature",
+      "family"
+    ],
+    "foods": [
+      "咖哩魚頭",
+      "海鮮"
+    ],
+    "geoQuery": "Langkawi, Kedah",
+    "wikiTitle": "浮罗交怡",
+    "wikiTitleEn": "Langkawi"
+  },
+  {
+    "id": "de-berlin",
+    "name": "柏林",
+    "country": "德國",
+    "city": "柏林",
+    "tags": [
+      "柏林圍牆",
+      "博物館島",
+      "布蘭登堡門",
+      "藝術"
+    ],
+    "bestSeason": "5–9月，12月聖誕市集",
+    "budget": "中高",
+    "description": "德國首都，布蘭登堡門、柏林圍牆遺跡與東邊畫廊見證冷戰歷史，博物館島是世界文化遺產，街頭藝術與夜生活活躍。",
+    "tips": [
+      "購買 Berlin WelcomeCard 可搭交通並享景點折扣",
+      "國會大廈圓頂需事先線上預約",
+      "週日多數商店不營業"
+    ],
+    "months": [
+      5,
+      6,
+      7,
+      8,
+      9,
+      12
+    ],
+    "days": {
+      "min": 3,
+      "max": 4
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends"
+    ],
+    "categories": [
+      "culture",
+      "city"
+    ],
+    "foods": [
+      "咖哩香腸",
+      "土耳其旋轉烤肉",
+      "德式豬腳"
+    ],
+    "geoQuery": "Berlin, Deutschland",
+    "wikiTitle": "勃兰登堡门",
+    "wikiTitleEn": "Brandenburg Gate"
+  },
+  {
+    "id": "de-munich",
+    "name": "慕尼黑",
+    "country": "德國",
+    "city": "巴伐利亞邦",
+    "tags": [
+      "啤酒節",
+      "瑪利亞廣場",
+      "啤酒屋",
+      "BMW"
+    ],
+    "bestSeason": "9月底–10月初啤酒節、5–9月",
+    "budget": "中高",
+    "description": "巴伐利亞首府，每年秋天的十月啤酒節吸引數百萬人；瑪利亞廣場新市政廳的報時鐘、皇家啤酒屋與寧芬堡宮都值得一訪。",
+    "tips": [
+      "啤酒節期間住宿價格高、需提早數月預訂",
+      "可安排新天鵝堡一日遊",
+      "週日商店多不營業"
+    ],
+    "months": [
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      12
+    ],
+    "days": {
+      "min": 2,
+      "max": 3
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "culture",
+      "food",
+      "city"
+    ],
+    "foods": [
+      "白香腸",
+      "椒鹽卷餅",
+      "烤豬肘"
+    ],
+    "geoQuery": "München, Bayern",
+    "wikiTitle": "玛利亚广场",
+    "wikiTitleEn": "Marienplatz"
+  },
+  {
+    "id": "de-neuschwanstein",
+    "name": "新天鵝堡",
+    "country": "德國",
+    "city": "巴伐利亞邦福森",
+    "tags": [
+      "城堡",
+      "童話",
+      "阿爾卑斯山",
+      "浪漫之路"
+    ],
+    "bestSeason": "5–10月；冬季雪景",
+    "budget": "中高",
+    "description": "巴伐利亞國王路德維希二世建造的夢幻城堡，矗立在阿爾卑斯山麓，傳說是迪士尼城堡的靈感來源，位於浪漫之路的終點。",
+    "tips": [
+      "城堡內部只能參加定時導覽，需提前訂票",
+      "瑪麗恩橋是拍攝城堡全景的最佳位置（冬季可能封閉）",
+      "從慕尼黑出發約 2 小時"
+    ],
+    "months": [
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "days": {
+      "min": 1,
+      "max": 1
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "culture",
+      "nature"
+    ],
+    "foods": [],
+    "geoQuery": "Schloss Neuschwanstein, Schwangau",
+    "wikiTitle": "新天鹅堡",
+    "wikiTitleEn": "Neuschwanstein Castle"
+  },
+  {
+    "id": "it-rome",
+    "name": "羅馬",
+    "country": "義大利",
+    "city": "拉齊奧大區",
+    "tags": [
+      "競技場",
+      "梵蒂岡",
+      "許願池",
+      "古蹟"
+    ],
+    "bestSeason": "4–6月、9–10月",
+    "budget": "高",
+    "description": "「永恆之城」，古羅馬競技場、古羅馬廣場與萬神殿見證帝國榮光，梵蒂岡的聖彼得大教堂與西斯汀禮拜堂收藏米開朗基羅傑作。",
+    "tips": [
+      "競技場與梵蒂岡博物館建議線上預約",
+      "地鐵與景點人多，注意扒手",
+      "進入教堂需遮蓋肩膀與膝蓋"
+    ],
+    "months": [
+      4,
+      5,
+      6,
+      9,
+      10
+    ],
+    "days": {
+      "min": 3,
+      "max": 4
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "culture",
+      "food",
+      "city"
+    ],
+    "foods": [
+      "培根蛋麵",
+      "羅馬披薩",
+      "義式冰淇淋"
+    ],
+    "geoQuery": "Roma, Italia",
+    "wikiTitle": "罗马斗兽场",
+    "wikiTitleEn": "Colosseum"
+  },
+  {
+    "id": "it-venice",
+    "name": "威尼斯",
+    "country": "義大利",
+    "city": "威尼托大區",
+    "tags": [
+      "水都",
+      "貢多拉",
+      "聖馬可廣場",
+      "彩色島"
+    ],
+    "bestSeason": "4–6月、9–10月",
+    "budget": "高",
+    "description": "由百餘座小島組成的水上城市，搭貢多拉穿梭運河、漫步聖馬可廣場與嘆息橋；附近布拉諾島以彩色房屋聞名。",
+    "tips": [
+      "當日往返遊客可能需繳交進城費，請事先查詢",
+      "秋冬可能出現「高水位」淹水",
+      "水上巴士是主要交通工具"
+    ],
+    "months": [
+      4,
+      5,
+      6,
+      9,
+      10
+    ],
+    "days": {
+      "min": 2,
+      "max": 3
+    },
+    "audiences": [
+      "couple",
+      "friends"
+    ],
+    "categories": [
+      "culture"
+    ],
+    "foods": [
+      "墨魚麵",
+      "威尼斯小點心 Cicchetti"
+    ],
+    "geoQuery": "Venezia, Italia",
+    "wikiTitle": "圣马可广场",
+    "wikiTitleEn": "Piazza San Marco"
+  },
+  {
+    "id": "it-florence",
+    "name": "佛羅倫斯",
+    "country": "義大利",
+    "city": "托斯卡尼大區",
+    "tags": [
+      "文藝復興",
+      "聖母百花大教堂",
+      "烏菲茲美術館",
+      "托斯卡尼"
+    ],
+    "bestSeason": "4–6月、9–10月",
+    "budget": "高",
+    "description": "文藝復興的發源地，聖母百花大教堂的紅色圓頂是城市象徵，烏菲茲美術館收藏波提切利《維納斯的誕生》，米開朗基羅廣場可俯瞰全城。",
+    "tips": [
+      "登圓頂與美術館都需預約",
+      "可安排托斯卡尼酒莊或比薩斜塔一日遊",
+      "夏季炎熱、遊客眾多"
+    ],
+    "months": [
+      4,
+      5,
+      6,
+      9,
+      10
+    ],
+    "days": {
+      "min": 2,
+      "max": 3
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends"
+    ],
+    "categories": [
+      "culture",
+      "food"
+    ],
+    "foods": [
+      "佛羅倫斯丁骨牛排",
+      "牛肚包"
+    ],
+    "geoQuery": "Firenze, Italia",
+    "wikiTitle": "圣母百花大教堂",
+    "wikiTitleEn": "Florence Cathedral"
+  },
+  {
+    "id": "fr-paris",
+    "name": "巴黎",
+    "country": "法國",
+    "city": "法蘭西島大區",
+    "tags": [
+      "艾菲爾鐵塔",
+      "羅浮宮",
+      "塞納河",
+      "時尚"
+    ],
+    "bestSeason": "4–6月、9–10月",
+    "budget": "高",
+    "description": "「光之城」，艾菲爾鐵塔、凱旋門與塞納河畔風光經典浪漫；羅浮宮、奧賽美術館收藏無數名作，凡爾賽宮可安排一日遊。",
+    "tips": [
+      "羅浮宮與鐵塔建議線上預約",
+      "地鐵與熱門景點注意扒手",
+      "許多博物館每週固定一天休館"
+    ],
+    "months": [
+      4,
+      5,
+      6,
+      9,
+      10
+    ],
+    "days": {
+      "min": 4,
+      "max": 5
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "culture",
+      "city",
+      "shopping",
+      "food"
+    ],
+    "foods": [
+      "可頌",
+      "馬卡龍",
+      "法式洋蔥湯"
+    ],
+    "geoQuery": "Paris, France",
+    "wikiTitle": "埃菲尔铁塔",
+    "wikiTitleEn": "Eiffel Tower"
+  },
+  {
+    "id": "fr-provence",
+    "name": "普羅旺斯",
+    "country": "法國",
+    "city": "普羅旺斯-阿爾卑斯-蔚藍海岸大區",
+    "tags": [
+      "薰衣草",
+      "山城",
+      "亞維儂",
+      "田園"
+    ],
+    "bestSeason": "6月底–7月薰衣草花季",
+    "budget": "中高",
+    "description": "南法的田園風光，夏季瓦倫索勒高原與塞南克修道院的薰衣草花田一望無際，亞維儂教皇宮與呂貝宏山城充滿中世紀風情。",
+    "tips": [
+      "景點分散，建議租車自駕",
+      "薰衣草通常在 7 月中下旬開始收割",
+      "夏季炎熱乾燥"
+    ],
+    "months": [
+      6,
+      7
+    ],
+    "days": {
+      "min": 3,
+      "max": 4
+    },
+    "audiences": [
+      "couple",
+      "friends"
+    ],
+    "categories": [
+      "flowers",
+      "nature",
+      "culture"
+    ],
+    "foods": [
+      "普羅旺斯燉菜",
+      "馬賽魚湯"
+    ],
+    "geoQuery": "Gordes, Vaucluse",
+    "wikiTitle": "塞南克修道院",
+    "wikiTitleEn": "Sénanque Abbey"
+  },
+  {
+    "id": "fr-nice",
+    "name": "尼斯・蔚藍海岸",
+    "country": "法國",
+    "city": "普羅旺斯-阿爾卑斯-蔚藍海岸大區",
+    "tags": [
+      "海濱",
+      "英國人散步大道",
+      "坎城",
+      "摩納哥"
+    ],
+    "bestSeason": "5–9月",
+    "budget": "高",
+    "description": "地中海畔的度假勝地，英國人散步大道沿著蔚藍海灣延伸，老城區市集熱鬧；可串聯坎城、艾日村與摩納哥。",
+    "tips": [
+      "尼斯海灘多為鵝卵石，建議穿涼鞋",
+      "沿海火車串聯各城市很方便",
+      "夏季是旺季，住宿需提早預訂"
+    ],
+    "months": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "days": {
+      "min": 3,
+      "max": 4
+    },
+    "audiences": [
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "island",
+      "city",
+      "culture"
+    ],
+    "foods": [
+      "尼斯沙拉",
+      "鷹嘴豆餅 Socca"
+    ],
+    "geoQuery": "Nice, France",
+    "wikiTitle": "英国人散步大道",
+    "wikiTitleEn": "Promenade des Anglais"
+  },
+  {
+    "id": "es-barcelona",
+    "name": "巴塞隆納",
+    "country": "西班牙",
+    "city": "加泰隆尼亞",
+    "tags": [
+      "高第",
+      "聖家堂",
+      "地中海",
+      "建築"
+    ],
+    "bestSeason": "5–6月、9–10月",
+    "budget": "中高",
+    "description": "高第建築之城，聖家堂、奎爾公園、巴特略之家等作品被列為世界遺產；蘭布拉大道、哥德區與海灘洋溢地中海活力。",
+    "tips": [
+      "聖家堂與奎爾公園需線上預約時段",
+      "蘭布拉大道與地鐵扒手多",
+      "西班牙晚餐時間通常較晚"
+    ],
+    "months": [
+      5,
+      6,
+      9,
+      10
+    ],
+    "days": {
+      "min": 3,
+      "max": 4
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "culture",
+      "city",
+      "food"
+    ],
+    "foods": [
+      "海鮮燉飯",
+      "西班牙小菜 Tapas",
+      "伊比利火腿"
+    ],
+    "geoQuery": "Barcelona, España",
+    "wikiTitle": "圣家堂",
+    "wikiTitleEn": "Sagrada Família"
+  },
+  {
+    "id": "es-madrid",
+    "name": "馬德里",
+    "country": "西班牙",
+    "city": "馬德里自治區",
+    "tags": [
+      "普拉多美術館",
+      "皇宮",
+      "太陽門",
+      "藝術"
+    ],
+    "bestSeason": "4–6月、9–10月",
+    "budget": "中高",
+    "description": "西班牙首都，普拉多美術館、蘇菲亞王后藝術中心（收藏畢卡索《格爾尼卡》）組成藝術金三角，馬德里皇宮規模宏偉。",
+    "tips": [
+      "夏季白天非常炎熱",
+      "多數美術館有免費參觀時段",
+      "可安排托雷多或塞哥維亞一日遊"
+    ],
+    "months": [
+      4,
+      5,
+      6,
+      9,
+      10
+    ],
+    "days": {
+      "min": 2,
+      "max": 3
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends"
+    ],
+    "categories": [
+      "culture",
+      "city",
+      "food"
+    ],
+    "foods": [
+      "吉拿棒配熱巧克力",
+      "炸花枝三明治"
+    ],
+    "geoQuery": "Madrid, España",
+    "wikiTitle": "普拉多博物馆",
+    "wikiTitleEn": "Museo del Prado"
+  },
+  {
+    "id": "es-seville",
+    "name": "塞維亞",
+    "country": "西班牙",
+    "city": "安達魯西亞",
+    "tags": [
+      "佛朗明哥",
+      "西班牙廣場",
+      "摩爾建築",
+      "大教堂"
+    ],
+    "bestSeason": "3–5月、10–11月",
+    "budget": "中",
+    "description": "安達魯西亞首府，塞維亞大教堂與阿爾卡薩宮融合哥德與摩爾風格，西班牙廣場華麗壯觀，是欣賞佛朗明哥舞的最佳城市。",
+    "tips": [
+      "夏季氣溫可超過 40 度，避開 7–8 月",
+      "阿爾卡薩宮建議線上購票",
+      "4 月有聖週與春會"
+    ],
+    "months": [
+      3,
+      4,
+      5,
+      10,
+      11
+    ],
+    "days": {
+      "min": 2,
+      "max": 3
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends"
+    ],
+    "categories": [
+      "culture",
+      "food"
+    ],
+    "foods": [
+      "西班牙冷湯",
+      "Tapas"
+    ],
+    "geoQuery": "Sevilla, España",
+    "wikiTitle": "西班牙广场 (塞维利亚)",
+    "wikiTitleEn": "Plaza de España (Seville)"
+  },
+  {
+    "id": "gb-london",
+    "name": "倫敦",
+    "country": "英國",
+    "city": "英格蘭",
+    "tags": [
+      "大笨鐘",
+      "大英博物館",
+      "白金漢宮",
+      "音樂劇"
+    ],
+    "bestSeason": "5–9月",
+    "budget": "高",
+    "description": "英國首都，西敏寺、大笨鐘、倫敦塔橋等地標林立，大英博物館與國家美術館免費參觀，西區音樂劇與市集文化豐富。",
+    "tips": [
+      "許多國立博物館免費入場",
+      "地鐵與公車可直接刷感應式信用卡",
+      "天氣多變，隨身帶傘"
+    ],
+    "months": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "days": {
+      "min": 4,
+      "max": 5
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "culture",
+      "city",
+      "shopping"
+    ],
+    "foods": [
+      "炸魚薯條",
+      "英式早餐",
+      "下午茶"
+    ],
+    "geoQuery": "London, United Kingdom",
+    "wikiTitle": "伊丽莎白塔",
+    "wikiTitleEn": "Big Ben"
+  },
+  {
+    "id": "gb-edinburgh",
+    "name": "愛丁堡",
+    "country": "英國",
+    "city": "蘇格蘭",
+    "tags": [
+      "愛丁堡城堡",
+      "皇家哩大道",
+      "藝穗節",
+      "威士忌"
+    ],
+    "bestSeason": "5–9月，8月藝術節",
+    "budget": "高",
+    "description": "蘇格蘭首府，愛丁堡城堡雄踞死火山岩上，舊城與新城列為世界遺產；每年 8 月藝穗節是全球最大的藝術節之一。",
+    "tips": [
+      "8 月藝術節期間住宿非常搶手",
+      "登亞瑟王座可俯瞰全城",
+      "可安排高地一日遊"
+    ],
+    "months": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "days": {
+      "min": 2,
+      "max": 3
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends"
+    ],
+    "categories": [
+      "culture",
+      "city"
+    ],
+    "foods": [
+      "哈吉斯",
+      "蘇格蘭威士忌"
+    ],
+    "geoQuery": "Edinburgh, Scotland",
+    "wikiTitle": "爱丁堡城堡",
+    "wikiTitleEn": "Edinburgh Castle"
+  },
+  {
+    "id": "gb-cotswolds",
+    "name": "科茲窩",
+    "country": "英國",
+    "city": "英格蘭",
+    "tags": [
+      "英式鄉村",
+      "蜂蜜色石屋",
+      "小鎮",
+      "田園"
+    ],
+    "bestSeason": "5–9月",
+    "budget": "高",
+    "description": "英格蘭最美的鄉村地區之一，以蜂蜜色石灰岩建造的小村莊錯落於綠色丘陵間，拜伯里、水上伯頓等小鎮充滿童話感。",
+    "tips": [
+      "大眾運輸班次少，建議租車或參加一日團",
+      "英國靠左行駛",
+      "可與牛津、巴斯串聯"
+    ],
+    "months": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "days": {
+      "min": 1,
+      "max": 2
+    },
+    "audiences": [
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "nature",
+      "culture"
+    ],
+    "foods": [
+      "司康",
+      "奶油茶點"
+    ],
+    "geoQuery": "Bibury, Gloucestershire",
+    "wikiTitle": "拜伯里",
+    "wikiTitleEn": "Bibury"
+  },
+  {
+    "id": "pt-lisbon",
+    "name": "里斯本",
+    "country": "葡萄牙",
+    "city": "里斯本",
+    "tags": [
+      "電車",
+      "貝倫塔",
+      "蛋塔",
+      "法朵"
+    ],
+    "bestSeason": "3–6月、9–10月",
+    "budget": "中",
+    "description": "七座山丘上的城市，黃色 28 號電車穿梭阿爾法瑪老城，貝倫塔與熱羅尼莫斯修道院見證大航海時代，晚上可聆聽法朵音樂。",
+    "tips": [
+      "城市坡度大，請穿好走的鞋",
+      "28 號電車熱門路段注意扒手",
+      "貝倫區的蛋塔老店值得一試"
+    ],
+    "months": [
+      3,
+      4,
+      5,
+      6,
+      9,
+      10
+    ],
+    "days": {
+      "min": 3,
+      "max": 4
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends"
+    ],
+    "categories": [
+      "culture",
+      "city",
+      "food"
+    ],
+    "foods": [
+      "葡式蛋塔",
+      "鹽漬鱈魚",
+      "烤沙丁魚"
+    ],
+    "geoQuery": "Lisboa, Portugal",
+    "wikiTitle": "贝伦塔",
+    "wikiTitleEn": "Belém Tower"
+  },
+  {
+    "id": "pt-porto",
+    "name": "波多",
+    "country": "葡萄牙",
+    "city": "北部大區",
+    "tags": [
+      "波特酒",
+      "杜羅河",
+      "路易一世大橋",
+      "書店"
+    ],
+    "bestSeason": "5–9月",
+    "budget": "中",
+    "description": "杜羅河畔的世界遺產老城，路易一世大橋連接兩岸，可參觀波特酒窖品酒，萊羅書店與藍白瓷磚教堂充滿特色。",
+    "tips": [
+      "萊羅書店需購票入場",
+      "可搭船遊杜羅河或參加酒莊一日遊",
+      "老城區坡道多"
+    ],
+    "months": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "days": {
+      "min": 2,
+      "max": 3
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends"
+    ],
+    "categories": [
+      "culture",
+      "food"
+    ],
+    "foods": [
+      "法式小三明治 Francesinha",
+      "波特酒"
+    ],
+    "geoQuery": "Porto, Portugal",
+    "wikiTitle": "路易一世桥",
+    "wikiTitleEn": "Dom Luís I Bridge"
+  },
+  {
+    "id": "pt-sintra",
+    "name": "辛特拉",
+    "country": "葡萄牙",
+    "city": "里斯本區",
+    "tags": [
+      "佩納宮",
+      "童話宮殿",
+      "森林",
+      "世界遺產"
+    ],
+    "bestSeason": "4–10月",
+    "budget": "中",
+    "description": "里斯本近郊的山城，色彩繽紛的佩納宮、摩爾人城堡與雷加萊拉宮的神秘井散落於森林山丘間，被列為世界文化遺產。",
+    "tips": [
+      "從里斯本搭火車約 40 分鐘",
+      "景點之間坡度大，可搭接駁公車",
+      "佩納宮建議預約入場時段"
+    ],
+    "months": [
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "days": {
+      "min": 1,
+      "max": 1
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "culture",
+      "nature"
+    ],
+    "foods": [
+      "枕頭酥 Travesseiro"
+    ],
+    "geoQuery": "Sintra, Portugal",
+    "wikiTitle": "佩纳宫",
+    "wikiTitleEn": "Pena Palace"
+  },
+  {
+    "id": "ch-zermatt",
+    "name": "策馬特",
+    "country": "瑞士",
+    "city": "瓦萊州",
+    "tags": [
+      "馬特洪峰",
+      "冰河",
+      "滑雪",
+      "健行"
+    ],
+    "bestSeason": "6–9月健行、12–4月滑雪",
+    "budget": "高",
+    "description": "馬特洪峰腳下的無車山城，搭乘葛納葛特登山鐵道或冰川天堂纜車可近距離欣賞壯麗的阿爾卑斯山與冰河，全年都能滑雪。",
+    "tips": [
+      "鎮上禁止燃油車，需搭火車進入",
+      "清晨的馬特洪峰日照金山最美",
+      "高海拔地區請注意保暖與防曬"
+    ],
+    "months": [
+      6,
+      7,
+      8,
+      9,
+      12,
+      1,
+      2,
+      3
+    ],
+    "days": {
+      "min": 2,
+      "max": 3
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "nature",
+      "snow",
+      "adventure"
+    ],
+    "foods": [
+      "起司火鍋",
+      "烤起司 Raclette"
+    ],
+    "geoQuery": "Zermatt, Wallis",
+    "wikiTitle": "马特洪峰",
+    "wikiTitleEn": "Matterhorn"
+  },
+  {
+    "id": "ch-interlaken",
+    "name": "因特拉肯・少女峰",
+    "country": "瑞士",
+    "city": "伯恩州",
+    "tags": [
+      "少女峰",
+      "湖泊",
+      "登山鐵道",
+      "滑翔傘"
+    ],
+    "bestSeason": "6–9月",
+    "budget": "高",
+    "description": "位於圖恩湖與布里恩茨湖之間，是前往少女峰的門戶，搭乘登山鐵道可抵達歐洲最高的火車站，周邊格林德瓦與勞特布倫嫩風景如畫。",
+    "tips": [
+      "山上天氣多變，出發前查看即時影像",
+      "可考慮購買瑞士交通通行證",
+      "滑翔傘等戶外活動很熱門"
+    ],
+    "months": [
+      6,
+      7,
+      8,
+      9
+    ],
+    "days": {
+      "min": 2,
+      "max": 4
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "nature",
+      "adventure",
+      "snow"
+    ],
+    "foods": [
+      "起司火鍋",
+      "瑞士薯餅 Rösti"
+    ],
+    "geoQuery": "Interlaken, Bern",
+    "wikiTitle": "少女峰",
+    "wikiTitleEn": "Jungfrau"
+  },
+  {
+    "id": "ch-lucerne",
+    "name": "琉森",
+    "country": "瑞士",
+    "city": "琉森州",
+    "tags": [
+      "卡貝爾橋",
+      "琉森湖",
+      "皮拉圖斯山",
+      "老城"
+    ],
+    "bestSeason": "5–10月",
+    "budget": "高",
+    "description": "湖光山色的中世紀小城，木造卡貝爾橋與水塔是城市象徵，可搭遊船遊琉森湖，或搭世界最陡的齒軌鐵路登上皮拉圖斯山。",
+    "tips": [
+      "老城步行即可遊覽",
+      "可搭配瑞士金色列車路線",
+      "瑞士物價較高，可多利用超市"
+    ],
+    "months": [
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "days": {
+      "min": 2,
+      "max": 2
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "nature",
+      "culture"
+    ],
+    "foods": [
+      "琉森酥皮餡餅",
+      "瑞士巧克力"
+    ],
+    "geoQuery": "Luzern, Schweiz",
+    "wikiTitle": "卡贝尔桥",
+    "wikiTitleEn": "Chapel Bridge"
+  },
+  {
+    "id": "fi-helsinki",
+    "name": "赫爾辛基",
+    "country": "芬蘭",
+    "city": "新地區",
+    "tags": [
+      "設計",
+      "岩石教堂",
+      "芬蘭堡",
+      "桑拿"
+    ],
+    "bestSeason": "6–8月",
+    "budget": "高",
+    "description": "波羅的海女兒，赫爾辛基大教堂與岩石教堂各具特色，海上要塞芬蘭堡是世界遺產，設計區的北歐設計小店值得一逛。",
+    "tips": [
+      "夏季日照長、氣候舒適",
+      "公共桑拿是當地文化體驗",
+      "搭渡輪可到塔林一日遊"
+    ],
+    "months": [
+      6,
+      7,
+      8
+    ],
+    "days": {
+      "min": 2,
+      "max": 3
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends"
+    ],
+    "categories": [
+      "city",
+      "culture"
+    ],
+    "foods": [
+      "肉桂捲",
+      "鮭魚湯",
+      "卡累利阿派"
+    ],
+    "geoQuery": "Helsinki, Suomi",
+    "wikiTitle": "赫尔辛基大教堂",
+    "wikiTitleEn": "Helsinki Cathedral"
+  },
+  {
+    "id": "fi-rovaniemi",
+    "name": "羅瓦涅米",
+    "country": "芬蘭",
+    "city": "拉普蘭",
+    "tags": [
+      "聖誕老人村",
+      "極光",
+      "哈士奇",
+      "北極圈"
+    ],
+    "bestSeason": "12–3月看極光與雪景",
+    "budget": "高",
+    "description": "位於北極圈上的拉普蘭首府，可在聖誕老人村跨越北極圈線、和聖誕老人見面，冬季可坐哈士奇與馴鹿雪橇、追逐極光。",
+    "tips": [
+      "冬季氣溫可低至零下 20–30 度",
+      "極光需要晴朗夜空與好運氣",
+      "12 月白天極短"
+    ],
+    "months": [
+      12,
+      1,
+      2,
+      3
+    ],
+    "days": {
+      "min": 3,
+      "max": 4
+    },
+    "audiences": [
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "snow",
+      "family",
+      "adventure"
+    ],
+    "foods": [
+      "馴鹿肉",
+      "越橘果醬"
+    ],
+    "geoQuery": "Rovaniemi, Lappi",
+    "wikiTitle": "圣诞老人村",
+    "wikiTitleEn": "Santa Claus Village"
+  },
+  {
+    "id": "fi-saariselka",
+    "name": "薩利色爾卡",
+    "country": "芬蘭",
+    "city": "拉普蘭",
+    "tags": [
+      "極光",
+      "玻璃屋",
+      "雪地活動",
+      "國家公園"
+    ],
+    "bestSeason": "9–3月極光季",
+    "budget": "高",
+    "description": "芬蘭北部的小型度假村，光害少，是觀賞極光的熱門地點，可入住玻璃屋或木屋，鄰近烏爾霍凱科寧國家公園。",
+    "tips": [
+      "從伊瓦洛機場前往最近",
+      "冬季活動多需事先預訂",
+      "秋季（9 月）有紅葉與極光同時出現的機會"
+    ],
+    "months": [
+      9,
+      10,
+      11,
+      12,
+      1,
+      2,
+      3
+    ],
+    "days": {
+      "min": 3,
+      "max": 4
+    },
+    "audiences": [
+      "couple",
+      "friends"
+    ],
+    "categories": [
+      "snow",
+      "nature",
+      "adventure"
+    ],
+    "foods": [
+      "馴鹿肉",
+      "雲莓"
+    ],
+    "geoQuery": "Saariselkä, Inari",
+    "wikiTitle": "萨里色尔卡",
+    "wikiTitleEn": "Saariselkä"
+  },
+  {
+    "id": "no-oslo",
+    "name": "奧斯陸",
+    "country": "挪威",
+    "city": "奧斯陸",
+    "tags": [
+      "歌劇院",
+      "維京船",
+      "孟克美術館",
+      "峽灣"
+    ],
+    "bestSeason": "5–9月",
+    "budget": "高",
+    "description": "挪威首都，奧斯陸歌劇院可走上屋頂眺望峽灣，孟克美術館收藏《吶喊》，維格蘭雕塑公園與比格迪半島博物館群各有特色。",
+    "tips": [
+      "購買 Oslo Pass 可免費搭交通與入館",
+      "挪威物價高，可多利用超市",
+      "夏季日照非常長"
+    ],
+    "months": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "days": {
+      "min": 2,
+      "max": 3
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "city",
+      "culture"
+    ],
+    "foods": [
+      "鮭魚",
+      "棕色起司"
+    ],
+    "geoQuery": "Oslo, Norge",
+    "wikiTitle": "奥斯陆歌剧院",
+    "wikiTitleEn": "Oslo Opera House"
+  },
+  {
+    "id": "no-bergen",
+    "name": "卑爾根・峽灣",
+    "country": "挪威",
+    "city": "韋斯特蘭郡",
+    "tags": [
+      "峽灣",
+      "布呂根",
+      "挪威縮影",
+      "登山鐵道"
+    ],
+    "bestSeason": "5–9月",
+    "budget": "高",
+    "description": "被七座山環繞的港口城市，布呂根彩色木屋是世界遺產，也是前往松恩峽灣、搭乘弗洛姆高山鐵路「挪威縮影」行程的起點。",
+    "tips": [
+      "卑爾根是歐洲多雨城市之一，帶好雨具",
+      "峽灣行程夏季需提早預訂",
+      "魚市場可品嚐海鮮"
+    ],
+    "months": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "days": {
+      "min": 3,
+      "max": 4
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "nature",
+      "culture"
+    ],
+    "foods": [
+      "魚湯",
+      "海鮮"
+    ],
+    "geoQuery": "Bergen, Vestland",
+    "wikiTitle": "布吕根",
+    "wikiTitleEn": "Bryggen"
+  },
+  {
+    "id": "no-tromso",
+    "name": "特羅姆瑟",
+    "country": "挪威",
+    "city": "特羅姆斯郡",
+    "tags": [
+      "極光",
+      "午夜太陽",
+      "北極",
+      "賞鯨"
+    ],
+    "bestSeason": "9月底–3月極光、5–7月午夜太陽",
+    "budget": "高",
+    "description": "北極圈內的城市，冬季是觀賞極光的熱門地點，也可參加狗拉雪橇與冬季賞鯨；夏季則可體驗永晝的午夜太陽。",
+    "tips": [
+      "追極光可參加專業追光團",
+      "冬季路面結冰，鞋子要防滑",
+      "北極大教堂是城市地標"
+    ],
+    "months": [
+      1,
+      2,
+      3,
+      5,
+      6,
+      7,
+      9,
+      10,
+      11,
+      12
+    ],
+    "days": {
+      "min": 3,
+      "max": 4
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends"
+    ],
+    "categories": [
+      "snow",
+      "nature",
+      "adventure"
+    ],
+    "foods": [
+      "鱈魚",
+      "馴鹿肉"
+    ],
+    "geoQuery": "Tromsø, Troms",
+    "wikiTitle": "特罗姆瑟",
+    "wikiTitleEn": "Tromsø"
+  },
+  {
+    "id": "us-newyork",
+    "name": "紐約",
+    "country": "美國",
+    "city": "紐約州",
+    "tags": [
+      "自由女神",
+      "時代廣場",
+      "百老匯",
+      "中央公園"
+    ],
+    "bestSeason": "4–6月、9–11月，12月聖誕節",
+    "budget": "高",
+    "description": "世界之都，時代廣場、帝國大廈與自由女神像舉世聞名，大都會博物館與現代藝術館收藏豐富，百老匯音樂劇不可錯過。",
+    "tips": [
+      "地鐵 24 小時營運，可用感應式信用卡搭乘",
+      "餐廳通常需另付小費",
+      "觀景台建議預約日落時段"
+    ],
+    "months": [
+      4,
+      5,
+      6,
+      9,
+      10,
+      11,
+      12
+    ],
+    "days": {
+      "min": 4,
+      "max": 6
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "city",
+      "culture",
+      "shopping"
+    ],
+    "foods": [
+      "貝果",
+      "紐約披薩",
+      "紐約起司蛋糕"
+    ],
+    "geoQuery": "New York, NY",
+    "wikiTitle": "自由女神像",
+    "wikiTitleEn": "Statue of Liberty"
+  },
+  {
+    "id": "us-grandcanyon",
+    "name": "大峽谷",
+    "country": "美國",
+    "city": "亞利桑那州",
+    "tags": [
+      "國家公園",
+      "峽谷",
+      "日落",
+      "健行"
+    ],
+    "bestSeason": "3–5月、9–11月",
+    "budget": "高",
+    "description": "科羅拉多河切割出的壯麗峽谷，長約 446 公里、深達約 1.8 公里，南緣景觀點可欣賞日出日落時峽谷岩層的色彩變化。",
+    "tips": [
+      "南緣全年開放，北緣冬季關閉",
+      "夏季谷底極熱，健行務必帶足飲水",
+      "常與拉斯維加斯、羚羊峽谷串聯"
+    ],
+    "months": [
+      3,
+      4,
+      5,
+      9,
+      10,
+      11
+    ],
+    "days": {
+      "min": 1,
+      "max": 2
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "nature",
+      "adventure"
+    ],
+    "foods": [],
+    "geoQuery": "Grand Canyon Village, Arizona",
+    "wikiTitle": "大峡谷",
+    "wikiTitleEn": "Grand Canyon"
+  },
+  {
+    "id": "us-honolulu",
+    "name": "夏威夷・歐胡島",
+    "country": "美國",
+    "city": "夏威夷州",
+    "tags": [
+      "威基基海灘",
+      "鑽石頭山",
+      "珍珠港",
+      "衝浪"
+    ],
+    "bestSeason": "4–5月、9–10月",
+    "budget": "高",
+    "description": "太平洋上的度假天堂，威基基海灘適合衝浪與日光浴，登鑽石頭山可俯瞰海岸線，珍珠港紀念館見證二戰歷史。",
+    "tips": [
+      "鑽石頭山需事先預約",
+      "海洋陽光強，請使用珊瑚友善防曬",
+      "租車可環島欣賞北岸風光"
+    ],
+    "months": [
+      4,
+      5,
+      6,
+      9,
+      10
+    ],
+    "days": {
+      "min": 4,
+      "max": 6
+    },
+    "audiences": [
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "island",
+      "family",
+      "adventure"
+    ],
+    "foods": [
+      "夏威夷生魚飯 Poke",
+      "蒜味蝦",
+      "刨冰"
+    ],
+    "geoQuery": "Honolulu, Hawaii",
+    "wikiTitle": "怀基基",
+    "wikiTitleEn": "Waikiki"
+  },
+  {
+    "id": "ca-banff",
+    "name": "班夫國家公園",
+    "country": "加拿大",
+    "city": "亞伯達省",
+    "tags": [
+      "洛磯山脈",
+      "露易絲湖",
+      "夢蓮湖",
+      "冰原大道"
+    ],
+    "bestSeason": "6–9月",
+    "budget": "高",
+    "description": "加拿大洛磯山脈的明珠，露易絲湖、夢蓮湖湖水呈現夢幻的湖水綠，冰原大道沿途冰河與山景壯麗，冬季也是滑雪勝地。",
+    "tips": [
+      "夢蓮湖道路通常只在夏秋開放，需搭接駁車",
+      "野生動物出沒，請保持距離",
+      "需購買國家公園通行證"
+    ],
+    "months": [
+      6,
+      7,
+      8,
+      9,
+      12,
+      1,
+      2
+    ],
+    "days": {
+      "min": 3,
+      "max": 5
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "nature",
+      "adventure",
+      "snow"
+    ],
+    "foods": [
+      "楓糖",
+      "亞伯達牛排"
+    ],
+    "geoQuery": "Banff, Alberta",
+    "wikiTitle": "梦莲湖",
+    "wikiTitleEn": "Moraine Lake"
+  },
+  {
+    "id": "ca-vancouver",
+    "name": "溫哥華",
+    "country": "加拿大",
+    "city": "卑詩省",
+    "tags": [
+      "史丹利公園",
+      "卡皮蘭諾吊橋",
+      "格蘭維爾島",
+      "海鮮"
+    ],
+    "bestSeason": "5–9月",
+    "budget": "高",
+    "description": "依山傍海的宜居城市，可在史丹利公園海堤騎單車、走卡皮蘭諾吊橋，格蘭維爾島市場熱鬧，附近惠斯勒是滑雪勝地。",
+    "tips": [
+      "秋冬雨季較長",
+      "可搭渡輪到維多利亞",
+      "亞洲料理選擇很多"
+    ],
+    "months": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "days": {
+      "min": 3,
+      "max": 4
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "city",
+      "nature",
+      "food"
+    ],
+    "foods": [
+      "鮭魚",
+      "生蠔"
+    ],
+    "geoQuery": "Vancouver, British Columbia",
+    "wikiTitle": "史丹利公园",
+    "wikiTitleEn": "Stanley Park"
+  },
+  {
+    "id": "ca-quebec",
+    "name": "魁北克市",
+    "country": "加拿大",
+    "city": "魁北克省",
+    "tags": [
+      "法式老城",
+      "芳堤娜城堡",
+      "楓葉",
+      "冬季嘉年華"
+    ],
+    "bestSeason": "6–10月、2月冬季嘉年華",
+    "budget": "中高",
+    "description": "北美唯一保有城牆的城市，舊城區被列為世界遺產，芳堤娜城堡飯店高聳於聖羅倫斯河畔，充滿法式風情，秋天楓紅迷人。",
+    "tips": [
+      "當地以法語為主，英語也通",
+      "冬季非常寒冷，但有冰雪嘉年華",
+      "小香普蘭街是熱門拍照點"
+    ],
+    "months": [
+      6,
+      7,
+      8,
+      9,
+      10,
+      2
+    ],
+    "days": {
+      "min": 2,
+      "max": 3
+    },
+    "audiences": [
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "culture",
+      "flowers",
+      "snow"
+    ],
+    "foods": [
+      "肉汁起司薯條 Poutine",
+      "楓糖太妃"
+    ],
+    "geoQuery": "Québec, Québec",
+    "wikiTitle": "芳缇娜城堡酒店",
+    "wikiTitleEn": "Château Frontenac"
+  },
+  {
+    "id": "mx-mexicocity",
+    "name": "墨西哥城",
+    "country": "墨西哥",
+    "city": "墨西哥城",
+    "tags": [
+      "阿茲特克",
+      "特奧蒂瓦坎",
+      "芙烈達",
+      "壁畫"
+    ],
+    "bestSeason": "3–5月",
+    "budget": "中",
+    "description": "建於阿茲特克古都之上的高原城市，憲法廣場、國家人類學博物館與芙烈達之家值得一訪，近郊特奧蒂瓦坎金字塔是世界遺產。",
+    "tips": [
+      "海拔約 2240 公尺，初到注意高山反應",
+      "6–9 月雨季午後常下雨",
+      "叫車建議使用 App"
+    ],
+    "months": [
+      3,
+      4,
+      5,
+      10,
+      11
+    ],
+    "days": {
+      "min": 3,
+      "max": 4
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends"
+    ],
+    "categories": [
+      "culture",
+      "food",
+      "city"
+    ],
+    "foods": [
+      "塔可",
+      "莫雷醬",
+      "吉拿棒"
+    ],
+    "geoQuery": "Zócalo, Ciudad de México",
+    "wikiTitle": "特奥蒂瓦坎",
+    "wikiTitleEn": "Teotihuacan"
+  },
+  {
+    "id": "mx-cancun",
+    "name": "坎昆",
+    "country": "墨西哥",
+    "city": "金塔納羅奧州",
+    "tags": [
+      "加勒比海",
+      "全包式度假村",
+      "天然井",
+      "奇琴伊察"
+    ],
+    "bestSeason": "12–4月",
+    "budget": "中高",
+    "description": "加勒比海岸的度假勝地，白沙灘與碧綠海水適合浮潛潛水，可探索天然地下井 Cenote，或前往馬雅古城奇琴伊察一日遊。",
+    "tips": [
+      "6–11 月為颶風季",
+      "夏季可能有大量馬尾藻漂上海灘",
+      "許多度假村為全包式"
+    ],
+    "months": [
+      12,
+      1,
+      2,
+      3,
+      4
+    ],
+    "days": {
+      "min": 4,
+      "max": 6
+    },
+    "audiences": [
+      "couple",
+      "friends",
+      "family"
+    ],
+    "categories": [
+      "island",
+      "adventure",
+      "culture"
+    ],
+    "foods": [
+      "瑪格麗特",
+      "猶加敦烤豬"
+    ],
+    "geoQuery": "Cancún, Quintana Roo",
+    "wikiTitle": "奇琴伊察",
+    "wikiTitleEn": "Chichen Itza"
+  },
+  {
+    "id": "mx-oaxaca",
+    "name": "瓦哈卡",
+    "country": "墨西哥",
+    "city": "瓦哈卡州",
+    "tags": [
+      "亡靈節",
+      "原住民文化",
+      "梅斯卡爾",
+      "手工藝"
+    ],
+    "bestSeason": "10月底–11月初亡靈節、10–4月",
+    "budget": "低",
+    "description": "保有濃厚原住民文化的殖民城市，老城區與阿爾班山遺址列為世界遺產，是莫雷醬與梅斯卡爾酒的故鄉，亡靈節慶典熱鬧繽紛。",
+    "tips": [
+      "亡靈節期間住宿需提早預訂",
+      "市集可體驗在地美食與手工藝",
+      "近郊有石化瀑布 Hierve el Agua"
+    ],
+    "months": [
+      10,
+      11,
+      12,
+      1,
+      2,
+      3,
+      4
+    ],
+    "days": {
+      "min": 3,
+      "max": 4
+    },
+    "audiences": [
+      "solo",
+      "couple",
+      "friends"
+    ],
+    "categories": [
+      "culture",
+      "food"
+    ],
+    "foods": [
+      "莫雷醬",
+      "瓦哈卡起司",
+      "梅斯卡爾酒"
+    ],
+    "geoQuery": "Oaxaca de Juárez, Oaxaca",
+    "wikiTitle": "瓦哈卡历史中心",
+    "wikiTitleEn": "Oaxaca City"
   }
 ]

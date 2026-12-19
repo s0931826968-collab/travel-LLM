@@ -4,7 +4,7 @@ import { COLLECTIONS, config } from "./config.js";
 import { embed } from "./embeddings.js";
 import { db } from "./firebase.js";
 import { childLogger } from "./logger.js";
-import { AUDIENCES, CATEGORIES, labelOf } from "../shared/taxonomy.js";
+import { AUDIENCES, CATEGORIES, CONTINENTS, REGIONS, labelOf, placeOf } from "../shared/taxonomy.js";
 
 const log = childLogger("rag");
 
@@ -56,9 +56,15 @@ export interface RetrievedDoc extends Destination {
 }
 
 /** 把一筆景點資料組成要拿去做 embedding / 給 LLM 看的文字 */
+function placeLine(country: string): string {
+  const { continent, region } = placeOf(country);
+  return continent && region ? `地區：${continent.label}・${region.label}` : "";
+}
+
 export function toDocumentText(d: Destination): string {
   return [
     `景點：${d.name}（${d.country}・${d.city}）`,
+    placeLine(d.country),
     d.tags.length ? `標籤：${d.tags.join("、")}` : "",
     d.categories.length ? `主題：${d.categories.map((c) => labelOf(CATEGORIES, c)).join("、")}` : "",
     d.audiences.length ? `適合：${d.audiences.map((a) => labelOf(AUDIENCES, a)).join("、")}` : "",
@@ -100,34 +106,103 @@ export async function upsertDestination(input: Destination, id?: string): Promis
 }
 
 /** RAG 檢索：用 Firestore 向量搜尋找出最相近的景點 */
+/* ------------------------------------------------------------------ */
+/* 混合檢索：向量相似度 + 地區範圍 + 關鍵字加權                          */
+/* 小型 embedding 模型對「北歐＋極光」這類組合查詢不夠敏感，因此：        */
+/*  1. 問題提到洲／區域／國家時，只保留該範圍內的景點                     */
+/*  2. 標籤、主題、族群的關鍵字命中時加分，再重新排序                     */
+/* ------------------------------------------------------------------ */
+
+/** 主題與族群的同義詞（用來比對使用者的問題） */
+const CATEGORY_WORDS: Record<string, string[]> = {
+  island: ["海島", "海灘", "沙灘", "浮潛", "潛水", "海邊", "度假"],
+  nature: ["自然", "風景", "國家公園", "山", "湖", "峽谷", "峽灣", "瀑布"],
+  culture: ["古城", "古鎮", "文化", "歷史", "古蹟", "寺", "世界遺產", "博物館", "美術館", "城堡"],
+  food: ["美食", "小吃", "好吃", "料理"],
+  shopping: ["購物", "逛街", "免稅"],
+  onsen: ["溫泉"],
+  family: ["親子", "小孩", "家庭", "孩子", "樂園"],
+  snow: ["滑雪", "雪景", "賞雪", "極光", "冰雪"],
+  flowers: ["賞花", "賞楓", "櫻花", "楓葉", "花海", "薰衣草", "油菜花", "紅葉"],
+  adventure: ["冒險", "健行", "登山", "戶外", "徒步"],
+  city: ["城市", "都市", "夜景", "購物"],
+};
+const AUDIENCE_WORDS: Record<string, string[]> = {
+  couple: ["情侶", "蜜月", "浪漫", "兩人"],
+  family: ["親子", "家庭", "小孩", "長輩"],
+  solo: ["一個人", "獨旅", "獨自", "自助"],
+  friends: ["朋友", "閨蜜", "同學"],
+};
+const CHEAP_WORDS = ["便宜", "省錢", "平價", "預算不高", "預算有限", "小資", "窮遊", "經濟"];
+const LUXURY_WORDS = ["奢華", "豪華", "高級", "預算充足", "預算不是問題"];
+const REGION_ALIASES: Record<string, string[]> = { "north-america": ["北美"] };
+
+/** 找出問題中提到的地區，回傳允許的國家清單（沒有提到則為 null） */
+export function scopeCountries(query: string): string[] | null {
+  const out = new Set<string>();
+  for (const c of CONTINENTS) if (query.includes(c.label)) c.regions.forEach((r) => r.countries.forEach((x) => out.add(x)));
+  for (const r of REGIONS) if ([r.label, ...(REGION_ALIASES[r.id] ?? [])].some((w) => query.includes(w))) r.countries.forEach((x) => out.add(x));
+  for (const r of REGIONS) for (const x of r.countries) if (query.includes(x)) out.add(x);
+  return out.size ? [...out] : null;
+}
+
+/** 關鍵字加權：問題中出現景點的標籤、名稱、城市、主題或族群同義詞時加分 */
+export function keywordBoost(query: string, d: Destination): number {
+  let score = 0;
+  for (const t of [...d.tags, d.name, d.city]) if (t && t.length >= 2 && query.includes(t)) score += 0.08;
+  for (const c of d.categories) if ((CATEGORY_WORDS[c] ?? []).some((w) => query.includes(w))) score += 0.05;
+  for (const a of d.audiences) if ((AUDIENCE_WORDS[a] ?? []).some((w) => query.includes(w))) score += 0.03;
+  if (CHEAP_WORDS.some((w) => query.includes(w))) score += d.budget === "低" ? 0.08 : d.budget === "中" ? 0.04 : 0;
+  if (LUXURY_WORDS.some((w) => query.includes(w))) score += d.budget === "高" || d.budget === "中高" ? 0.05 : 0;
+  return Math.min(score, 0.3);
+}
+
 export async function retrieve(query: string, topK = config.ragTopK): Promise<RetrievedDoc[]> {
   const start = Date.now();
   const queryVector = await embed(query);
+  const scope = scopeCountries(query);
 
+  // 多取一些候選，再依地區與關鍵字重新排序
   const snap = await destinations()
     .findNearest({
       vectorField: "embedding",
       queryVector,
-      limit: topK,
+      limit: Math.max(topK * 6, 24),
       distanceMeasure: "COSINE",
       distanceResultField: "distance",
     })
     .get();
 
-  const docs = snap.docs.map((doc) => {
-    const data = doc.data();
-    return {
-      id: doc.id,
-      ...DestinationSchema.parse(data),
-      distance: Number(data.distance ?? 0),
-    };
+  const toDoc = (doc: FirebaseFirestore.DocumentSnapshot, distance: number) => ({
+    id: doc.id,
+    ...DestinationSchema.parse(doc.data()),
+    distance,
   });
+  let candidates: RetrievedDoc[] = snap.docs.map((doc) => toDoc(doc, Number(doc.data().distance ?? 1)));
+
+  if (scope) {
+    const inScope = candidates.filter((d) => scope.includes(d.country));
+    // 範圍內候選不足時，直接依國家補上（Firestore "in" 最多 30 個值）
+    if (inScope.length < topK) {
+      const have = new Set(inScope.map((d) => d.id));
+      const extra = await destinations().where("country", "in", scope.slice(0, 30)).select(...PUBLIC_FIELDS).get();
+      for (const doc of extra.docs) if (!have.has(doc.id)) inScope.push(toDoc(doc, 1));
+    }
+    candidates = inScope;
+  }
+
+  const ranked = candidates
+    .map((d) => ({ d, score: 1 - d.distance + keywordBoost(query, d) }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, topK);
+  const docs = ranked.map((x) => x.d);
 
   log.info(
     {
       query,
+      scope,
       ms: Date.now() - start,
-      hits: docs.map((d) => ({ id: d.id, name: d.name, distance: d.distance.toFixed(3) })),
+      hits: ranked.map((x) => ({ id: x.d.id, name: x.d.name, distance: x.d.distance.toFixed(3), score: x.score.toFixed(3) })),
     },
     "RAG retrieve",
   );

@@ -6,3 +6,10 @@ export const SEASONS: { id: string; label: string; months: number[]; themes: str
 export function labelOf(list: Item[], id: string): string;
 export function budgetRank(b: string): number;
 export function seasonOfMonth(m: number): { id: string; label: string; months: number[]; themes: string } | undefined;
+export interface Region { id: string; label: string; countries: string[] }
+export interface Continent { id: string; label: string; icon: string; regions: Region[] }
+export const CONTINENTS: Continent[];
+export const REGIONS: (Region & { continent: string })[];
+export function placeOf(country: string): { continent: Continent | null; region: (Region & { continent: string }) | null };
+export function continentOf(country: string): string | null;
+export function regionOf(country: string): string | null;

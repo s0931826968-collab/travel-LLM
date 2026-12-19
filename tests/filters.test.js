@@ -41,3 +41,15 @@ test("依預算排序", () => {
   assert.deepEqual(sortDests(DESTS, "budget-asc").map((d) => d.id), ["c", "a", "b"]);
   assert.deepEqual(sortDests(DESTS, "budget-desc").map((d) => d.id), ["b", "a", "c"]);
 });
+
+test("洲別與區域篩選", async () => {
+  const { placeOf } = await import("../shared/taxonomy.js");
+  assert.equal(placeOf("日本").continent.id, "asia");
+  assert.equal(placeOf("挪威").region.label, "北歐");
+  assert.equal(placeOf("火星").continent, null);
+  const list = [...DESTS, { id: "d", name: "巴黎", country: "法國", city: "巴黎", description: "", tags: [], budget: "高" }];
+  assert.deepEqual(applyFilters(list, { ...emptyFilters(), continents: ["europe"] }).map((d) => d.id), ["d"]);
+  assert.deepEqual(applyFilters(list, { ...emptyFilters(), regions: ["east-asia"] }).map((d) => d.id), ["a", "b", "c"]);
+  assert.deepEqual(applyFilters(list, { ...emptyFilters(), q: "歐洲" }).map((d) => d.id), ["d"]);
+  assert.deepEqual(filtersFromQuery(filtersToQuery({ ...emptyFilters(), continents: ["asia"], regions: ["east-asia"] })).regions, ["east-asia"]);
+});

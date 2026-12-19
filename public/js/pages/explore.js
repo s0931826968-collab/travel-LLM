@@ -2,7 +2,7 @@ import { debounce, h, icon, mount, refreshIcons } from "../core/dom.js";
 import { api } from "../core/api.js";
 import { navigate, setQuery } from "../core/router.js";
 import { store } from "../core/store.js";
-import { AUDIENCES, BUDGET_LEVELS, CATEGORIES, SEASONS, labelOf } from "../../../shared/taxonomy.js";
+import { AUDIENCES, BUDGET_LEVELS, CATEGORIES, CONTINENTS, REGIONS, SEASONS, continentOf, labelOf, regionOf } from "../../../shared/taxonomy.js";
 import { DestinationCard } from "../components/destinationCard.js";
 import { cardSkeletons, emptyState, errorState } from "../components/states.js";
 import { TravelMap } from "../components/travelMap.js";
@@ -33,6 +33,7 @@ export async function render(page, _params, query) {
   const sortSelect = h("select", { class: "select", "aria-label": "排序方式", style: { width: "auto" } }, SORTS.map((s) => h("option", { value: s.id, selected: s.id === f.sort }, s.label)));
   const countEl = h("p", { class: "small", "aria-live": "polite" });
   const activeEl = h("div", { class: "active-filters" });
+  const continentTabs = h("div", { class: "continent-tabs", role: "group", "aria-label": "依洲別瀏覽" });
   const results = h("div", null, h("div", { class: "grid-cards" }, cardSkeletons(6)));
   const filtersPanel = h("aside", { class: "filters", id: "filters", "aria-label": "篩選條件" });
   const backdrop = h("div", { class: "sheet-backdrop", hidden: true, onClick: () => toggleSheet(false) });
@@ -48,7 +49,7 @@ export async function render(page, _params, query) {
   mount(
     page,
     h("div", { class: "container" },
-      h("header", { class: "page-head" }, h("h1", { style: { fontSize: "var(--fs-h2)" } }, "探索景點"), h("p", null, "用國家、季節、主題、預算等條件，找到最適合你的目的地。")),
+      h("header", { class: "page-head" }, h("h1", { style: { fontSize: "var(--fs-h2)" } }, "探索景點"), h("p", null, "依洲別、國家、季節、主題、預算等條件，找到最適合你的目的地。")),
       h("div", { class: "explore" },
         filtersPanel,
         h("div", null,
@@ -58,6 +59,7 @@ export async function render(page, _params, query) {
             sortSelect,
             h("div", { class: "view-toggle", role: "group", "aria-label": "顯示方式" }, viewBtns.list, viewBtns.map),
           ),
+          continentTabs,
           h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", marginBottom: "8px", flexWrap: "wrap" } }, countEl, h("button", { class: "btn btn-ghost btn-sm", type: "button", onClick: randomPick }, icon("shuffle"), "從結果中隨機推薦")),
           activeEl,
           results,
@@ -120,8 +122,25 @@ export async function render(page, _params, query) {
     navigate(`/destination/${encodeURIComponent(list[Math.floor(Math.random() * list.length)].id)}`);
   }
 
+  /** 切換洲別時，移除不屬於該洲的區域與國家條件 */
+  function setContinents(ids) {
+    const keepRegion = (rid) => !ids.length || ids.includes(REGIONS.find((x) => x.id === rid)?.continent);
+    const keepCountry = (c) => !ids.length || ids.includes(continentOf(c));
+    update({ continents: ids, regions: f.regions.filter(keepRegion), countries: f.countries.filter(keepCountry), cities: f.countries.length ? f.cities : [] });
+  }
+
+  function drawContinentTabs() {
+    const counts = facetCounts(dests, f, "continents", (d) => [continentOf(d.country)]);
+    const total = applyFilters(dests, { ...f, continents: [] }).length;
+    const tab = (id, label, n, iconName) =>
+      h("button", { class: "chip", type: "button", "aria-pressed": String(id ? f.continents.length === 1 && f.continents[0] === id : !f.continents.length), onClick: () => setContinents(id ? [id] : []) }, iconName ? icon(iconName) : null, label, h("span", { class: "xs", style: { opacity: 0.75 } }, ` ${n}`));
+    mount(continentTabs, tab(null, "全部", total, "globe"), CONTINENTS.map((c) => tab(c.id, c.label, counts.get(c.id) ?? 0, c.icon)));
+    refreshIcons(continentTabs);
+  }
+
   function draw() {
     drawFilters();
+    drawContinentTabs();
     const list = sortDests(applyFilters(dests, f), f.sort, scoreFn());
     countEl.textContent = `找到 ${list.length} 個目的地`;
     drawActive();
@@ -162,6 +181,8 @@ export async function render(page, _params, query) {
     if (f.q) add(`「${f.q}」`, () => { searchInput.value = ""; update({ q: "" }); });
     if (f.month) add(`${f.month} 月`, () => update({ month: "" }));
     const labelers = {
+      continents: (v) => labelOf(CONTINENTS, v),
+      regions: (v) => labelOf(REGIONS, v),
       countries: (v) => v,
       cities: (v) => v,
       seasons: (v) => labelOf(SEASONS, v),
@@ -206,8 +227,17 @@ export async function render(page, _params, query) {
     const tags = count("tags", (d) => d.tags ?? []);
     const days = count("days", (d) => DAY_BUCKETS.filter((b) => d.days && d.days.min <= b.max && b.min <= d.days.max).map((b) => b.id));
     const seasons = count("seasons", (d) => SEASONS.filter((s) => s.months.some((m) => d.months?.includes(m))).map((s) => s.id));
-    const allCountries = [...new Set(dests.map((d) => d.country))];
-    const visibleCities = [...new Set(dests.filter((d) => !f.countries.length || f.countries.includes(d.country)).map((d) => d.city))];
+    const continents = count("continents", (d) => [continentOf(d.country)]);
+    const regions = count("regions", (d) => [regionOf(d.country)]);
+    // 依洲別、區域縮小可選的區域與國家
+    const visibleRegions = REGIONS.filter((rg) => !f.continents.length || f.continents.includes(rg.continent));
+    const inScope = (c) => (!f.continents.length || f.continents.includes(continentOf(c))) && (!f.regions.length || f.regions.includes(regionOf(c)));
+    const allCountries = [...new Set(dests.map((d) => d.country))].filter((c) => inScope(c) || f.countries.includes(c));
+    const countryGroups = visibleRegions
+      .map((rg) => ({ rg, list: allCountries.filter((c) => regionOf(c) === rg.id) }))
+      .filter((g) => g.list.length);
+    const otherCountries = allCountries.filter((c) => !regionOf(c));
+    const visibleCities = f.countries.length ? [...new Set(dests.filter((d) => f.countries.includes(d.country)).map((d) => d.city))] : [];
     const topTags = [...tags.entries()].sort((a, b) => b[1] - a[1]).slice(0, 14).map(([t]) => t);
     const selectedTags = f.tags.filter((t) => !topTags.includes(t));
 
@@ -216,8 +246,18 @@ export async function render(page, _params, query) {
     mount(
       filtersPanel,
       h("div", { class: "filters-head" }, h("h2", { style: { fontSize: "1.125rem" } }, "篩選條件"), h("button", { class: "icon-btn", type: "button", "aria-label": "關閉篩選", onClick: () => toggleSheet(false) }, icon("x"))),
-      group("國家", checks("countries", allCountries.map((c) => ({ id: c, label: c, count: countries.get(c) })))),
-      group("城市", checks("cities", visibleCities.map((c) => ({ id: c, label: c, count: cities.get(c) })))),
+      group("洲別", chips("continents", CONTINENTS.map((c) => ({ id: c.id, label: c.label, icon: c.icon, count: continents.get(c.id) ?? 0 })))),
+      group("區域", chips("regions", visibleRegions.map((rg) => ({ id: rg.id, label: rg.label, count: regions.get(rg.id) ?? 0 })))),
+      group("國家", h("div", null,
+        countryGroups.map(({ rg, list }) => h("div", { class: "country-group" },
+          countryGroups.length > 1 ? h("p", { class: "xs muted country-group-title" }, `${labelOf(CONTINENTS, rg.continent)}・${rg.label}`) : null,
+          checks("countries", list.map((c) => ({ id: c, label: c, count: countries.get(c) }))),
+        )),
+        otherCountries.length ? checks("countries", otherCountries.map((c) => ({ id: c, label: c, count: countries.get(c) }))) : null,
+      )),
+      group("城市", visibleCities.length
+        ? checks("cities", visibleCities.map((c) => ({ id: c, label: c, count: cities.get(c) })))
+        : h("p", { class: "xs muted" }, "先選擇國家，就可以依城市篩選")),
       group("旅遊季節", chips("seasons", SEASONS.map((s) => ({ id: s.id, label: s.label, count: seasons.get(s.id) ?? 0 })))),
       group("旅遊月份", monthSelect),
       group("旅遊類型", chips("categories", CATEGORIES.map((c) => ({ ...c, count: cats.get(c.id) ?? 0 })))),

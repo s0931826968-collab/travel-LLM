@@ -1,7 +1,7 @@
 import { h, icon, img, mount } from "../core/dom.js";
 import { api } from "../core/api.js";
 import { store } from "../core/store.js";
-import { AUDIENCES, BUDGET_LEVELS, CATEGORIES, labelOf } from "../../../shared/taxonomy.js";
+import { AUDIENCES, BUDGET_LEVELS, CATEGORIES, labelOf, placeOf } from "../../../shared/taxonomy.js";
 import { planAiHref } from "../components/destinationCard.js";
 import { emptyState, errorState } from "../components/states.js";
 import { daysRange } from "../lib/format.js";
@@ -32,6 +32,7 @@ export async function render(page) {
       return;
     }
     const rows = [
+      ["洲別・區域", (d) => { const p = placeOf(d.country); return p.continent ? `${p.continent.label}・${p.region.label}` : "—"; }],
       ["國家・城市", (d) => `${d.country}・${d.city}`],
       ["最佳季節", (d) => d.bestSeason || "—"],
       ["適合月份", (d) => (d.months?.length ? `${[...d.months].sort((a, b) => a - b).join("、")} 月` : "—")],

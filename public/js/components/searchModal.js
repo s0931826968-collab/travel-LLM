@@ -1,6 +1,7 @@
 import { h, icon, img, refreshIcons } from "../core/dom.js";
 import { api } from "../core/api.js";
 import { navigate } from "../core/router.js";
+import { placeOf } from "../../../shared/taxonomy.js";
 
 /** 全站搜尋（導覽列的放大鏡，快捷鍵 / 或 Ctrl+K） */
 export function openSearch() {
@@ -22,7 +23,7 @@ export function openSearch() {
   const render = () => {
     const q = input.value.trim().toLowerCase();
     const matched = q
-      ? dests.filter((d) => [d.name, d.city, d.country, ...(d.tags ?? [])].join(" ").toLowerCase().includes(q)).slice(0, 8)
+      ? dests.filter((d) => [d.name, d.city, d.country, placeOf(d.country).continent?.label, placeOf(d.country).region?.label, ...(d.tags ?? [])].join(" ").toLowerCase().includes(q)).slice(0, 8)
       : dests.slice(0, 6);
     items = matched.map((d) => ({ href: `/destination/${encodeURIComponent(d.id)}`, d }));
     if (q) items.push({ href: `/planner?ask=${encodeURIComponent(input.value.trim())}`, ai: true });

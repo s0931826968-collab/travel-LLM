@@ -2,12 +2,15 @@ import { h, icon, img, mount, refreshIcons } from "../core/dom.js";
 import { api } from "../core/api.js";
 import { navigate } from "../core/router.js";
 import { store } from "../core/store.js";
-import { CATEGORIES, SEASONS, seasonOfMonth } from "../../../shared/taxonomy.js";
+import { CATEGORIES, CONTINENTS, SEASONS, continentOf, regionOf, seasonOfMonth } from "../../../shared/taxonomy.js";
 import { DestinationCard } from "../components/destinationCard.js";
 import { FavoriteButton } from "../components/favoriteButton.js";
 import { cardSkeletons, emptyState, errorState } from "../components/states.js";
 import { recommendForUser, seasonalPicks } from "../lib/recommend.js";
 import { daysRange } from "../lib/format.js";
+
+/** 洲別卡片的代表照片（取自資料庫中該景點的授權照片） */
+const CONTINENT_COVER = { asia: "jp-kyoto", europe: "ch-lucerne", americas: "ca-banff" };
 
 const EXAMPLES = ["幫我規劃日本北海道五天四夜，預算三萬元", "我想找適合情侶的海島旅行", "推薦適合十一月賞楓的景點"];
 const BUDGET_OPTIONS = [
@@ -104,6 +107,7 @@ export async function render(page) {
   /* ---------------- Sections ---------------- */
   const catBar = h("div", { class: "category-bar" }, h("div", { class: "container" }, h("div", { class: "chip-row", role: "toolbar", "aria-label": "旅遊主題分類" })));
   const featuredGrid = h("div", { class: "grid-cards", "aria-live": "polite" }, cardSkeletons(4));
+  const continentWrap = h("div", { class: "continent-grid" }, CONTINENTS.map(() => h("div", { class: "skeleton", style: { height: "260px", borderRadius: "24px" } })));
   const seasonalWrap = h("div", null, h("div", { class: "skeleton", style: { height: "440px", borderRadius: "24px" } }));
   const forYouWrap = h("div", { class: "grid-cards" }, cardSkeletons(4));
   const forYouHead = h("p", null, "");
@@ -116,6 +120,10 @@ export async function render(page) {
     h("section", { class: "section container", style: { paddingTop: "32px" } },
       h("div", { class: "section-head" }, h("div", null, h("span", { class: "eyebrow" }, icon("compass"), "Destinations"), h("h2", null, "精選目的地"), h("p", null, "點選主題分類，快速找到適合你的旅行。")), h("a", { class: "btn", href: "#/explore" }, "探索全部景點", icon("arrow-right"))),
       featuredGrid,
+    ),
+    h("section", { class: "section container" },
+      h("div", { class: "section-head" }, h("div", null, h("span", { class: "eyebrow" }, icon("globe"), "Continents"), h("h2", null, "依洲別探索"), h("p", null, "從亞洲、歐洲到美洲，依區域找到下一個目的地。"))),
+      continentWrap,
     ),
     h("section", { class: "section container" },
       h("div", { class: "section-head" }, h("div", null, h("span", { class: "eyebrow" }, icon("calendar"), `${season.label}・${month} 月`), h("h2", null, `現在出發正好：${season.themes}`), h("p", null, `依景點資料庫的最佳旅遊月份，挑出適合 ${month} 月出發的目的地。`))),
@@ -151,10 +159,34 @@ export async function render(page) {
     destList.replaceChildren(...dests.map((d) => h("option", { value: d.name })));
     setupHero();
     renderFeatured();
+    renderContinents();
     renderSeasonal();
     renderForYou();
     renderRecent();
     refreshIcons(page);
+  }
+
+  function renderContinents() {
+    mount(
+      continentWrap,
+      CONTINENTS.map((c) => {
+        const inC = dests.filter((d) => continentOf(d.country) === c.id);
+        const countries = new Set(inC.map((d) => d.country));
+        const cover = dests.find((d) => d.id === CONTINENT_COVER[c.id] && d.image) ?? inC.find((d) => d.image);
+        return h("article", { class: "continent-card" },
+          img({ src: cover?.image?.url, alt: "", fallbackText: c.label, fallbackIcon: c.icon }),
+          h("div", { class: "continent-body" },
+            h("h3", null, h("a", { href: `#/explore?continents=${c.id}` }, icon(c.icon), c.label)),
+            h("p", { class: "small" }, `${countries.size} 個國家・${inC.length} 個目的地`),
+            h("div", { class: "chip-row" }, c.regions.map((rg) => {
+              const n = inC.filter((d) => regionOf(d.country) === rg.id).length;
+              return n ? h("a", { class: "chip sm glass", href: `#/explore?continents=${c.id}&regions=${rg.id}` }, `${rg.label} ${n}`) : null;
+            })),
+            cover?.image ? h("p", { class: "continent-credit" }, `照片：${cover.name}｜© ${cover.image.credit.slice(0, 40)}（${cover.image.license}）`) : null,
+          ),
+        );
+      }),
+    );
   }
 
   function setupHero() {

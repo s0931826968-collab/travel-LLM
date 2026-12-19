@@ -96,6 +96,9 @@ export function quizRecommend(dests, answers, limit = 3) {
       score += 2;
       matches.push(`${answers.month} 月適合`);
       reasons.push(`${answers.month} 月是適合前往的季節（${d.bestSeason || "依資料庫"}）`);
+    } else if (answers.month && d.months?.length) {
+      // 資料庫標示不在適合月份（例如雨季、颱風季）時小幅扣分
+      score -= 1.5;
     }
     return { dest: d, score, matches, reasons };
   });

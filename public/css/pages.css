@@ -687,3 +687,22 @@
 .map-popup .small { color: #64748b; }
 .leaflet-popup-content { margin: 12px 14px; }
 .map-fullscreen { position: fixed !important; inset: 0 !important; z-index: 400 !important; height: 100dvh !important; border-radius: 0 !important; }
+
+/* ---------- 洲別 ---------- */
+.continent-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: var(--sp-3); }
+.country-group + .country-group { margin-top: var(--sp-2); }
+.country-group-title { margin: 4px 0 2px; font-weight: 600; letter-spacing: 0.02em; }
+.continent-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-4); }
+.continent-card { position: relative; min-height: 280px; border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-md); isolation: isolate; }
+.continent-card > img, .continent-card > .img-fallback { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; transition: transform var(--dur-slow) var(--ease); }
+.continent-card:hover > img { transform: scale(1.05); }
+.continent-card::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(0, 0, 0, 0.05) 20%, rgba(0, 0, 0, 0.75)); }
+.continent-body { position: absolute; inset: auto 0 0 0; padding: var(--sp-5); color: #fff; display: grid; gap: 8px; }
+.continent-body h3 { font-size: 1.75rem; }
+.continent-body h3 a { color: #fff; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
+.continent-body h3 a::after { content: ""; position: absolute; inset: 0; z-index: 0; }
+.continent-body .chip-row { position: relative; z-index: 1; }
+.continent-body .chip.glass { background: rgba(255, 255, 255, 0.18); color: #fff; border-color: rgba(255, 255, 255, 0.35); backdrop-filter: blur(6px); }
+.continent-body .chip.glass:hover { background: rgba(255, 255, 255, 0.3); }
+.continent-credit { font-size: 0.6875rem; color: rgba(255, 255, 255, 0.75); }
+@media (max-width: 1023px) { .continent-grid { grid-template-columns: 1fr; } .continent-card { min-height: 220px; } }

@@ -1,7 +1,7 @@
 /**
  * 探索頁的篩選與排序（純函式，可在 Node 測試）
  */
-import { SEASONS, budgetRank } from "../../../shared/taxonomy.js";
+import { SEASONS, budgetRank, continentOf, placeOf, regionOf } from "../../../shared/taxonomy.js";
 
 export const DAY_BUCKETS = [
   { id: "short", label: "1–2 天", min: 1, max: 2 },
@@ -17,10 +17,10 @@ export const SORTS = [
   { id: "name", label: "名稱" },
 ];
 
-const LIST_KEYS = ["countries", "cities", "seasons", "categories", "budgets", "days", "audiences", "tags"];
+const LIST_KEYS = ["continents", "regions", "countries", "cities", "seasons", "categories", "budgets", "days", "audiences", "tags"];
 
 export function emptyFilters() {
-  return { q: "", countries: [], cities: [], seasons: [], month: "", categories: [], budgets: [], days: [], audiences: [], tags: [], sort: "recommended" };
+  return { q: "", continents: [], regions: [], countries: [], cities: [], seasons: [], month: "", categories: [], budgets: [], days: [], audiences: [], tags: [], sort: "recommended" };
 }
 
 export function filtersFromQuery(query = {}) {
@@ -50,10 +50,13 @@ const any = (selected, test) => selected.length === 0 || selected.some(test);
 /** 單一景點是否符合篩選條件；skip 可略過某一類（用來計算 facet 數量） */
 export function matches(d, f, skip = null) {
   if (skip !== "q" && f.q) {
-    const hay = [d.name, d.country, d.city, d.description, d.bestSeason, ...(d.tags ?? [])].join(" ").toLowerCase();
+    const place = placeOf(d.country);
+    const hay = [d.name, d.country, d.city, place.continent?.label, place.region?.label, d.description, d.bestSeason, ...(d.tags ?? [])].join(" ").toLowerCase();
     const terms = f.q.toLowerCase().split(/\s+/).filter(Boolean);
     if (!terms.every((t) => hay.includes(t))) return false;
   }
+  if (skip !== "continents" && !any(f.continents, (c) => continentOf(d.country) === c)) return false;
+  if (skip !== "regions" && !any(f.regions, (r) => regionOf(d.country) === r)) return false;
   if (skip !== "countries" && !any(f.countries, (c) => d.country === c)) return false;
   if (skip !== "cities" && !any(f.cities, (c) => d.city === c)) return false;
   if (skip !== "seasons" && !any(f.seasons, (s) => (SEASONS.find((x) => x.id === s)?.months ?? []).some((m) => d.months?.includes(m)))) return false;

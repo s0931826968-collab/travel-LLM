@@ -2,7 +2,7 @@ import { h, icon, img, mount, refreshIcons } from "../core/dom.js";
 import { api } from "../core/api.js";
 import { store } from "../core/store.js";
 import { toast } from "../core/toast.js";
-import { AUDIENCES, BUDGET_LEVELS, CATEGORIES, labelOf } from "../../../shared/taxonomy.js";
+import { AUDIENCES, BUDGET_LEVELS, CATEGORIES, labelOf, placeOf } from "../../../shared/taxonomy.js";
 import { DestinationCard, askAiHref, planAiHref } from "../components/destinationCard.js";
 import { FavoriteButton } from "../components/favoriteButton.js";
 import { errorState } from "../components/states.js";
@@ -28,6 +28,7 @@ export async function render(page, { id }) {
     mount(page, h("div", { class: "container", style: { paddingTop: "48px" } }, errorState({ title: err.status === 404 ? "找不到這個景點" : "載入失敗", message: err.status === 404 ? "這個景點可能已被移除。" : err.message, onRetry: err.status === 404 ? null : () => render(page, { id }) }), h("p", { style: { textAlign: "center" } }, h("a", { href: "#/explore" }, "回到探索景點"))));
     return;
   }
+  const place = placeOf(d.country);
   store.addRecent(d.id);
   document.title = `${d.name}｜旅途小幫手`;
 
@@ -80,7 +81,7 @@ export async function render(page, { id }) {
     h("section", { class: "detail-hero" },
       img({ src: d.image?.url, alt: `${d.name} 的照片`, fallbackText: d.name, fallbackIcon: "mountain", eager: true }),
       h("div", { class: "container" },
-        h("nav", { class: "crumbs", "aria-label": "麵包屑" }, h("a", { href: "#/explore" }, "探索景點"), icon("chevron-right"), h("a", { href: `#/explore?countries=${encodeURIComponent(d.country)}` }, d.country), icon("chevron-right"), h("span", null, d.city)),
+        h("nav", { class: "crumbs", "aria-label": "麵包屑" }, h("a", { href: "#/explore" }, "探索景點"), icon("chevron-right"), ...(place.continent ? [h("a", { href: `#/explore?continents=${place.continent.id}` }, place.continent.label), icon("chevron-right")] : []), h("a", { href: `#/explore?countries=${encodeURIComponent(d.country)}` }, d.country), icon("chevron-right"), h("span", null, d.city)),
         h("h1", null, d.name),
         h("div", { style: { display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "12px" } }, (d.categories ?? []).map((c) => h("span", { class: "tag" }, labelOf(CATEGORIES, c)))),
         h("div", { class: "detail-actions" },
