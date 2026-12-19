@@ -2,7 +2,7 @@ import "dotenv/config";
 
 export const config = {
   port: Number(process.env.PORT ?? 3000),
-  claudeModel: process.env.CLAUDE_MODEL ?? "claude-opus-5-5",
+  geminiModel: process.env.GEMINI_MODEL ?? "gemini-flash-latest",
   embeddingModel:
     process.env.EMBEDDING_MODEL ?? "Xenova/paraphrase-multilingual-MiniLM-L12-v2",
   ragTopK: Number(process.env.RAG_TOP_K ?? 4),

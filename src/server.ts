@@ -5,7 +5,7 @@ import { pinoHttp } from "pino-http";
 import { z } from "zod";
 import { COLLECTIONS, config } from "./config.js";
 import { db } from "./firebase.js";
-import { Anthropic, streamAnswer } from "./llm.js";
+import { ApiError, streamAnswer } from "./llm.js";
 import { logger } from "./logger.js";
 import { DestinationSchema, listDestinations, retrieve, upsertDestination } from "./rag.js";
 
@@ -30,7 +30,7 @@ app.use(
 app.use(express.static("public"));
 
 app.get("/api/health", (_req, res) => {
-  res.json({ ok: true, model: config.claudeModel });
+  res.json({ ok: true, model: config.geminiModel });
 });
 
 app.get("/api/destinations", async (_req, res, next) => {
@@ -92,7 +92,7 @@ app.post("/api/chat", async (req, res) => {
       sources: docs.map(({ id, name, city, country }) => ({ id, name, city, country })),
     });
 
-    // 2) Generate：把檢索結果交給 Claude 產生回答
+    // 2) Generate：把檢索結果交給 Gemini 產生回答
     const result = await streamAnswer(history, message, docs, (delta) => send("delta", { text: delta }));
 
     // 3) 存到 Firestore：chats/{sessionId}/messages
@@ -112,9 +112,13 @@ app.post("/api/chat", async (req, res) => {
   } catch (err) {
     req.log.error({ err, sessionId }, "Chat failed");
     let msg = "伺服器發生錯誤，請稍後再試。";
-    if (err instanceof Anthropic.AuthenticationError) msg = "Claude API 驗證失敗，請檢查金鑰或登入狀態。";
-    else if (err instanceof Anthropic.RateLimitError) msg = "請求太頻繁，請稍後再試。";
-    else if (err instanceof Anthropic.APIError) msg = `Claude API 錯誤 (${err.status})`;
+    if (err instanceof ApiError) {
+      if (err.status === 400 || err.status === 401 || err.status === 403)
+        msg = "Gemini API 驗證失敗或請求無效，請檢查 GEMINI_API_KEY 與 GEMINI_MODEL。";
+      else if (err.status === 404) msg = "找不到指定的 Gemini 模型，請檢查 GEMINI_MODEL（可執行 npm run models 查詢）。";
+      else if (err.status === 429) msg = "請求太頻繁或超過免費額度，請稍後再試。";
+      else msg = `Gemini API 錯誤 (${err.status})`;
+    }
     send("error", { error: msg });
   } finally {
     res.end();

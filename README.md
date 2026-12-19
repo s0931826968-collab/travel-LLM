@@ -1,13 +1,13 @@
 # 旅途小幫手 — AI 旅遊規劃網站（LLM + RAG + Firebase）
 
-一個用 **Claude (LLM)** 搭配 **RAG（檢索增強生成）** 的旅遊網站。使用者用自然語言提問（例如「秋天想去日本賞楓，推薦哪裡？」），後端會先從 **Firebase Firestore** 的景點資料庫用向量搜尋找出相關景點，再把資料交給 Claude 生成有根據的回答與行程建議。
+一個用 **Google Gemini (LLM)** 搭配 **RAG（檢索增強生成）** 的旅遊網站。使用者用自然語言提問（例如「秋天想去日本賞楓，推薦哪裡？」），後端會先從 **Firebase Firestore** 的景點資料庫用向量搜尋找出相關景點，再把資料交給 Gemini 生成有根據的回答與行程建議。
 
 ## 功能
 
 - 💬 **AI 旅遊助理**：串流回覆（逐字出現），支援多輪對話
 - 🔎 **RAG 檢索**：本機產生 embedding，用 Firestore 向量搜尋 (`findNearest`) 找相關景點，回答時附上參考資料
 - 🗂️ **景點資料庫**：景點、聊天紀錄都存在 Firestore，可用 API 新增景點
-- 📝 **Log 系統**：終端機彩色 log + `logs/app.log`（JSON）+ `logs/error.log`；每個 API 請求都有 request id、耗時、狀態碼；RAG 命中結果與 Claude token 用量也會記錄
+- 📝 **Log 系統**：終端機彩色 log + `logs/app.log`（JSON）+ `logs/error.log`；每個 API 請求都有 request id、耗時、狀態碼；RAG 命中結果與 Gemini token 用量也會記錄
 - 🌿 **Git 版本控制**：專案已初始化 git，`.gitignore` 已排除金鑰、`.env`、log 檔
 
 ## 架構
@@ -21,7 +21,7 @@
    ┌──────────┼──────────────────────┐
    ▼          ▼                      ▼
 1. Embedding  2. 向量檢索             3. 生成回答
- (本機模型)    Firestore findNearest    Claude API (串流)
+ (本機模型)    Firestore findNearest    Gemini API (串流)
               │                      │
               └──── 4. 對話紀錄寫回 Firestore (chats/)
 ```
@@ -29,7 +29,7 @@
 | 項目 | 技術 |
 |---|---|
 | 後端 | Node.js 20+、TypeScript、Express 5（以 `tsx` 執行） |
-| LLM | Claude（`@anthropic-ai/sdk`，預設模型 `claude-opus-5-5`） |
+| LLM | Google Gemini（`@google/genai`，預設模型 `gemini-flash-latest`） |
 | Embedding | `@huggingface/transformers`，模型 `paraphrase-multilingual-MiniLM-L12-v2`（384 維，支援中文，在本機執行、不需金鑰） |
 | 資料庫 / 向量庫 | Firebase Firestore（Admin SDK + Vector Search） |
 | Log | pino、pino-http、pino-pretty |
@@ -41,13 +41,14 @@
 .
 ├── src/
 │   ├── server.ts        # Express 伺服器與 API 路由
-│   ├── llm.ts           # 呼叫 Claude、組 prompt、串流回覆
+│   ├── llm.ts           # 呼叫 Gemini、組 prompt、串流回覆
 │   ├── rag.ts           # 景點資料、向量寫入與檢索
 │   ├── embeddings.ts    # 本機 embedding 模型
 │   ├── firebase.ts      # Firebase Admin 初始化
 │   ├── logger.ts        # Log 設定（終端機 + 檔案）
 │   └── config.ts        # 環境變數設定
 ├── scripts/seed.ts      # 把 data/destinations.json 匯入 Firestore
+├── scripts/list-models.ts  # 列出可用的 Gemini 模型
 ├── data/destinations.json  # 範例景點資料（台、日、韓、泰、越共 12 筆）
 ├── public/              # 前端網頁
 ├── firebase.json        # Firebase CLI 設定（含模擬器）
@@ -64,15 +65,19 @@
 npm install
 ```
 
-### 2. 設定 Claude 憑證
+### 2. 申請 Gemini API Key
 
-擇一即可：
-
-- **建議**：用 Anthropic CLI 瀏覽器登入（Claude Console 帳號），不需要建立金鑰：
-  ```bash
-  ant auth login
-  ```
-- 或到 [Claude Console](https://platform.claude.com/) 建立 API key，填進 `.env` 的 `ANTHROPIC_API_KEY`。
+1. 到 [Google AI Studio](https://aistudio.google.com/apikey) 建立 API key（有免費額度）。
+2. 在下一步建立的 `.env` 中填入：
+   ```env
+   GEMINI_API_KEY=你的金鑰
+   GEMINI_MODEL=gemini-flash-latest
+   ```
+3. 想確認自己能用哪些模型，可以執行：
+   ```bash
+   npm run models
+   ```
+   把列出的任一模型名稱（例如某個固定版本的 Flash / Pro）填到 `GEMINI_MODEL` 即可切換。
 
 ### 3. 建立 Firebase 專案
 
@@ -137,8 +142,8 @@ firebase emulators:start --only firestore
 
 | 變數 | 說明 | 預設值 |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | Claude API 金鑰（用 `ant auth login` 可省略） | — |
-| `CLAUDE_MODEL` | 使用的 Claude 模型 | `claude-opus-5-5` |
+| `GEMINI_API_KEY` | Gemini API 金鑰 | — |
+| `GEMINI_MODEL` | 使用的 Gemini 模型 | `gemini-flash-latest` |
 | `GOOGLE_APPLICATION_CREDENTIALS` | Firebase 服務帳戶 JSON 路徑 | — |
 | `FIREBASE_PROJECT_ID` | Firebase 專案 ID | — |
 | `FIRESTORE_EMULATOR_HOST` | 設定後改連本機模擬器 | — |
@@ -204,7 +209,7 @@ chats/{sessionId}
 記錄的內容包括：
 - **HTTP 請求**：method、路徑、狀態碼、耗時、`x-request-id`（回應 header 也會帶，方便追查）
 - **RAG**：查詢文字、檢索耗時、命中的景點與距離
-- **Claude**：耗時、模型、token 用量、停止原因（被拒答時會記 warn）
+- **Gemini**：耗時、模型版本、token 用量、結束原因（被安全機制擋下時會記 warn）
 - **錯誤**：完整 stack trace
 
 常用查詢：
@@ -241,11 +246,10 @@ git push -u origin main
 
 - **新增景點**：編輯 `data/destinations.json` 後重新 `npm run seed`（同 id 會覆寫），或呼叫 `POST /api/destinations`。
 - **調整 AI 的語氣與規則**：修改 `src/llm.ts` 的 `SYSTEM_PROMPT`。
-- **更換 Claude 模型**：設定 `CLAUDE_MODEL`。
-- **拒答備援**：`src/llm.ts` 啟用了 server-side fallback（`fallbacks: "default"`），若模型的安全機制拒答，API 會自動改用合適的備援模型重跑。不需要可移除 `betas` 與 `fallbacks` 兩行。
+- **更換 Gemini 模型**：設定 `GEMINI_MODEL`（`npm run models` 可查詢）。`gemini-flash-latest` 是會自動指向最新 Flash 的別名；正式上線建議改填固定版本，避免模型更新造成回答風格改變。
 
 ## 費用說明
 
 - Embedding 在本機執行，不收費。
-- Claude API 依 token 計費，每次對話的用量記錄在 log 與 Firestore 的 `usage` 欄位。
+- Gemini API 有免費額度，超過後依 token 計費；每次對話的用量記錄在 log 與 Firestore 的 `usage` 欄位。
 - Firestore 有免費額度，小型專案通常足夠。

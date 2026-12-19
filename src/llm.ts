@@ -1,12 +1,12 @@
-import Anthropic from "@anthropic-ai/sdk";
+import { ApiError, GoogleGenAI, type Content } from "@google/genai";
 import { config } from "./config.js";
 import { childLogger } from "./logger.js";
 import { toDocumentText, type RetrievedDoc } from "./rag.js";
 
 const log = childLogger("llm");
 
-// 憑證來源依序：ANTHROPIC_API_KEY → ANTHROPIC_AUTH_TOKEN → `ant auth login` 的登入設定
-const client = new Anthropic();
+// 金鑰來源：環境變數 GEMINI_API_KEY（到 https://aistudio.google.com/apikey 申請）
+const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
 const SYSTEM_PROMPT = `你是「旅途小幫手」，一個友善、專業的旅遊規劃助理，使用繁體中文回答。
 
@@ -36,7 +36,7 @@ function buildUserMessage(question: string, docs: RetrievedDoc[]): string {
 }
 
 /**
- * 呼叫 Claude 產生回答（串流）。
+ * 呼叫 Gemini 產生回答（串流）。
  * onText 會在每收到一段文字時被呼叫，用來即時推送到前端。
  */
 export async function streamAnswer(
@@ -46,47 +46,55 @@ export async function streamAnswer(
   onText: (delta: string) => void,
 ): Promise<AnswerResult> {
   const start = Date.now();
-  const messages: Anthropic.Beta.BetaMessageParam[] = [
-    ...history.map((t) => ({ role: t.role, content: t.content })),
-    { role: "user", content: buildUserMessage(question, docs) },
+  // Gemini 的角色名稱是 "user" / "model"
+  const contents: Content[] = [
+    ...history.map((t) => ({
+      role: t.role === "assistant" ? "model" : "user",
+      parts: [{ text: t.content }],
+    })),
+    { role: "user", parts: [{ text: buildUserMessage(question, docs) }] },
   ];
 
-  const stream = client.beta.messages.stream({
-    model: config.claudeModel,
-    max_tokens: 64000,
-    system: SYSTEM_PROMPT,
-    thinking: { type: "adaptive" },
-    output_config: { effort: "medium" },
-    // 若模型的安全機制拒答，API 會自動改用合適的備援模型重跑
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
-    messages,
+  const stream = await ai.models.generateContentStream({
+    model: config.geminiModel,
+    contents,
+    config: { systemInstruction: SYSTEM_PROMPT },
   });
 
-  for await (const event of stream) {
-    if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
-      onText(event.delta.text);
+  let text = "";
+  let stopReason: string | null = null;
+  let model: string = config.geminiModel;
+  let usage = { inputTokens: 0, outputTokens: 0 };
+  let blockReason: string | undefined;
+
+  for await (const chunk of stream) {
+    const delta = chunk.text;
+    if (delta) {
+      text += delta;
+      onText(delta);
+    }
+    stopReason = chunk.candidates?.[0]?.finishReason ?? stopReason;
+    model = chunk.modelVersion ?? model;
+    blockReason = chunk.promptFeedback?.blockReason ?? blockReason;
+    if (chunk.usageMetadata) {
+      usage = {
+        inputTokens: chunk.usageMetadata.promptTokenCount ?? 0,
+        outputTokens: chunk.usageMetadata.candidatesTokenCount ?? 0,
+      };
     }
   }
 
-  const final = await stream.finalMessage();
-  const text = final.content
-    .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text")
-    .map((b) => b.text)
-    .join("");
+  const result: AnswerResult = { text, stopReason: stopReason ?? blockReason ?? null, model, usage };
+  log.info({ ms: Date.now() - start, ...result, text: undefined, chars: text.length }, "Gemini answered");
 
-  const result: AnswerResult = {
-    text,
-    stopReason: final.stop_reason,
-    model: final.model,
-    usage: { inputTokens: final.usage.input_tokens, outputTokens: final.usage.output_tokens },
-  };
-
-  log.info({ ms: Date.now() - start, ...result, text: undefined, chars: text.length }, "Claude answered");
-  if (final.stop_reason === "refusal") {
-    log.warn({ stopDetails: final.stop_details }, "Claude refused the request");
+  // 被安全機制擋下（沒有產生任何文字）時，給使用者一句說明
+  if (!text && (blockReason || stopReason === "SAFETY")) {
+    log.warn({ blockReason, stopReason }, "Gemini blocked the request");
+    const msg = "抱歉，這個問題我無法回答，換個方式問問看吧。";
+    onText(msg);
+    result.text = msg;
   }
   return result;
 }
 
-export { Anthropic };
+export { ApiError };
