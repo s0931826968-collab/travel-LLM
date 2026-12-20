@@ -19,16 +19,17 @@ GitHub Actions「CI」：lint → 型別檢查 → 單元測試 → 啟動測試
 Render 自動建置並部署（render.yaml：autoDeployTrigger: checksPass）
       │ 新版本的 /api/health 回 200 才切換流量，失敗時舊版本繼續服務（零停機）
       ▼
-GitHub Actions「部署確認」：等線上 /api/health 回報的版本等於剛剛的 commit
+後台「系統狀態」或 /api/health 顯示的版本＝剛剛的 commit，就是上線了
 ```
 
 | 檔案 | 用途 |
 |---|---|
 | `.github/workflows/ci.yml` | CI：推到 `main`、`hotfix/*` 分支或開 Pull Request 時執行 |
-| `.github/workflows/deploy-verify.yml` | main 的 CI 通過後，確認 Render 真的把新版本部署上線 |
 | `.github/workflows/emergency.yml` | 手動執行的「緊急操作」：立刻部署最新版、退回舊版本 |
 | `render.yaml` | Render 的服務設定：建置與啟動指令、健康檢查、環境變數 |
 | `.node-version` | Node.js 版本（CI 和 Render 共用） |
+
+**為什麼沒有「自動確認上線」的流程：** Render 設定成「commit 的所有 GitHub 檢查都通過才部署」，如果再加一個「等 Render 部署完成」的檢查，兩邊會互相等待，Render 永遠不會部署。所以上線確認放在「緊急操作」裡（它用 Deploy Hook 直接部署，不受檢查影響），平常則看後台「系統狀態」。
 
 **CI 不需要任何密鑰。** 測試不會連到 Firebase 或 Gemini，所以 GitHub 上不用放金鑰。
 
@@ -113,7 +114,7 @@ git push origin main
 
 部署進度可以在三個地方看：
 
-- GitHub → **Actions**：CI 和「部署確認」都打勾，就是部署完成。
+- GitHub → **Actions**：CI 打勾，代表 Render 可以部署了（Render 會在幾分鐘內開始）。
 - Render → 服務 → **Events**：每次部署的狀態。
 - 管理後台 → **系統狀態**：「目前版本」會顯示線上的 commit，點下去可以看是哪次修改。
 
@@ -180,7 +181,7 @@ git push -u origin hotfix/簡短描述
 
 1. 推上去後，GitHub 會對 hotfix 分支跑 CI，確認修改沒有弄壞別的東西。
 2. 到 GitHub 開 Pull Request 合併到 main。CI 綠燈後按 Merge，Render 會自動部署。
-3. 看「部署確認」打勾，或後台「系統狀態」的版本變成你的 commit，就是修好了。
+3. 後台「系統狀態」的版本變成你的 commit（或打開 `網址/api/health` 看 `commit`），就是修好了。
 
 **想直接退掉某次壞掉的修改：**
 
