@@ -119,8 +119,8 @@ export function BudgetCalculator(container, o) {
           { class: "budget-stats" },
           h("div", { class: "stat" }, h("span", { class: "k" }, "實際支出總額"), h("span", { class: "v" }, money(actual))),
           h("div", { class: `stat${over ? " over" : ""}` }, h("span", { class: "k" }, "剩餘預算"), h("span", { class: "v" }, remaining == null ? "未設定" : money(remaining))),
-          h("div", { class: "stat" }, h("span", { class: "k" }, `每人平均（${travelers} 人）`), h("span", { class: "v" }, money(Math.round(actual / travelers)))),
-          h("div", { class: "stat" }, h("span", { class: "k" }, `每日平均（${days} 天）`), h("span", { class: "v" }, money(Math.round(actual / days)))),
+          h("div", { class: "stat" }, h("span", { class: "k" }, "每人平均"), h("span", { class: "v" }, money(Math.round(actual / travelers))), h("span", { class: "f" }, `實際支出 ÷ ${travelers} 人`)),
+          h("div", { class: "stat" }, h("span", { class: "k" }, "每人每日"), h("span", { class: "v" }, money(Math.round(actual / travelers / days))), h("span", { class: "f" }, `實際支出 ÷ ${travelers} 人 ÷ ${days} 天`)),
         ),
 
         h("section", null,
