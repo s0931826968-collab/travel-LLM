@@ -8,10 +8,13 @@ import { api } from "./api.js";
 import { onAuthChange } from "./auth.js";
 import { STATE_KEYS, store } from "./store.js";
 import { toast } from "./toast.js";
+import { applyLocalChanges, snapshot } from "../lib/syncMerge.js";
 
 const OWNER_KEY = "travel.owner"; // 目前 localStorage 快取屬於哪個帳號
 let uid = null;
 let applying = false;
+let loading = false;
+let pendingDuringLoad = false; // 登入後正在載入雲端資料：期間的變更等載入完成後再上傳
 let synced = new Map(); // 已同步到雲端的行程 id → updatedAt
 let stateTimer = null;
 let tripTimer = null;
@@ -56,6 +59,10 @@ function apply(fn) {
 export function initCloudSync() {
   store.subscribe((key) => {
     if (applying || !uid) return;
+    if (loading) {
+      pendingDuringLoad = true;
+      return;
+    }
     if (key === "*" || STATE_KEYS.includes(key)) scheduleState();
     if (key === "*" || key === "trips") scheduleTrips();
   });
@@ -69,6 +76,7 @@ async function handleAuth(user) {
       localStorage.removeItem(OWNER_KEY);
     }
     uid = null;
+    loading = false;
     synced = new Map();
     setAccount(null);
     setStatus("signed-out");
@@ -76,6 +84,9 @@ async function handleAuth(user) {
   }
   if (uid === user.uid) return;
   uid = user.uid;
+  loading = true;
+  pendingDuringLoad = false;
+  let before = snapshot(store.get(), STATE_KEYS);
   setStatus("syncing");
   try {
     const owner = localStorage.getItem(OWNER_KEY);
@@ -85,6 +96,7 @@ async function handleAuth(user) {
     if (owner && owner !== user.uid) {
       // 快取是另一個帳號的資料：不合併，直接換成目前帳號
       apply(() => store.clearUserData());
+      before = snapshot(store.get(), STATE_KEYS);
       data = await api.me();
     } else if (hasGuestData) {
       data = await api.importLocal({ state: pickState(s), trips: s.trips });
@@ -93,16 +105,26 @@ async function handleAuth(user) {
       data = await api.me();
     }
     if (uid !== user.uid) return; // 載入期間已登出或換帳號
+    // 載入期間在這台裝置做的變更：以本機為準合併回去，稍後上傳
+    const during = pendingDuringLoad ? snapshot(store.get(), STATE_KEYS) : null;
     apply(() => store.replaceUserData({ ...data.state, trips: data.trips }));
+    if (during) apply(() => store.replaceUserData(applyLocalChanges(store.get(), before, during, STATE_KEYS)));
     synced = new Map(data.trips.map((t) => [t.id, t.updatedAt]));
     localStorage.setItem(OWNER_KEY, user.uid);
     setAccount(data.account ?? null);
     setStatus("synced");
+    if (during) {
+      scheduleState();
+      scheduleTrips();
+    }
   } catch (err) {
     setStatus("error");
     toast(`雲端資料載入失敗：${err.message}`, { type: "error" });
+  } finally {
+    if (uid === user.uid) loading = false;
   }
 }
+
 
 function scheduleState() {
   clearTimeout(stateTimer);

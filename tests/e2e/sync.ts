@@ -30,7 +30,15 @@ const signIn = async () => {
     await m.signInWithCustomToken(m.getAuth(), t);
   }, [SDK, token] as const);
 };
-const waitSynced = () => page.waitForFunction(async () => (await import("/js/core/cloudSync.js")).syncStatus() === "synced", null, { timeout: 15000 });
+// 注意：waitForFunction 若傳 async 函式，回傳的 Promise 一律視為成立、不會等待，所以在 Node 端輪詢
+const waitSynced = async (timeout = 15000) => {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) {
+    if ((await page.evaluate(async () => (await import("/js/core/cloudSync.js")).syncStatus())) === "synced") return;
+    await page.waitForTimeout(200);
+  }
+  throw new Error("等待雲端同步逾時");
+};
 const local = () => page.evaluate(async () => { const { store } = await import("/js/core/store.js"); const s = store.get(); return { favorites: s.favorites, trips: s.trips.map((t: any) => t.name) }; });
 
 try {
@@ -102,6 +110,7 @@ try {
   await page.locator(".modal input").fill("測試旅人");
   await page.getByRole("button", { name: "儲存" }).click();
   await page.waitForFunction(() => document.querySelector(".account-profile h2")?.textContent === "測試旅人", null, { timeout: 10000 });
+  await page.screenshot({ path: "logs/screenshots/account-signed-in.png", fullPage: true });
   doc = (await userRef.get()).data();
   ok(doc?.profile?.nickname === "測試旅人", "暱稱已存到雲端");
   ok((await page.locator(".account-btn").getAttribute("aria-label"))?.includes("測試旅人"), "導覽列帳號選單顯示暱稱");
