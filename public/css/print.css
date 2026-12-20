@@ -17,6 +17,9 @@
   .col-center .col-body { overflow: visible !important; padding: 0 !important; }
   .tab-panel { display: none !important; }
   .tab-panel[data-panel="itinerary"] { display: block !important; }
+  /* 行李清單：接在行程後面，另起一頁（清單是空的就不印） */
+  .tab-panel[data-panel="checklist"] { display: block !important; break-before: page; }
+  .tab-panel[data-panel="checklist"].checklist-empty { display: none !important; }
 
   /* 標題 */
   .print-only { display: block !important; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 2px solid #0f766e; }
@@ -53,6 +56,14 @@
   .act .note { font-size: 8.5pt; }
   .src { border: 0 !important; background: none !important; padding: 0 !important; color: #64748b !important; font-size: 8pt !important; }
   .transport { font-size: 8.5pt; padding: 2px 0 2px 22px !important; min-height: 0 !important; break-before: avoid; break-after: avoid; }
+
+  /* 行李清單 */
+  .checklist-title { display: flex !important; align-items: baseline; justify-content: space-between; font-size: 16pt; margin: 0 0 10px; padding-bottom: 8px; border-bottom: 2px solid #0f766e; color: #0f172a; }
+  .checklist-title span { font-size: 10pt; font-weight: 400; color: #64748b; }
+  .checklist { display: block !important; columns: 2; column-gap: 16px; }
+  .checklist li { break-inside: avoid; margin-bottom: 6px; padding: 5px 8px !important; border: 1px solid #e2e8f0 !important; font-size: 10.5pt; }
+  .checklist li .icon-btn { display: none !important; }
+  .checklist input[type="checkbox"] { width: 14px !important; height: 14px !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
   a { color: inherit; text-decoration: none; }
 }

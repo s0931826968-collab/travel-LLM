@@ -34,11 +34,14 @@ export function Checklist(container, o) {
       o.updateTrip((t) => (t.checklist = fn(t.checklist ?? [])));
       render();
     };
+    // 列印／PDF 時接在行程後面另起一頁；清單是空的就不印
+    container.classList.toggle("checklist-empty", !items.length);
     mount(
       container,
       h("div", { style: { display: "grid", gap: "16px" } },
-        items.length ? h("div", null, h("div", { class: "small", style: { marginBottom: "6px" } }, `已準備 ${done} / ${items.length}`), h("div", { class: "progress" }, h("span", { style: { width: `${items.length ? (done / items.length) * 100 : 0}%` } }))) : null,
-        h("form", { style: { display: "flex", gap: "8px" }, onSubmit: (e) => { e.preventDefault(); const t = input.value.trim(); if (t) set((l) => [...l, { id: uid("c"), text: t, done: false }]); } }, input, h("button", { class: "btn btn-primary", type: "submit" }, icon("plus"), "新增")),
+        h("h2", { class: "print-only checklist-title" }, "行李清單", h("span", null, `已準備 ${done} / ${items.length}`)),
+        items.length ? h("div", { class: "no-print" }, h("div", { class: "small", style: { marginBottom: "6px" } }, `已準備 ${done} / ${items.length}`), h("div", { class: "progress" }, h("span", { style: { width: `${items.length ? (done / items.length) * 100 : 0}%` } }))) : null,
+        h("form", { class: "no-print", style: { display: "flex", gap: "8px" }, onSubmit: (e) => { e.preventDefault(); const t = input.value.trim(); if (t) set((l) => [...l, { id: uid("c"), text: t, done: false }]); } }, input, h("button", { class: "btn btn-primary", type: "submit" }, icon("plus"), "新增")),
         items.length
           ? h("ul", { class: "checklist" }, items.map((it) =>
               h("li", { class: it.done ? "done" : "" },
@@ -46,9 +49,9 @@ export function Checklist(container, o) {
                 h("label", { for: `ck-${it.id}`, style: { flex: 1, cursor: "pointer" } }, h("span", null, it.text)),
                 h("button", { class: "icon-btn sm", type: "button", "aria-label": `刪除 ${it.text}`, onClick: () => set((l) => l.filter((x) => x.id !== it.id)) }, icon("x")),
               )))
-          : h("p", { class: "muted small" }, "清單是空的，可以從下方建議快速加入。"),
+          : h("p", { class: "muted small no-print" }, "清單是空的，可以從下方建議快速加入。"),
         suggestions.length
-          ? h("div", null,
+          ? h("div", { class: "no-print" },
               h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" } }, h("span", { class: "small", style: { fontWeight: 600 } }, "建議項目"), h("button", { class: "btn btn-sm btn-ghost", type: "button", onClick: () => set((l) => [...l, ...suggestions.map((t) => ({ id: uid("c"), text: t, done: false }))]) }, "全部加入")),
               h("div", { style: { display: "flex", flexWrap: "wrap", gap: "6px" } }, suggestions.map((t) => h("button", { class: "chip sm", type: "button", onClick: () => set((l) => [...l, { id: uid("c"), text: t, done: false }]) }, icon("plus"), t))),
             )
