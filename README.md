@@ -2,6 +2,8 @@
 
 一個用 **Google Gemini (LLM)** 搭配 **RAG（檢索增強生成）** 的旅遊網站。使用者用自然語言提問（例如「秋天想去日本賞楓，推薦哪裡？」），後端會先從 **Firebase Firestore** 的景點資料庫用向量搜尋找出相關景點，再把資料交給 Gemini 生成有根據的回答與行程建議。
 
+> 📘 想用同一套架構做新專案？看 [docs/LLM-README.md](docs/LLM-README.md)（架構、LLM／RAG／Firebase 設定、踩雷紀錄），開發需求可直接套用 [docs/PROJECT-PROMPT.md](docs/PROJECT-PROMPT.md) 公版 prompt。
+
 ## 功能
 
 ### 探索
