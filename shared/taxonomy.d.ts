@@ -13,3 +13,6 @@ export const REGIONS: (Region & { continent: string })[];
 export function placeOf(country: string): { continent: Continent | null; region: (Region & { continent: string }) | null };
 export function continentOf(country: string): string | null;
 export function regionOf(country: string): string | null;
+export function cityKey(city?: string): string;
+export const TW_AREAS: { id: string; label: string; cities: string[] }[];
+export function twAreaOf(city: string): { id: string; label: string; cities: string[] } | null;

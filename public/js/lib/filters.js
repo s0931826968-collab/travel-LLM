@@ -1,7 +1,7 @@
 /**
  * 探索頁的篩選與排序（純函式，可在 Node 測試）
  */
-import { SEASONS, budgetRank, continentOf, placeOf, regionOf } from "../../../shared/taxonomy.js";
+import { SEASONS, budgetRank, cityKey, continentOf, placeOf, regionOf } from "../../../shared/taxonomy.js";
 
 export const DAY_BUCKETS = [
   { id: "short", label: "1–2 天", min: 1, max: 2 },
@@ -29,6 +29,7 @@ export function filtersFromQuery(query = {}) {
   f.month = query.month && /^\d{1,2}$/.test(query.month) ? query.month : "";
   f.sort = SORTS.some((s) => s.id === query.sort) ? query.sort : "recommended";
   for (const k of LIST_KEYS) f[k] = query[k] ? String(query[k]).split(",").filter(Boolean) : [];
+  f.cities = [...new Set(f.cities.map(cityKey))];
   return f;
 }
 
@@ -58,7 +59,7 @@ export function matches(d, f, skip = null) {
   if (skip !== "continents" && !any(f.continents, (c) => continentOf(d.country) === c)) return false;
   if (skip !== "regions" && !any(f.regions, (r) => regionOf(d.country) === r)) return false;
   if (skip !== "countries" && !any(f.countries, (c) => d.country === c)) return false;
-  if (skip !== "cities" && !any(f.cities, (c) => d.city === c)) return false;
+  if (skip !== "cities" && !any(f.cities, (c) => cityKey(d.city) === cityKey(c))) return false;
   if (skip !== "seasons" && !any(f.seasons, (s) => (SEASONS.find((x) => x.id === s)?.months ?? []).some((m) => d.months?.includes(m)))) return false;
   if (skip !== "month" && f.month && !d.months?.includes(Number(f.month))) return false;
   if (skip !== "categories" && !any(f.categories, (c) => d.categories?.includes(c))) return false;

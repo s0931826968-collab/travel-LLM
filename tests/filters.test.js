@@ -53,3 +53,20 @@ test("洲別與區域篩選", async () => {
   assert.deepEqual(applyFilters(list, { ...emptyFilters(), q: "歐洲" }).map((d) => d.id), ["d"]);
   assert.deepEqual(filtersFromQuery(filtersToQuery({ ...emptyFilters(), continents: ["asia"], regions: ["east-asia"] })).regions, ["east-asia"]);
 });
+
+test("城市篩選：臺與台視為同一縣市，台灣縣市分區", async () => {
+  const { twAreaOf, cityKey } = await import("../shared/taxonomy.js");
+  const tw = [
+    { id: "t1", name: "安平古堡", country: "台灣", city: "臺南市", description: "", tags: [] },
+    { id: "t2", name: "台南古城", country: "台灣", city: "台南市", description: "", tags: [] },
+    { id: "t3", name: "台北101", country: "台灣", city: "臺北市", description: "", tags: [] },
+  ];
+  const f = { ...emptyFilters(), countries: ["台灣"], cities: ["台南市"] };
+  assert.deepEqual(applyFilters(tw, f).map((d) => d.id), ["t1", "t2"]);
+  assert.deepEqual(filtersFromQuery({ cities: "臺南市,台南市" }).cities, ["台南市"]);
+  const counts = facetCounts(tw, f, "cities", (d) => [cityKey(d.city)]);
+  assert.equal(counts.get("台南市"), 2);
+  assert.equal(twAreaOf("臺北市")?.label, "北部");
+  assert.equal(twAreaOf("花蓮縣")?.label, "東部");
+  assert.equal(twAreaOf("巴黎"), null);
+});

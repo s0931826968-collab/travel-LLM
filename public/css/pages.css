@@ -945,3 +945,10 @@
   .admin-import-item { grid-template-columns: auto 1fr; }
   .admin-import-thumb { display: none; }
 }
+
+/* ---------- 探索：國家下展開城市（台灣依北中南東離島分組） ---------- */
+.city-nest { margin: 2px 0 8px 26px; padding-left: 10px; border-left: 2px solid var(--color-border); }
+.city-area + .city-area { margin-top: 2px; }
+.city-area-head { font-weight: 600; }
+.city-area-list { padding-left: 22px; }
+.city-area-list .checkbox, .city-nest > div > .checkbox { font-size: var(--fs-sm); }

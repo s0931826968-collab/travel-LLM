@@ -82,3 +82,17 @@ export function placeOf(country) {
 }
 export const continentOf = (country) => placeOf(country).continent?.id ?? null;
 export const regionOf = (country) => placeOf(country).region?.id ?? null;
+
+/** 城市名稱正規化：「臺」與「台」視為同一字（臺南市＝台南市），篩選與統計都用這個值 */
+export const cityKey = (city = "") => String(city).replace(/臺/g, "台").trim();
+
+/** 台灣縣市分區（依國家發展委員會的北、中、南、東區域劃分，另列離島） */
+export const TW_AREAS = [
+  { id: "north", label: "北部", cities: ["台北市", "新北市", "基隆市", "桃園市", "新竹市", "新竹縣", "宜蘭縣"] },
+  { id: "central", label: "中部", cities: ["苗栗縣", "台中市", "彰化縣", "南投縣", "雲林縣"] },
+  { id: "south", label: "南部", cities: ["嘉義市", "嘉義縣", "台南市", "高雄市", "屏東縣"] },
+  { id: "east", label: "東部", cities: ["花蓮縣", "台東縣"] },
+  { id: "islands", label: "離島", cities: ["澎湖縣", "金門縣", "連江縣"] },
+];
+/** 縣市所屬分區；不在清單中的回傳 null */
+export const twAreaOf = (city) => TW_AREAS.find((a) => a.cities.includes(cityKey(city))) ?? null;

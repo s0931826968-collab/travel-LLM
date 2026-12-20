@@ -2,7 +2,7 @@ import { debounce, h, icon, mount, refreshIcons } from "../core/dom.js";
 import { api } from "../core/api.js";
 import { navigate, setQuery } from "../core/router.js";
 import { store } from "../core/store.js";
-import { AUDIENCES, BUDGET_LEVELS, CATEGORIES, CONTINENTS, REGIONS, SEASONS, continentOf, labelOf, regionOf } from "../../../shared/taxonomy.js";
+import { AUDIENCES, BUDGET_LEVELS, CATEGORIES, CONTINENTS, REGIONS, SEASONS, TW_AREAS, cityKey, continentOf, labelOf, regionOf } from "../../../shared/taxonomy.js";
 import { DestinationCard } from "../components/destinationCard.js";
 import { cardSkeletons, emptyState, errorState } from "../components/states.js";
 import { TravelMap } from "../components/travelMap.js";
@@ -106,7 +106,24 @@ export async function render(page, _params, query) {
   function toggleValue(key, value) {
     const set = new Set(f[key]);
     set.has(value) ? set.delete(value) : set.add(value);
-    update({ [key]: [...set] });
+    const next = { [key]: [...set] };
+    // 取消國家時，一併移除該國的城市條件（城市選項只在勾選國家後顯示）
+    if (key === "countries" && !set.has(value)) next.cities = f.cities.filter((c) => !citiesOf(value).includes(c));
+    update(next);
+  }
+
+  /** 某國家在資料中出現過的城市（正規化後，台灣依北中南東離島排序） */
+  function citiesOf(country) {
+    const list = [...new Set(dests.filter((d) => d.country === country).map((d) => cityKey(d.city)).filter(Boolean))];
+    const order = TW_AREAS.flatMap((a) => a.cities);
+    const rank = (c) => (order.includes(c) ? order.indexOf(c) : 999);
+    return list.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, "zh-Hant"));
+  }
+
+  /** 一次勾選／取消一組城市（台灣的北部、中部…） */
+  function toggleCities(list) {
+    const all = list.every((c) => f.cities.includes(c));
+    update({ cities: all ? f.cities.filter((c) => !list.includes(c)) : [...new Set([...f.cities, ...list])] });
   }
 
   function scoreFn() {
@@ -127,7 +144,7 @@ export async function render(page, _params, query) {
     const keepRegion = (rid) => !ids.length || ids.includes(REGIONS.find((x) => x.id === rid)?.continent);
     const keepCountry = (c) => !ids.length || ids.includes(continentOf(c));
     const countries = f.countries.filter(keepCountry);
-    const keepCity = (city) => dests.some((d) => d.city === city && countries.includes(d.country));
+    const keepCity = (city) => dests.some((d) => cityKey(d.city) === city && countries.includes(d.country));
     return { continents: ids, regions: f.regions.filter(keepRegion), countries, cities: f.cities.filter(keepCity) };
   }
   function setContinents(ids) {
@@ -234,7 +251,7 @@ export async function render(page, _params, query) {
 
     const count = (key, valuesOf) => facetCounts(dests, f, key, valuesOf);
     const countries = count("countries", (d) => [d.country]);
-    const cities = count("cities", (d) => [d.city]);
+    const cities = count("cities", (d) => [cityKey(d.city)]);
     const cats = count("categories", (d) => d.categories ?? []);
     const budgets = count("budgets", (d) => [d.budget]);
     const auds = count("audiences", (d) => d.audiences ?? []);
@@ -260,9 +277,37 @@ export async function render(page, _params, query) {
       .map((rg) => ({ rg, list: allCountries.filter((c) => regionOf(c) === rg.id) }))
       .filter((g) => g.list.length);
     const otherCountries = allCountries.filter((c) => !regionOf(c));
-    const visibleCities = f.countries.length ? [...new Set(dests.filter((d) => f.countries.includes(d.country)).map((d) => d.city))] : [];
     const topTags = [...tags.entries()].sort((a, b) => b[1] - a[1]).slice(0, 14).map(([t]) => t);
     const selectedTags = f.tags.filter((t) => !topTags.includes(t));
+
+    // 國家勾選後，在下方展開該國的城市；台灣再依北部、中部、南部、東部、離島分組，分區本身也可以整組勾選
+    const cityChecks = (list) => checks("cities", list.map((c) => ({ id: c, label: c, count: cities.get(c) })));
+    const areaBlock = (country, label, list) => {
+      const selected = list.filter((c) => f.cities.includes(c)).length;
+      const box = h("input", { type: "checkbox", checked: selected === list.length, dataset: { fk: `area:${country}:${label}` }, onChange: () => toggleCities(list) });
+      box.indeterminate = selected > 0 && selected < list.length;
+      return h("div", { class: "city-area" },
+        h("label", { class: "checkbox city-area-head" }, box, label, h("span", { class: "count" }, String(list.reduce((n, c) => n + (cities.get(c) ?? 0), 0)))),
+        h("div", { class: "city-area-list" }, cityChecks(list)));
+    };
+    const citySection = (country) => {
+      const list = citiesOf(country);
+      if (!list.length) return null;
+      let body;
+      if (country === "台灣") {
+        const areas = TW_AREAS.map((a) => ({ label: a.label, list: list.filter((c) => a.cities.includes(c)) })).filter((a) => a.list.length);
+        const others = list.filter((c) => !TW_AREAS.some((a) => a.cities.includes(c)));
+        if (others.length) areas.push({ label: "其他", list: others });
+        body = areas.map((a) => areaBlock(country, a.label, a.list));
+      } else {
+        body = cityChecks(list);
+      }
+      return h("div", { class: "city-nest", role: "group", "aria-label": `${country}的${country === "台灣" ? "縣市" : "城市"}` }, body);
+    };
+    const countryChecks = (list) => h("div", null, list.map((c) => [
+      checks("countries", [{ id: c, label: c, count: countries.get(c) }]),
+      f.countries.includes(c) ? citySection(c) : null,
+    ]));
 
     const monthSelect = h("select", { class: "select", "aria-label": "旅遊月份", dataset: { fk: "month" }, onChange: (e) => update({ month: e.target.value }) }, h("option", { value: "" }, "不限月份"), Array.from({ length: 12 }, (_, i) => h("option", { value: String(i + 1), selected: f.month === String(i + 1) }, `${i + 1} 月`)));
 
@@ -278,13 +323,11 @@ export async function render(page, _params, query) {
       group("國家", h("div", null,
         countryGroups.map(({ rg, list }) => h("div", { class: "country-group" },
           countryGroups.length > 1 ? h("p", { class: "xs muted country-group-title" }, `${labelOf(CONTINENTS, rg.continent)}・${rg.label}`) : null,
-          checks("countries", list.map((c) => ({ id: c, label: c, count: countries.get(c) }))),
+          countryChecks(list),
         )),
-        otherCountries.length ? checks("countries", otherCountries.map((c) => ({ id: c, label: c, count: countries.get(c) }))) : null,
+        otherCountries.length ? countryChecks(otherCountries) : null,
+        !f.countries.length ? h("p", { class: "xs muted", style: { marginTop: "6px" } }, "勾選國家後，可以再依城市篩選（台灣依縣市、分北中南東）") : null,
       )),
-      group("城市", visibleCities.length
-        ? checks("cities", visibleCities.map((c) => ({ id: c, label: c, count: cities.get(c) })))
-        : h("p", { class: "xs muted" }, "先選擇國家，就可以依城市篩選")),
       group("旅遊季節", chips("seasons", SEASONS.map((s) => ({ id: s.id, label: s.label, count: seasons.get(s.id) ?? 0 })))),
       group("旅遊月份", monthSelect),
       group("旅遊類型", chips("categories", CATEGORIES.map((c) => ({ ...c, count: cats.get(c.id) ?? 0 })))),
