@@ -4,6 +4,8 @@ import { confirmDialog } from "../core/modal.js";
 import { uid } from "../core/store.js";
 import { toast } from "../core/toast.js";
 import { renderMarkdown } from "../lib/markdown.js";
+import { aiRemaining, can, lockedReason, onAccess } from "../core/access.js";
+import { FEATURE_LABELS, allow } from "./featureGate.js";
 
 export const QUICK_PROMPTS = [
   { text: "幫我規劃北海道五天四夜", mode: "plan", icon: "snowflake" },
@@ -102,7 +104,12 @@ export function AIChat(container, opts) {
           ? "想怎麼調整行程？例如：第二天加入溫泉"
           : "描述你的旅程，例如：北海道五天四夜，預算三萬"
         : "問我任何旅遊問題（Enter 送出，Shift+Enter 換行）";
-    hint.textContent = m === "plan" ? (opts.hasPlan() ? "會修改右側行程" : "會產生每日行程與地圖") : "根據景點資料庫回答";
+    const feature = m === "plan" ? "plan" : "chat";
+    const left = aiRemaining();
+    hint.textContent = !can(feature)
+      ? lockedReason(`「${FEATURE_LABELS[feature]}」`)
+      : [m === "plan" ? (opts.hasPlan() ? "會修改右側行程" : "會產生每日行程與地圖") : "根據景點資料庫回答", left != null ? `今日 AI 剩 ${left} 次` : null].filter(Boolean).join("・");
+    hint.classList.toggle("warn", !can(feature) || left === 0);
   }
 
   function renderAdjust() {
@@ -204,6 +211,7 @@ export function AIChat(container, opts) {
     const text = String(raw ?? "").trim();
     if (!text || busy) return;
     let m = requested ?? mode;
+    if (!allow(m === "plan" || (m === "ask" && !opts.hasPlan() && looksLikePlanRequest(text) && !requested) ? "plan" : "chat")) return;
     if (!requested && m === "ask" && !opts.hasPlan() && looksLikePlanRequest(text)) {
       m = "plan";
       setMode("plan");
@@ -311,6 +319,11 @@ export function AIChat(container, opts) {
   setMode(mode);
   renderMessages();
   renderAdjust();
+  // 會員等級或剩餘次數改變時更新提示（頁面離開後自動取消訂閱）
+  const offAccess = onAccess(() => {
+    if (!container.isConnected) return offAccess();
+    setMode(mode);
+  });
 
   return {
     send,

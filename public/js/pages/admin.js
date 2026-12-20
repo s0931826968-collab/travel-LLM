@@ -1,5 +1,5 @@
 /**
- * 管理後台（#/admin）：景點新增、查詢、修改、刪除（移到回收桶）與首頁精選排序。
+ * 管理後台（#/admin）：景點新增、查詢、修改、刪除（移到回收桶）、首頁精選排序、帳號管理與等級權限。
  * 權限由後端檢查（ADMIN_EMAILS）；這裡的判斷只是決定要顯示什麼。
  */
 import { debounce, h, icon, img, mount, refreshIcons } from "../core/dom.js";
@@ -13,12 +13,15 @@ import { openDestinationEditor } from "../components/adminEditor.js";
 import { DestinationCard } from "../components/destinationCard.js";
 import { emptyState, errorState } from "../components/states.js";
 import { CONTINENTS, continentOf } from "../../../shared/taxonomy.js";
+import { TiersPanel, UsersPanel } from "./adminUsers.js";
 
 const MAX_FEATURED = 24;
 const TABS = [
   { id: "list", label: "景點管理", icon: "list" },
   { id: "featured", label: "首頁精選", icon: "star" },
   { id: "trash", label: "回收桶", icon: "trash-2" },
+  { id: "users", label: "帳號管理", icon: "users" },
+  { id: "tiers", label: "等級權限", icon: "shield-check" },
 ];
 const dateTime = (ms) => (ms ? new Intl.DateTimeFormat("zh-TW", { dateStyle: "medium", timeStyle: "short" }).format(new Date(ms)) : "—");
 
@@ -33,9 +36,11 @@ export async function render(page, _params, query) {
   let continent = "";
   let featuredDraft = null; // 首頁精選：尚未儲存的排序
   let loading = false;
+  let usersPanel = null; // 帳號管理、等級權限各自載入資料，切換分頁時保留
+  let tiersPanel = null;
 
   const body = h("div", { class: "admin" });
-  mount(page, h("div", { class: "container" }, h("header", { class: "page-head" }, h("h1", { style: { fontSize: "var(--fs-h2)" } }, "管理後台"), h("p", null, "管理景點資料與首頁「精選目的地」。修改會立即反映在網站與 AI 回答。")), body));
+  mount(page, h("div", { class: "container" }, h("header", { class: "page-head" }, h("h1", { style: { fontSize: "var(--fs-h2)" } }, "管理後台"), h("p", null, "管理景點資料、首頁「精選目的地」、會員帳號與等級權限。修改會立即反映在網站與 AI 回答。")), body));
 
   const savedFeatured = () => items.filter((d) => d.featured).sort((a, b) => (a.featuredOrder ?? 999) - (b.featuredOrder ?? 999)).map((d) => d.id);
   const featuredIds = () => featuredDraft ?? savedFeatured();
@@ -89,7 +94,9 @@ export async function render(page, _params, query) {
       t.id === "featured" && items ? h("span", { class: "admin-count" }, String(featuredIds().length)) : null)),
     );
     let content;
-    if (loadError) content = errorState({ message: loadError.message, onRetry: load });
+    if (tab === "users") content = usersPanel ??= UsersPanel({ me: user });
+    else if (tab === "tiers") content = tiersPanel ??= TiersPanel();
+    else if (loadError) content = errorState({ message: loadError.message, onRetry: load });
     else if (!items) content = h("div", { class: "card card-pad skeleton", style: { height: "320px" } });
     else content = tab === "featured" ? featuredView() : tab === "trash" ? trashView() : listView();
     mount(body, tabs, content);
@@ -104,7 +111,7 @@ export async function render(page, _params, query) {
       h("option", { value: "" }, "全部洲別"), CONTINENTS.map((c) => h("option", { value: c.id, selected: c.id === continent }, c.label)));
     const countEl = h("span", { class: "small muted" });
     const rows = h("tbody");
-    const table = h("div", { class: "admin-table-wrap" }, h("table", { class: "admin-table" },
+    const table = h("div", { class: "admin-table-wrap" }, h("table", { class: "admin-table admin-dest-table" },
       h("thead", null, h("tr", null, ["照片", "景點", "國家・城市", "首頁精選", "資料", "最後更新", "操作"].map((t) => h("th", { scope: "col" }, t)))),
       rows));
 

@@ -10,6 +10,7 @@ import { USER_KEYS, store } from "../core/store.js";
 import { toast } from "../core/toast.js";
 import { displayName, login } from "../components/account.js";
 import { QUIZ } from "../lib/recommend.js";
+import { access, aiRemaining, onAccess } from "../core/access.js";
 
 const SYNC_TEXT = {
   syncing: ["refresh-cw", "同步中…"],
@@ -34,6 +35,7 @@ export async function render(page) {
     onAccount(() => draw()),
     onSyncStatus((s) => { status = s; drawSync(); }),
     store.subscribe(() => draw()),
+    onAccess(() => draw()),
   ];
   return () => offs.forEach((off) => off());
 
@@ -84,12 +86,13 @@ export async function render(page) {
     return h("section", { class: "card card-pad account-profile", "aria-label": "個人資料" },
       avatar,
       h("div", { class: "account-profile-main" },
-        h("h2", null, displayName(user, acc)),
+        h("h2", null, displayName(user, acc), " ", tierBadge()),
         acc?.nickname && user.name ? h("p", { class: "small muted" }, `Google 名稱：${user.name}`) : null,
         h("p", { class: "small" }, icon("mail"), " ", user.email ?? "—", " ", h("span", { class: "tag neutral" }, "Google 帳號")),
         h("dl", { class: "account-meta" },
           h("div", null, h("dt", null, "加入日期"), h("dd", null, dateOnly(acc?.createdAt))),
           h("div", null, h("dt", null, "上次登入"), h("dd", null, acc?.lastLoginAt ? dateTime(acc.lastLoginAt) : "這是第一次登入")),
+          access() ? h("div", null, h("dt", null, "今日 AI 使用"), h("dd", null, access().policy.aiPerDay == null ? `${access().used} 次（不限次數）` : `${access().used} / ${access().policy.aiPerDay} 次，剩 ${aiRemaining()} 次`)) : null,
         ),
       ),
       h("div", { class: "account-profile-actions" },
@@ -97,6 +100,12 @@ export async function render(page) {
         acc?.nickname ? h("button", { class: "btn btn-sm btn-ghost", type: "button", onClick: () => saveNickname(null) }, "改回 Google 名稱") : null,
       ),
     );
+  }
+
+  function tierBadge() {
+    const a = access();
+    if (!a || a.tier === "guest") return null;
+    return h("span", { class: `tier-badge ${a.tier}` }, a.tier === "vip" ? icon("crown") : null, a.tierLabel);
   }
 
   async function editNickname() {

@@ -68,3 +68,8 @@
   a { color: inherit; text-decoration: none; }
 }
 .print-only { display: none; }
+/* 會員等級不能匯出 PDF 時：列印只印出說明 */
+@media print {
+  .print-locked body > * { display: none !important; }
+  .print-locked body::after { content: "你的會員等級無法匯出 PDF／列印行程。登入或升級後即可使用。"; display: block; padding: 40px; font-size: 14pt; color: #334155; }
+}

@@ -11,6 +11,8 @@ import { emptyState } from "../components/states.js";
 import { Timeline } from "../components/timeline.js";
 import { TravelMap, mapLegend } from "../components/travelMap.js";
 import { WeatherWidget } from "../components/weather.js";
+import { FEATURE_LABELS, allow } from "../components/featureGate.js";
+import { can, lockedReason, onAccess } from "../core/access.js";
 import { addDays, haversineKm, money, shortDate, toISODate } from "../lib/format.js";
 import { shareOrCopy, shareUrl } from "../lib/share.js";
 import { activityCount, activityFromDestination, allActivities, emptyPlan, newActivity, projectTrip } from "../lib/trip.js";
@@ -314,8 +316,8 @@ export async function render(page, _params, query) {
         btn("redo-2", "重做（Ctrl+Y）", redo, { disabled: !redoStack.length }),
         btn("save", "儲存行程", () => save({ silent: false }), { disabled: !plan && !trip.messages.length }),
         btn("files", "複製行程", duplicate, { disabled: !plan }),
-        btn("printer", "匯出 PDF／列印", exportPdf, { disabled: !plan }),
-        btn("share-2", "分享行程", share, { disabled: !plan }),
+        btn(can("pdf") ? "printer" : "lock", can("pdf") ? "匯出 PDF／列印" : lockedReason(`「${FEATURE_LABELS.pdf}」`), exportPdf, { disabled: !plan, cls: can("pdf") ? "" : "locked" }),
+        btn(can("share") ? "share-2" : "lock", can("share") ? "分享行程" : lockedReason(`「${FEATURE_LABELS.share}」`), share, { disabled: !plan, cls: can("share") ? "" : "locked" }),
         btn("panel-left-close", cols.classList.contains("no-chat") ? "顯示 AI 助理" : "收合 AI 助理", () => toggleCol("no-chat"), { cls: "collapse-btn", pressed: String(cols.classList.contains("no-chat")) }),
         btn("panel-right-close", cols.classList.contains("no-map") ? "顯示地圖" : "收合地圖", () => toggleCol("no-map"), { cls: "collapse-btn", pressed: String(cols.classList.contains("no-map")) }),
       ),
@@ -443,10 +445,12 @@ export async function render(page, _params, query) {
     }
   }
   function exportPdf() {
+    if (!allow("pdf")) return;
     toast("在列印視窗中選擇「另存為 PDF」即可匯出", { type: "info" });
     setTimeout(() => window.print(), 300);
   }
   async function share() {
+    if (!allow("share")) return;
     try {
       const url = await shareUrl(trip);
       const r = await shareOrCopy({ title: trip.name, text: `${trip.name}｜旅途小幫手`, url });
@@ -465,6 +469,11 @@ export async function render(page, _params, query) {
     else if ((k === "z" && e.shiftKey) || k === "y") { e.preventDefault(); redo(); }
   };
   document.addEventListener("keydown", onKey);
+  // 會員等級改變（登入、登出、後台調整）時更新工具列；不能匯出 PDF 時，連瀏覽器的列印也只印出說明
+  const offAccess = onAccess(() => {
+    document.documentElement.classList.toggle("print-locked", !can("pdf"));
+    renderSummary();
+  });
 
   /* ---------------- 初始化 ---------------- */
   mount(chatHead, h("h2", null, icon("bot"), "AI 旅遊助理"), h("div", { style: { display: "flex", gap: "2px" } }, chat.headerTools(), h("button", { class: "icon-btn sm collapse-btn", type: "button", "aria-label": "收合 AI 助理", title: "收合", onClick: () => toggleCol("no-chat") }, icon("panel-left-close"))));
@@ -488,5 +497,7 @@ export async function render(page, _params, query) {
     chat.abort();
     map.destroy();
     document.removeEventListener("keydown", onKey);
+    offAccess();
+    document.documentElement.classList.remove("print-locked");
   };
 }

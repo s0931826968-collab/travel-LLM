@@ -43,9 +43,24 @@
 - ⭐ **首頁精選**：決定首頁「精選目的地」顯示哪些景點與順序（最多 24 個，首頁顯示前 8 個），附首頁預覽；沒有設定時維持自動挑選
 - 🗑️ **回收桶**：刪除＝移到 `destinationsTrash`（含向量），可隨時還原，不會直接刪除資料
 - 📍 座標與照片不能手動輸入：按「查詢」從 OpenStreetMap、Wikimedia Commons 取得，預覽確認後才套用（含作者與授權）
-- 🔒 只有 `ADMIN_EMAILS` 名單中、經 Google 驗證的 Email 可以進入；權限在後端檢查，一般會員呼叫管理 API 會得到 403
+- 👥 **帳號管理**：列出所有登入過的帳號與使用狀況（行程數、收藏數、今日 AI 次數、加入／最後登入時間），可以調整等級、停用／啟用、刪除帳號（需輸入對方 Email 確認），以及指派其他管理員
+- 🎚️ **等級權限**：設定訪客、一般會員、VIP 每天可用幾次 AI，以及能不能使用行程規劃、旅遊問答、匯出 PDF、分享行程
+- 🔒 只有管理員可以進入（`ADMIN_EMAILS` 名單中、經 Google 驗證的 Email，或在後台被指派的帳號）；權限在後端檢查，一般會員呼叫管理 API 會得到 403
 
-**設定管理員**：在 `.env` 加上 `ADMIN_EMAILS=你的Gmail`（多個用逗號分隔），重新啟動伺服器，用該 Gmail 登入後，帳號選單會出現「管理後台」。
+**設定管理員**：在 `.env` 加上 `ADMIN_EMAILS=你的Gmail`（多個用逗號分隔），重新啟動伺服器，用該 Gmail 登入後，帳號選單會出現「管理後台」。之後可以在「帳號管理」把其他帳號設為管理員。`ADMIN_EMAILS` 中的管理員在後台會顯示「系統管理員」，不能從後台取消。
+
+### 會員等級
+| 等級 | 誰 | 預設每日 AI 次數 | 預設功能 |
+|---|---|---|---|
+| 訪客 | 沒登入的人（依 IP 計算，IP 先加鹽雜湊再儲存） | 5 次 | 行程規劃、旅遊問答（不能匯出 PDF、分享） |
+| 一般會員 | 登入的 Google 帳號（預設） | 30 次 | 全部 |
+| VIP 會員 | 管理員在後台升級的帳號 | 不限 | 全部 |
+
+- 「每日 AI 次數」是行程規劃＋旅遊問答合計，以台灣時間每天 0 點重新計算；管理員不受限制（但仍會記錄次數）
+- AI 次數與 AI 功能開關由後端檢查（超過次數回 429、功能關閉回 403，不會呼叫 Gemini）；匯出 PDF、分享是在網頁上停用按鈕與列印
+- 停用帳號會同步停用 Firebase 登入帳號並強制登出，原本的登入憑證立即失效；資料保留，可以再啟用
+- 不能停用、刪除、取消自己的管理員身分；管理員要先取消管理員身分才能停用或刪除
+- 所有帳號管理操作都會寫入 log（誰、對哪個帳號、做了什麼）
 
 ## 架構
 
@@ -226,6 +241,7 @@ npm start
 | `npm test` | 單元測試（篩選、推薦、格式化、分享、行程驗證） |
 | `npm run test:smoke` | 瀏覽器冒煙測試：所有頁面 × 桌機／平板／手機（需先啟動伺服器） |
 | `npm run test:e2e` | 瀏覽器端對端測試（會實際呼叫 Gemini，需先啟動伺服器） |
+| `npm run test:accounts` | 帳號管理測試：等級、功能開關、每日次數、指派管理員、停用、刪除與保護規則，結束後刪除測試帳號並還原等級設定（伺服器需以 `ADMIN_EMAILS=e2e-admin@example.com` 啟動，執行約 1 分鐘） |
 | `npm run test:admin` | 管理後台測試：權限、新增、編輯、精選、回收桶與還原，結束後刪除測試資料（伺服器需以 `ADMIN_EMAILS=e2e-admin@example.com` 啟動） |
 | `npm run test:sync` | 雲端同步測試：臨時測試帳號登入 → 資料搬移 → 同步 → 登出 → 還原，結束後刪除測試帳號（需先啟動伺服器並啟用 Authentication） |
 | `npm run models` | 列出可用的 Gemini 模型 |
@@ -286,6 +302,7 @@ firebase emulators:start --only firestore
 | `FIREBASE_AUTH_DOMAIN` | Firebase 網頁設定的 authDomain | `專案ID.firebaseapp.com` |
 | `FIREBASE_APP_ID` | Firebase 網頁設定的 appId | — |
 | `ADMIN_EMAILS` | 管理後台的管理員 Gmail，逗號分隔（需經 Google 驗證） | — |
+| `USAGE_SALT` | 訪客 IP 雜湊用的鹽（任意長字串，避免從紀錄反推 IP） | `travel-usage-專案ID` |
 
 ## API
 
@@ -299,6 +316,7 @@ firebase emulators:start --only firestore
 | `POST` | `/api/geocode` | 地點名稱 → 座標（OpenStreetMap Nominatim） |
 | `POST` | `/api/reverse-geocode` | 座標 → 地名（在行程地圖上點選地點時使用；OpenStreetMap Nominatim） |
 | `GET` | `/api/config` | 前端設定（Firebase 網頁設定，不含密鑰） |
+| `GET` | `/api/access` | 目前的等級、權限與今日 AI 使用次數（可帶也可不帶登入 token） |
 | `GET` | `/api/me` 🔐 | 取得會員的所有資料（第一次呼叫時建立會員文件） |
 | `POST` | `/api/me/import` 🔐 | 第一次登入：合併瀏覽器中的訪客資料 |
 | `PUT` | `/api/me/state` 🔐 | 更新收藏、收藏清單、最近瀏覽、偏好、比較清單 |
@@ -316,9 +334,14 @@ firebase emulators:start --only firestore
 | `POST` | `/api/admin/trash/:id/restore` 🛡️ | 從回收桶還原 |
 | `PUT` | `/api/admin/featured` 🛡️ | 設定首頁精選與順序（`{ ids: [...] }`） |
 | `POST` | `/api/admin/lookup` 🛡️ | 從 OpenStreetMap／維基百科查座標與照片（只回傳預覽） |
+| `GET` | `/api/admin/users` 🛡️ | 帳號列表與使用狀況 |
+| `PUT` | `/api/admin/users/:uid` 🛡️ | 修改等級／管理員／停用（`{ tier?, isAdmin?, disabled? }`） |
+| `DELETE` | `/api/admin/users/:uid` 🛡️ | 刪除帳號與雲端資料（`{ confirmEmail }` 必須等於對方 Email） |
+| `GET` | `/api/admin/tiers` 🛡️ | 讀取等級權限 |
+| `PUT` | `/api/admin/tiers` 🛡️ | 儲存等級權限（約 30 秒內全站生效） |
 
 🔐 需要 `Authorization: Bearer <Firebase ID Token>`；後端只使用 token 裡的 uid，無法讀寫別人的資料。會員 API 每分鐘 240 次。
-🛡️ 另外需要是 `ADMIN_EMAILS` 中的管理員，否則回 403；管理 API 每分鐘 120 次。
+🛡️ 另外需要是管理員，否則回 403；管理 API 每分鐘 120 次。`/api/plan`、`/api/chat` 可以附上登入 token，依會員等級計算次數。
 
 AI 相關 API 每個 IP 每分鐘 20 次，定位 API 每分鐘 120 次。
 
@@ -367,6 +390,8 @@ Firestore 是文件資料庫：「集合（collection）」相當於資料表，
 | `chats` | 一個 AI 問答對話 | sessionId | `POST /api/chat` |
 | `chats/{sessionId}/messages` | 對話中的一問一答 | 自動產生 | `POST /api/chat` |
 | `geocache` | 一個地點的定位結果快取 | 查詢字串的 SHA-1 | `POST /api/geocode`、`/api/reverse-geocode` |
+| `settings` | 網站設定；`settings/tiers` 是等級權限 | 設定名稱 | 管理後台 |
+| `usage` | 一個人一天的 AI 使用次數 | `日期_u_uid` 或 `日期_g_IP雜湊` | `/api/plan`、`/api/chat` |
 
 ```
 destinations/{id}
@@ -387,6 +412,7 @@ users/{uid}
   prefs{styles,budget,days,companion,month} | null   # 偏好測驗結果
   compare[]                    # 比較中的景點（最多 3 個）
   createdAt, updatedAt, lastLoginAt
+  tier("normal"|"vip"), isAdmin, disabled   # 帳號管理設定（沒有欄位＝一般會員、非管理員、啟用）
   trips/{tripId}
     id, name, autoName, startDate, travelers, createdAt, updatedAt, serverUpdatedAt
     plan{destination,destinationId,duration,summary,tips[],estimatedBudget,days[{day,title,activities[]}]}
@@ -401,6 +427,12 @@ chats/{sessionId}
 
 geocache/{sha1}
   query, area, result, createdAt
+
+settings/tiers
+  policies{guest,normal,vip:{aiPerDay(number|null=不限), features{plan,chat,pdf,share}}}, updatedAt, updatedBy
+
+usage/{YYYY-MM-DD}_{key}
+  count, key, uid(訪客為 null), day, updatedAt
 ```
 
 ## Log 功能

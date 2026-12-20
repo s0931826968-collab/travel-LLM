@@ -548,3 +548,11 @@
 /* 問答回答下方的「排進每日行程」 */
 .msg-meta .plan-from { margin-left: 4px; color: var(--color-primary); }
 .msg-meta .plan-from svg { width: 14px; height: 14px; }
+.icon-btn.locked { opacity: 0.55; }
+.chat-input .xs.muted.warn { color: var(--color-warning); }
+
+/* 會員等級標籤 */
+.tier-badge { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding: 1px 8px; border-radius: var(--radius-pill); font-size: 11px; font-weight: 700; vertical-align: 2px; background: var(--color-surface-2); color: var(--color-text); }
+.tier-badge svg { width: 12px; height: 12px; }
+.tier-badge.vip { background: #fef3c7; color: #92400e; }
+[data-theme="dark"] .tier-badge.vip { background: #78350f; color: #fde68a; }

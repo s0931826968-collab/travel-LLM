@@ -16,6 +16,8 @@ export const config = {
     .split(",")
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean),
+  /** 訪客每日次數以「IP＋鹽」雜湊計算，不保存原始 IP；建議設定 USAGE_SALT 為隨機字串 */
+  usageSalt: process.env.USAGE_SALT ?? `travel-usage-${process.env.FIREBASE_PROJECT_ID ?? "local"}`,
   /** Firebase 網頁設定（Google 登入用）。這些值本來就會出現在瀏覽器中，不是密鑰；資料存取一律經過後端驗證 */
   firebaseWeb: process.env.FIREBASE_WEB_API_KEY
     ? {
@@ -35,4 +37,8 @@ export const COLLECTIONS = {
   geocache: "geocache",
   /** 管理後台刪除的景點（可還原） */
   destinationsTrash: "destinationsTrash",
+  /** 網站設定（例如會員等級權限 settings/tiers） */
+  settings: "settings",
+  /** 每日 AI 使用次數（{日期}_{會員或訪客雜湊}） */
+  usage: "usage",
 } as const;

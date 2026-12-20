@@ -34,6 +34,13 @@ async function authed(path, options = {}) {
   return request(path, { ...options, headers: { ...(options.headers || {}), Authorization: `Bearer ${token}` } });
 }
 const json = (method, body) => ({ method, body: JSON.stringify(body) });
+/** 有登入就帶上 token（AI 功能依會員等級計算次數），沒登入就當訪客 */
+async function optionalAuthHeaders() {
+  const token = await Promise.resolve(tokenProvider?.()).catch(() => null);
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+/** 通知其他地方（例如剩餘次數）AI 用掉一次 */
+const aiUsed = () => window.dispatchEvent(new CustomEvent("ai:used"));
 
 let destPromise = null;
 
@@ -60,6 +67,15 @@ export const api = {
     setFeatured: (ids) => authed("/api/admin/featured", json("PUT", { ids })),
     lookup: (body) => authed("/api/admin/lookup", json("POST", body)),
     autoLookup: (body) => authed("/api/admin/lookup/auto", json("POST", body)),
+    users: () => authed("/api/admin/users"),
+    updateUser: (uid, body) => authed(`/api/admin/users/${encodeURIComponent(uid)}`, json("PUT", body)),
+    deleteUser: (uid, confirmEmail) => authed(`/api/admin/users/${encodeURIComponent(uid)}`, json("DELETE", { confirmEmail })),
+    tiers: () => authed("/api/admin/tiers"),
+    saveTiers: (policies) => authed("/api/admin/tiers", json("PUT", policies)),
+  },
+  /** 目前的會員等級、可用功能與今日 AI 次數（訪客也可呼叫） */
+  async access() {
+    return request("/api/access", { headers: await optionalAuthHeaders() });
   },
 
   /** 所有景點（快取在記憶體，失敗時下次重試） */
@@ -77,8 +93,12 @@ export const api = {
     const hit = all?.find((d) => d.id === id);
     return hit ?? request(`/api/destinations/${encodeURIComponent(id)}`);
   },
-  plan(body, signal) {
-    return request("/api/plan", { method: "POST", body: JSON.stringify(body), signal });
+  async plan(body, signal) {
+    try {
+      return await request("/api/plan", { method: "POST", body: JSON.stringify(body), signal, headers: await optionalAuthHeaders() });
+    } finally {
+      aiUsed();
+    }
   },
   geocode(query, near) {
     return request("/api/geocode", { method: "POST", body: JSON.stringify({ query, near }) }).then((r) => r.result);
@@ -97,10 +117,11 @@ export const api = {
   async chat(body, { onSources, onDelta, signal } = {}) {
     const res = await fetch("/api/chat", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...(await optionalAuthHeaders()) },
       body: JSON.stringify(body),
       signal,
     });
+    aiUsed();
     if (!res.ok || !res.body) {
       let msg = `伺服器錯誤（${res.status}）`;
       try {

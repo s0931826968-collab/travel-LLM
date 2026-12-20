@@ -8,6 +8,7 @@ import { countdownText, daysUntil, money, shortDate } from "../lib/format.js";
 import { shareOrCopy, shareUrl } from "../lib/share.js";
 import { activityCount, projectTrip } from "../lib/trip.js";
 import { SyncBanner } from "../components/account.js";
+import { allow } from "../components/featureGate.js";
 
 export async function render(page) {
   const dests = await api.destinations().catch(() => []);
@@ -87,6 +88,7 @@ export async function render(page) {
   }
 
   async function share(t) {
+    if (!allow("share")) return;
     const url = await shareUrl(t);
     const r = await shareOrCopy({ title: t.name, text: t.name, url });
     if (r === "copied") toast("已複製分享連結（不含預算與清單）");

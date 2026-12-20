@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import { getAuth } from "firebase-admin/auth";
-import { config } from "./config.js";
+import { getMeta, isEnvAdmin, type Tier } from "./access.js";
 import "./firebase.js";
 import { childLogger } from "./logger.js";
 
@@ -14,37 +14,78 @@ export interface AuthUser {
   emailVerified: boolean;
 }
 
+const DISABLED_MSG = "此帳號已被停用，如有疑問請聯絡網站管理員";
+
 /**
- * 驗證 Firebase ID Token（前端 Google 登入後取得，放在 Authorization: Bearer 標頭）。
- * 成功時把使用者放在 res.locals.user；uid 只能來自已驗證的 token，不能由前端指定。
+ * 驗證 Firebase ID Token（Authorization: Bearer）。
+ * checkRevoked：被停用或被強制登出的帳號，舊的 token 也會立即失效。
+ * 回傳 null 代表沒帶 token；token 無效時丟出錯誤（status 401／403）。
  */
-export async function requireUser(req: Request, res: Response, next: NextFunction) {
+async function verify(req: Request): Promise<AuthUser | null> {
   const header = req.headers.authorization ?? "";
-  if (!header.startsWith("Bearer ")) return res.status(401).json({ error: "請先登入" });
+  if (!header.startsWith("Bearer ")) return null;
+  let t;
   try {
-    const t = await getAuth().verifyIdToken(header.slice(7));
-    res.locals.user = { uid: t.uid, email: t.email ?? null, name: t.name ?? null, picture: t.picture ?? null, emailVerified: t.email_verified === true } satisfies AuthUser;
-    next();
+    t = await getAuth().verifyIdToken(header.slice(7), true);
   } catch (err) {
+    const code = (err as { code?: string }).code ?? "";
+    if (code === "auth/user-disabled") throw Object.assign(new Error(DISABLED_MSG), { status: 403 });
     log.warn({ err: (err as Error).message }, "Invalid ID token");
-    res.status(401).json({ error: "登入已過期，請重新登入" });
+    throw Object.assign(new Error("登入已過期，請重新登入"), { status: 401 });
   }
+  if ((await getMeta(t.uid)).disabled) throw Object.assign(new Error(DISABLED_MSG), { status: 403 });
+  return { uid: t.uid, email: t.email ?? null, name: t.name ?? null, picture: t.picture ?? null, emailVerified: t.email_verified === true };
+}
+
+const fail = (res: Response, err: unknown) => res.status((err as { status?: number }).status ?? 401).json({ error: (err as Error).message });
+
+/** 必須登入：成功時把使用者放在 res.locals.user；uid 只能來自已驗證的 token */
+export async function requireUser(req: Request, res: Response, next: NextFunction) {
+  let u: AuthUser | null;
+  try {
+    u = await verify(req);
+  } catch (err) {
+    return fail(res, err);
+  }
+  if (!u) return res.status(401).json({ error: "請先登入" });
+  res.locals.user = u;
+  next();
+}
+
+/** 可登入可不登入（AI 功能）：有登入就放 res.locals.user，沒登入當作訪客 */
+export async function optionalUser(req: Request, res: Response, next: NextFunction) {
+  try {
+    res.locals.user = (await verify(req)) ?? undefined;
+  } catch (err) {
+    return fail(res, err);
+  }
+  next();
 }
 
 export const userOf = (res: Response) => res.locals.user as AuthUser;
+export const maybeUserOf = (res: Response) => res.locals.user as AuthUser | undefined;
 
-/** 是否為管理員：Email 必須經 Google 驗證，且在 ADMIN_EMAILS 名單中 */
-export const isAdmin = (u: AuthUser | undefined) =>
-  Boolean(u?.email && u.emailVerified && config.adminEmails.includes(u.email.toLowerCase()));
+/** 管理員：Email 必須經 Google 驗證，且在 ADMIN_EMAILS 名單中，或由後台指派 */
+export async function isAdmin(u: AuthUser | undefined) {
+  if (!u?.email || !u.emailVerified) return false;
+  return isEnvAdmin(u.email) || (await getMeta(u.uid)).isAdmin;
+}
 
-/** 管理後台：先驗證登入，再檢查管理員名單 */
+/** 目前使用者的等級（沒登入＝訪客） */
+export async function tierOf(u: AuthUser | undefined): Promise<Tier> {
+  return u ? (await getMeta(u.uid)).tier : "guest";
+}
+
+/** 管理後台：先驗證登入，再檢查管理員身分 */
 export function requireAdmin(req: Request, res: Response, next: NextFunction) {
   requireUser(req, res, () => {
     const u = userOf(res);
-    if (!isAdmin(u)) {
-      log.warn({ uid: u.uid, email: u.email }, "Admin access denied");
-      return res.status(403).json({ error: "你沒有管理權限" });
-    }
-    next();
+    isAdmin(u)
+      .then((ok) => {
+        if (ok) return next();
+        log.warn({ uid: u.uid, email: u.email }, "Admin access denied");
+        res.status(403).json({ error: "你沒有管理權限" });
+      })
+      .catch(next);
   });
 }

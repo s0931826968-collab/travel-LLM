@@ -8,6 +8,7 @@
 import { Router, type Response } from "express";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { z } from "zod";
+import { createUsersRouter } from "./adminUsers.js";
 import { requireAdmin, userOf } from "./auth.js";
 import { COLLECTIONS } from "./config.js";
 import { db } from "./firebase.js";
@@ -88,6 +89,8 @@ function adminView(id: string, raw: FirebaseFirestore.DocumentData) {
 export function createAdminRouter({ onChange }: { onChange: () => void }) {
   const router = Router();
   router.use(requireAdmin);
+  // 帳號管理與等級權限
+  router.use(createUsersRouter());
 
   const audit = (res: Response, action: string, detail: Record<string, unknown>) =>
     log.info({ action, by: userOf(res).uid, ...detail }, "Admin action");

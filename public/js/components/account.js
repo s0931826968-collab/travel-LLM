@@ -2,6 +2,7 @@ import { h, icon, mount, refreshIcons, setupMenu } from "../core/dom.js";
 import { authEnabled, onAuthChange, signIn, signOut } from "../core/auth.js";
 import { accountInfo, onAccount, onSyncStatus } from "../core/cloudSync.js";
 import { toast } from "../core/toast.js";
+import { access, onAccess } from "../core/access.js";
 
 const STATUS_TEXT = {
   syncing: ["refresh-cw", "同步中…"],
@@ -43,6 +44,7 @@ export function initAccount() {
     draw();
   });
   onAccount(() => user && draw());
+  onAccess(() => user && draw());
 
   function draw() {
     if (user === undefined || !authEnabled()) return mount(slot);
@@ -57,7 +59,7 @@ export function initAccount() {
     const menu = h("div", { class: "menu account-menu" },
       h("button", { class: "icon-btn account-btn", type: "button", "data-menu-toggle": "", "aria-haspopup": "menu", "aria-expanded": "false", "aria-label": `帳號：${displayName(user)}` }, avatar),
       h("div", { class: "menu-list", role: "menu" },
-        h("div", { class: "account-head" }, h("b", null, displayName(user)), h("span", { class: "xs muted" }, user.email || "")),
+        h("div", { class: "account-head" }, h("b", null, displayName(user), access()?.tier === "vip" ? h("span", { class: "tier-badge vip" }, icon("crown"), "VIP") : null), h("span", { class: "xs muted" }, user.email || "")),
         statusEl,
         h("a", { class: "menu-item", href: "#/account", role: "menuitem" }, icon("user-round"), "會員中心"),
         accountInfo()?.isAdmin ? h("a", { class: "menu-item", href: "#/admin", role: "menuitem" }, icon("settings"), "管理後台") : null,

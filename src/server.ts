@@ -6,7 +6,8 @@ import { z } from "zod";
 import { COLLECTIONS, config } from "./config.js";
 import { db } from "./firebase.js";
 import { createAdminRouter } from "./admin.js";
-import { isAdmin, requireUser, userOf } from "./auth.js";
+import { FEATURE_LABELS, TIER_LABELS, consume, getPolicies, logDenied, usageKey, usageToday, type Feature } from "./access.js";
+import { isAdmin, maybeUserOf, optionalUser, requireUser, tierOf, userOf } from "./auth.js";
 import { aiErrorMessage } from "./errors.js";
 import { geocode, reverseGeocode } from "./geocode.js";
 import { streamAnswer } from "./llm.js";
@@ -50,6 +51,39 @@ const aiLimiter = rateLimit({ windowMs: 60_000, max: 20 });
 const geoLimiter = rateLimit({ windowMs: 60_000, max: 120 });
 const userLimiter = rateLimit({ windowMs: 60_000, max: 240 });
 const adminLimiter = rateLimit({ windowMs: 60_000, max: 120 });
+
+/**
+ * AI 功能的等級檢查：功能開關＋每日次數（訪客、一般、VIP 的設定在後台「等級權限」調整）。
+ * 管理員不受限制（仍會計數）。
+ */
+function aiGate(feature: Extract<Feature, "plan" | "chat">) {
+  return async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const u = maybeUserOf(res);
+      const [tier, policies, admin] = await Promise.all([tierOf(u), getPolicies(), isAdmin(u)]);
+      const policy = policies[tier];
+      if (!admin && !policy.features[feature]) {
+        logDenied("feature", { feature, tier, uid: u?.uid });
+        return res.status(403).json({
+          code: "feature_disabled",
+          error: tier === "guest" ? `訪客無法使用「${FEATURE_LABELS[feature]}」，請先登入` : `${TIER_LABELS[tier]}無法使用「${FEATURE_LABELS[feature]}」`,
+        });
+      }
+      const limit = admin ? null : policy.aiPerDay;
+      const r = await consume(usageKey(u?.uid ?? null, req.ip), limit, u?.uid ?? null);
+      if (!r.ok) {
+        logDenied("quota", { feature, tier, uid: u?.uid, used: r.used });
+        const normal = policies.normal.aiPerDay;
+        const hint = tier === "guest" ? `登入後每天可使用${normal == null ? "不限次數" : ` ${normal} 次`}。` : "明天會重新計算。";
+        return res.status(429).json({ code: "quota", error: `今天的 AI 使用次數已用完（${TIER_LABELS[tier]}每天 ${limit} 次）。${hint}` });
+      }
+      res.setHeader("X-AI-Remaining", limit == null ? "unlimited" : String(Math.max(0, limit - r.used)));
+      next();
+    } catch (err) {
+      next(err);
+    }
+  };
+}
 
 /** 景點清單快取 60 秒，減少 Firestore 讀取 */
 let destCache: { at: number; data: PublicDestination[] } | null = null;
@@ -99,7 +133,7 @@ const PlanRequest = z.object({
  * 產生或修改結構化行程（JSON）
  * 回傳 { plan, text, sources }；plan 為 null 時前端改顯示 text
  */
-app.post("/api/plan", aiLimiter, async (req, res) => {
+app.post("/api/plan", aiLimiter, optionalUser, aiGate("plan"), async (req, res) => {
   const parsed = PlanRequest.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "資料格式錯誤", issues: parsed.error.issues });
@@ -177,7 +211,7 @@ const ChatRequest = z.object({
  * 聊天 API（Server-Sent Events 串流）
  * 事件：sources → delta (多次) → done；出錯時送 error
  */
-app.post("/api/chat", aiLimiter, async (req, res) => {
+app.post("/api/chat", aiLimiter, optionalUser, aiGate("chat"), async (req, res) => {
   const parsed = ChatRequest.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "資料格式錯誤", issues: parsed.error.issues });
@@ -251,6 +285,19 @@ app.get("/api/config", (_req, res) => {
   res.json({ firebase: config.firebaseWeb });
 });
 
+/** 目前使用者的等級、可用功能與今日 AI 次數（訪客也可呼叫） */
+app.get("/api/access", userLimiter, optionalUser, async (req, res, next) => {
+  try {
+    const u = maybeUserOf(res);
+    const [tier, policies, admin] = await Promise.all([tierOf(u), getPolicies(), isAdmin(u)]);
+    const used = await usageToday(usageKey(u?.uid ?? null, req.ip));
+    const policy = admin ? { aiPerDay: null, features: Object.fromEntries(Object.keys(policies[tier].features).map((k) => [k, true])) } : policies[tier];
+    res.json({ tier, tierLabel: TIER_LABELS[tier], isAdmin: admin, policy, used, policies });
+  } catch (err) {
+    next(err);
+  }
+});
+
 /** 管理後台：景點新刪改查、首頁精選（只有 ADMIN_EMAILS 名單中的帳號可以使用） */
 app.use("/api/admin", adminLimiter, createAdminRouter({ onChange: () => (destCache = null) }));
 
@@ -261,7 +308,7 @@ app.get("/api/me", async (_req, res, next) => {
   try {
     const u = userOf(res);
     const data = await loadUser(u);
-    res.json({ user: u, ...data, account: { ...data.account, isAdmin: isAdmin(u) } });
+    res.json({ user: u, ...data, account: { ...data.account, isAdmin: await isAdmin(u), tier: await tierOf(u) } });
   } catch (err) {
     next(err);
   }
@@ -275,7 +322,7 @@ app.post("/api/me/import", async (req, res, next) => {
   try {
     const u = userOf(res);
     const data = await importLocal(u, parsed.data);
-    res.json({ user: u, ...data, account: { ...data.account, isAdmin: isAdmin(u) } });
+    res.json({ user: u, ...data, account: { ...data.account, isAdmin: await isAdmin(u), tier: await tierOf(u) } });
   } catch (err) {
     next(err);
   }

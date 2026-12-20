@@ -822,9 +822,9 @@
   .admin-toolbar .input[type="search"] { flex-basis: 100%; max-width: none; }
   .admin-toolbar .btn-primary { margin-left: auto; }
   /* 手機版：表格改成一筆一張卡片 */
-  .admin-table thead { display: none; }
-  .admin-table, .admin-table tbody, .admin-table td { display: block; }
-  .admin-table tr {
+  .admin-dest-table thead { display: none; }
+  .admin-dest-table, .admin-dest-table tbody, .admin-dest-table td { display: block; }
+  .admin-dest-table tr {
     display: grid;
     grid-template-columns: 64px minmax(0, 1fr) auto;
     grid-template-areas: "thumb name star" "thumb place star" "flags flags flags" "time time time" "actions actions actions";
@@ -833,17 +833,17 @@
     padding: 12px 0;
     border-bottom: 1px solid var(--color-border);
   }
-  .admin-table td { padding: 0; border: 0; }
-  .admin-table td:nth-child(1) { grid-area: thumb; }
-  .admin-table td:nth-child(2) { grid-area: name; }
-  .admin-table td:nth-child(3) { grid-area: place; font-size: var(--fs-xs); color: var(--color-muted); }
-  .admin-table td:nth-child(4) { grid-area: star; }
-  .admin-table td:nth-child(5) { grid-area: flags; }
-  .admin-table td:nth-child(6) { grid-area: time; }
-  .admin-table td:nth-child(6)::before { content: "最後更新："; }
-  .admin-table td:nth-child(7) { grid-area: actions; }
-  .admin-table td[colspan] { grid-column: 1 / -1; }
-  .admin-table tbody tr:hover { background: none; }
+  .admin-dest-table td { padding: 0; border: 0; }
+  .admin-dest-table td:nth-child(1) { grid-area: thumb; }
+  .admin-dest-table td:nth-child(2) { grid-area: name; }
+  .admin-dest-table td:nth-child(3) { grid-area: place; font-size: var(--fs-xs); color: var(--color-muted); }
+  .admin-dest-table td:nth-child(4) { grid-area: star; }
+  .admin-dest-table td:nth-child(5) { grid-area: flags; }
+  .admin-dest-table td:nth-child(6) { grid-area: time; }
+  .admin-dest-table td:nth-child(6)::before { content: "最後更新："; }
+  .admin-dest-table td:nth-child(7) { grid-area: actions; }
+  .admin-dest-table td[colspan] { grid-column: 1 / -1; }
+  .admin-dest-table tbody tr:hover { background: none; }
   .admin-featured-list li, .admin-trash li { flex-wrap: wrap; }
 }
 
@@ -899,3 +899,26 @@
 .ledger li.bar { grid-template-columns: 18px minmax(0, 1fr) auto; }
 .ledger li.bar .progress { grid-column: 2; align-self: center; }
 .donut-legend .src { margin-left: 6px; }
+
+/* 後台：帳號管理 */
+.admin-user { display: flex; align-items: center; gap: 10px; min-width: 220px; }
+.admin-user-avatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; flex: none; }
+.admin-user-avatar.initial { display: grid; place-items: center; background: var(--color-primary-soft); color: var(--color-primary); font-weight: 700; }
+.admin-user-email { overflow-wrap: anywhere; }
+.admin-users-table tr.is-disabled td { opacity: 0.6; }
+.admin-users-table tr.is-disabled td:last-child { opacity: 1; }
+.admin-users-table .admin-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.admin-users-table .admin-flags { margin-top: 4px; }
+.select-sm { min-height: 34px; padding: 4px 28px 4px 10px; width: auto; }
+.danger-text { color: var(--color-danger); }
+.admin-users-table .xs svg { width: 12px; height: 12px; vertical-align: -1px; }
+/* 後台：等級權限 */
+.tier-table th[scope="row"] { font-size: var(--fs-small); color: var(--color-heading); min-width: 150px; }
+.tier-quota { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.input-sm { min-height: 34px; padding: 4px 8px; width: 90px; }
+@media (max-width: 767px) {
+  .admin-users-table thead { display: none; }
+  .admin-users-table, .admin-users-table tbody, .admin-users-table td { display: block; }
+  .admin-users-table tr { display: grid; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--color-border); }
+  .admin-users-table td { border: 0; padding: 0 4px; }
+}
