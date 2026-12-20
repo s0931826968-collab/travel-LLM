@@ -4,6 +4,9 @@ import { dayColor } from "../lib/trip.js";
 const TILE_URL = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
 const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 貢獻者';
 
+/** 地圖可拖曳的範圍：一個世界，避免左右重複 */
+const WORLD = [[-85, -180], [85, 180]];
+
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 /**
@@ -29,13 +32,16 @@ export class TravelMap {
       zoomControl: true,
       scrollWheelZoom: true,
       zoomSnap: 0.25,
-      maxBounds: [[-85, -180], [85, 180]],
+      maxBounds: WORLD,
       maxBoundsViscosity: 1,
     }).setView([25, 121], 5);
     this.tiles = L.tileLayer(TILE_URL, { maxZoom: 19, attribution: ATTRIBUTION }).addTo(this.map);
     this.tiles.on("tileerror", () => this.onTileError?.());
     this.layer = L.layerGroup().addTo(this.map);
     this.addFullscreenControl();
+    // 靠近世界邊緣的景點（例如夏威夷）資訊卡會被範圍限制擋住：開啟時暫時放寬並平移，關閉後恢復
+    this.map.on("popupopen", (e) => this.keepPopupInView(e.popup));
+    this.map.on("popupclose", () => this.map.setMaxBounds(WORLD));
     this.resizeObserver = new ResizeObserver(() => this.onResize());
     this.resizeObserver.observe(el);
   }
@@ -53,6 +59,24 @@ export class TravelMap {
       this.pendingFit = null;
       this.fit(bounds, zoom);
     }
+  }
+
+  keepPopupInView(popup) {
+    requestAnimationFrame(() => {
+      const el = popup.getElement();
+      if (!el) return;
+      const p = el.getBoundingClientRect();
+      const box = this.el.getBoundingClientRect();
+      const pad = 16;
+      let dx = 0;
+      let dy = 0;
+      if (p.left < box.left + pad) dx = p.left - box.left - pad;
+      else if (p.right > box.right - pad) dx = p.right - box.right + pad;
+      if (p.top < box.top + pad) dy = p.top - box.top - pad;
+      if (!dx && !dy) return;
+      this.map.setMaxBounds(null);
+      this.map.panBy([dx, dy]);
+    });
   }
 
   get hasSize() {

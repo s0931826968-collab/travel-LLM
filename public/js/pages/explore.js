@@ -123,15 +123,22 @@ export async function render(page, _params, query) {
   }
 
   /** 切換洲別時，移除不屬於該洲的區域與國家條件 */
-  function setContinents(ids) {
+  function withContinents(ids) {
     const keepRegion = (rid) => !ids.length || ids.includes(REGIONS.find((x) => x.id === rid)?.continent);
     const keepCountry = (c) => !ids.length || ids.includes(continentOf(c));
-    update({ continents: ids, regions: f.regions.filter(keepRegion), countries: f.countries.filter(keepCountry), cities: f.countries.length ? f.cities : [] });
+    const countries = f.countries.filter(keepCountry);
+    const keepCity = (city) => dests.some((d) => d.city === city && countries.includes(d.country));
+    return { continents: ids, regions: f.regions.filter(keepRegion), countries, cities: f.cities.filter(keepCity) };
+  }
+  function setContinents(ids) {
+    update(withContinents(ids));
   }
 
   function drawContinentTabs() {
-    const counts = facetCounts(dests, f, "continents", (d) => [continentOf(d.country)]);
-    const total = applyFilters(dests, { ...f, continents: [] }).length;
+    // 數字＝點下去實際會看到幾個（切換洲別會移除不屬於該洲的區域、國家條件）
+    const countFor = (ids) => applyFilters(dests, { ...f, ...withContinents(ids) }).length;
+    const counts = new Map(CONTINENTS.map((c) => [c.id, countFor([c.id])]));
+    const total = countFor([]);
     const tab = (id, label, n, iconName) =>
       h("button", { class: "chip", type: "button", "aria-pressed": String(id ? f.continents.length === 1 && f.continents[0] === id : !f.continents.length), onClick: () => setContinents(id ? [id] : []) }, iconName ? icon(iconName) : null, label, h("span", { class: "xs", style: { opacity: 0.75 } }, ` ${n}`));
     mount(continentTabs, tab(null, "全部", total, "globe"), CONTINENTS.map((c) => tab(c.id, c.label, counts.get(c.id) ?? 0, c.icon)));
@@ -215,7 +222,14 @@ export async function render(page, _params, query) {
       ));
     const chips = (key, options) =>
       h("div", { class: "chips" }, options.map((o) =>
-        h("button", { class: "chip sm", type: "button", "aria-pressed": String(f[key].includes(o.id)), dataset: { fk: `${key}:${o.id}` }, onClick: () => toggleValue(key, o.id) }, o.icon ? icon(o.icon) : null, o.label, o.count != null ? h("span", { class: "xs", style: { opacity: 0.75 } }, ` ${o.count}`) : null),
+        h("button", {
+          class: `chip sm${o.implied && !f[key].includes(o.id) ? " implied" : ""}`,
+          type: "button",
+          "aria-pressed": String(f[key].includes(o.id)),
+          title: o.implied && !f[key].includes(o.id) ? "已選國家所屬" : undefined,
+          dataset: { fk: `${key}:${o.id}` },
+          onClick: () => toggleValue(key, o.id),
+        }, o.icon ? icon(o.icon) : null, o.label, o.count != null ? h("span", { class: "xs", style: { opacity: 0.75 } }, ` ${o.count}`) : null),
       ));
 
     const count = (key, valuesOf) => facetCounts(dests, f, key, valuesOf);
@@ -231,6 +245,15 @@ export async function render(page, _params, query) {
     const regions = count("regions", (d) => [regionOf(d.country)]);
     // 依洲別、區域縮小可選的區域與國家
     const visibleRegions = REGIONS.filter((rg) => !f.continents.length || f.continents.includes(rg.continent));
+    // 洲別、區域只顯示目前條件下還有結果的選項（已選的一定顯示）；已選國家所屬的洲別／區域標示出來
+    const impliedContinents = new Set(f.countries.map(continentOf));
+    const impliedRegions = new Set(f.countries.map(regionOf));
+    const continentChips = CONTINENTS
+      .map((c) => ({ id: c.id, label: c.label, icon: c.icon, count: continents.get(c.id) ?? 0, implied: impliedContinents.has(c.id) }))
+      .filter((o) => o.count > 0 || f.continents.includes(o.id));
+    const regionChips = visibleRegions
+      .map((rg) => ({ id: rg.id, label: rg.label, count: regions.get(rg.id) ?? 0, implied: impliedRegions.has(rg.id) }))
+      .filter((o) => o.count > 0 || f.regions.includes(o.id));
     const inScope = (c) => (!f.continents.length || f.continents.includes(continentOf(c))) && (!f.regions.length || f.regions.includes(regionOf(c)));
     const allCountries = [...new Set(dests.map((d) => d.country))].filter((c) => inScope(c) || f.countries.includes(c));
     const countryGroups = visibleRegions
@@ -246,8 +269,8 @@ export async function render(page, _params, query) {
     mount(
       filtersPanel,
       h("div", { class: "filters-head" }, h("h2", { style: { fontSize: "1.125rem" } }, "篩選條件"), h("button", { class: "icon-btn", type: "button", "aria-label": "關閉篩選", onClick: () => toggleSheet(false) }, icon("x"))),
-      group("洲別", chips("continents", CONTINENTS.map((c) => ({ id: c.id, label: c.label, icon: c.icon, count: continents.get(c.id) ?? 0 })))),
-      group("區域", chips("regions", visibleRegions.map((rg) => ({ id: rg.id, label: rg.label, count: regions.get(rg.id) ?? 0 })))),
+      group("洲別", continentChips.length ? chips("continents", continentChips) : h("p", { class: "xs muted" }, "沒有符合目前條件的洲別")),
+      group("區域", regionChips.length ? chips("regions", regionChips) : h("p", { class: "xs muted" }, "沒有符合目前條件的區域")),
       group("國家", h("div", null,
         countryGroups.map(({ rg, list }) => h("div", { class: "country-group" },
           countryGroups.length > 1 ? h("p", { class: "xs muted country-group-title" }, `${labelOf(CONTINENTS, rg.continent)}・${rg.label}`) : null,

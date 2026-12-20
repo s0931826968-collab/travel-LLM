@@ -27,6 +27,16 @@ ok(await page.locator(".fav-group .dest-card").count() === 1, "收藏頁顯示 1
 await page.goto(BASE + "#/explore?countries=台灣", { waitUntil: "networkidle" });
 const n = await page.locator(".dest-card").count();
 ok(n === 5, `篩選台灣 → ${n} 筆`);
+// 選了國家後，洲別／區域只留下所屬的選項並標示「已選國家所屬」；洲別分頁數字＝點下去實際筆數
+await page.goto(BASE + "#/explore?countries=中國", { waitUntil: "networkidle" });
+const facet = (title) => page.evaluate((t) => [...[...document.querySelectorAll(".filter-group")].find((g) => g.querySelector("h3")?.textContent === t).querySelectorAll(".chip")].map((c) => c.textContent.replace(/\s+/g, "") + (c.classList.contains("implied") ? "*" : "")), title);
+const conts = await facet("洲別");
+const regs = await facet("區域");
+ok(conts.join() === "亞洲30*" && regs.join() === "東亞30*", `選中國 → 洲別 ${conts}、區域 ${regs}`);
+const euTab = await page.locator(".continent-tabs .chip", { hasText: "歐洲" }).innerText();
+await page.locator(".continent-tabs .chip", { hasText: "歐洲" }).click();
+const euCount = await page.locator("text=/找到 \\d+ 個目的地/").innerText();
+ok(euTab.replace(/\D/g, "") === euCount.replace(/\D/g, ""), `洲別分頁數字與結果一致（${euTab.replace(/\s+/g, "")} → ${euCount}）`);
 await page.goto(BASE + "#/explore?countries=台灣&categories=snow", { waitUntil: "networkidle" });
 ok(await page.locator(".state").count() >= 1, "無結果時顯示空狀態");
 

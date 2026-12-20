@@ -746,3 +746,6 @@
   .account-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .account-danger-row { flex-direction: column; align-items: stretch; }
 }
+
+/* 篩選：已選國家所屬的洲別／區域 */
+.chip.implied { border-color: var(--color-primary); color: var(--color-primary); background: var(--color-primary-soft); }
