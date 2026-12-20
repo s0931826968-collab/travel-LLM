@@ -61,6 +61,13 @@ const LookupBody = z.object({
   wikiTitleEn: Text(200).optional(),
 });
 
+const AutoLookupBody = z.object({
+  name: Text(60).min(1, "請輸入景點名稱"),
+  city: Text(60).default(""),
+  country: Text(60).default(""),
+});
+const unique = (list: string[]) => [...new Set(list.map((x) => x.trim()).filter(Boolean))];
+
 const millis = (v: unknown) => (v instanceof Timestamp ? v.toMillis() : null);
 const badRequest = (res: Response, err: z.ZodError) =>
   res.status(400).json({ error: err.issues[0]?.message ?? "資料格式錯誤", issues: err.issues.slice(0, 10) });
@@ -227,6 +234,44 @@ export function createAdminRouter({ onChange }: { onChange: () => void }) {
         })().catch((err) => (log.warn({ err: err.message }, "wiki image failed"), null)),
       ]);
       res.json({ location, image });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  /**
+   * 依景點名稱、城市、國家自動查詢：由精確到寬鬆依序嘗試，回傳第一個查到的結果與實際使用的搜尋字串。
+   * 只回傳預覽，仍由前端顯示來源後才寫入。
+   */
+  router.post("/lookup/auto", async (req, res, next) => {
+    const parsed = AutoLookupBody.safeParse(req.body);
+    if (!parsed.success) return badRequest(res, parsed.error);
+    const { name, city, country } = parsed.data;
+    const geoCandidates = unique([
+      [name, city, country],
+      [name, country],
+      [name],
+      [city, country],
+    ].map((parts) => parts.filter(Boolean).join(", ")));
+    const wikiCandidates = unique([name, city]);
+    try {
+      const [geo, wiki] = await Promise.all([
+        (async () => {
+          for (const q of geoCandidates) {
+            const location = await geocodeStrict(q).catch((err) => (log.warn({ err: err.message }, "geocode failed"), null));
+            if (location) return { location, geoQuery: q, approximate: q === `${city}, ${country}` && name !== city };
+          }
+          return { location: null, geoQuery: null, approximate: false };
+        })(),
+        (async () => {
+          const found = await wikiImages(wikiCandidates, "zh").catch((err) => (log.warn({ err: err.message }, "wiki image failed"), null));
+          const title = wikiCandidates.find((t) => found?.get(t));
+          return title
+            ? { image: found!.get(title)!, wikiTitle: title, approximate: title !== name }
+            : { image: null, wikiTitle: null, approximate: false };
+        })(),
+      ]);
+      res.json({ geo, wiki });
     } catch (err) {
       next(err);
     }

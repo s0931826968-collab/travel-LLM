@@ -120,13 +120,13 @@ export async function render(page, _params, query) {
         h("td", null, h("a", { href: `#/destination/${encodeURIComponent(d.id)}`, class: "admin-name" }, d.name), h("div", { class: "xs muted" }, d.id)),
         h("td", null, `${d.country}・${d.city}`),
         h("td", null, h("button", {
-          class: "icon-btn sm",
+          class: ["icon-btn sm admin-star", fids.includes(d.id) && "on"],
           type: "button",
           "aria-pressed": String(fids.includes(d.id)),
           "aria-label": fids.includes(d.id) ? `從首頁精選移除 ${d.name}` : `加入首頁精選 ${d.name}`,
           title: fids.includes(d.id) ? `首頁精選第 ${fids.indexOf(d.id) + 1} 個` : "加入首頁精選",
           onClick: () => toggleFeatured(d.id),
-        }, icon("star"))),
+        }, icon("star"), fids.includes(d.id) ? h("span", { class: "admin-star-no" }, String(fids.indexOf(d.id) + 1)) : null)),
         h("td", null, h("div", { class: "admin-flags" },
           h("span", { class: `tag ${d.location ? "" : "warn"}` }, d.location ? "有座標" : "缺座標"),
           h("span", { class: `tag ${d.image ? "" : "warn"}` }, d.image ? "有照片" : "缺照片"))),
@@ -144,7 +144,7 @@ export async function render(page, _params, query) {
   }
 
   function edit(item) {
-    openDestinationEditor({ item, existingIds: new Set([...items.map((d) => d.id), ...(trashItems ?? []).map((d) => d.id)]), onSaved: () => load() });
+    openDestinationEditor({ item, existingIds: new Set([...items.map((d) => d.id), ...(trashItems ?? []).map((d) => d.id)]), existing: items, onSaved: () => load() });
   }
 
   async function remove(d) {

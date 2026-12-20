@@ -73,11 +73,11 @@ export async function geocodeStrict(q: string): Promise<SourcedLocation | null> 
 /** 一次查詢所有條目的代表圖（減少請求數，避免被限流） */
 export async function wikiImages(titles: string[], lang = "zh"): Promise<Map<string, SourcedImage | null>> {
   const page = await getJson(
-    `https://${lang}.wikipedia.org/w/api.php?action=query&format=json&redirects=1&prop=pageimages&piprop=name&pilicense=free&titles=${encodeURIComponent(titles.join("|"))}`,
+    `https://${lang}.wikipedia.org/w/api.php?action=query&format=json&redirects=1&converttitles=1&prop=pageimages&piprop=name&pilicense=free&titles=${encodeURIComponent(titles.join("|"))}`,
   );
   // 標題可能經過正規化或重新導向，建立「原始標題 → 最終標題」對照
   const alias = new Map<string, string>();
-  for (const n of [...(page.query?.normalized ?? []), ...(page.query?.redirects ?? [])]) alias.set(n.from, n.to);
+  for (const n of [...(page.query?.normalized ?? []), ...(page.query?.converted ?? []), ...(page.query?.redirects ?? [])]) alias.set(n.from, n.to);
   const resolve = (t: string) => { let x = t; while (alias.has(x)) x = alias.get(x)!; return x; };
   const fileByTitle = new Map<string, string>();
   for (const p of Object.values<any>(page.query?.pages ?? {})) if (p.pageimage) fileByTitle.set(p.title, p.pageimage);

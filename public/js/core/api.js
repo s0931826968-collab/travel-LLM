@@ -59,6 +59,7 @@ export const api = {
     restore: (id) => authed(`/api/admin/trash/${encodeURIComponent(id)}/restore`, json("POST", {})),
     setFeatured: (ids) => authed("/api/admin/featured", json("PUT", { ids })),
     lookup: (body) => authed("/api/admin/lookup", json("POST", body)),
+    autoLookup: (body) => authed("/api/admin/lookup/auto", json("POST", body)),
   },
 
   /** 所有景點（快取在記憶體，失敗時下次重試） */

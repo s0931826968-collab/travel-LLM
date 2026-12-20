@@ -844,3 +844,24 @@
   .admin-table tbody tr:hover { background: none; }
   .admin-featured-list li, .admin-trash li { flex-wrap: wrap; }
 }
+
+/* 首頁精選星號：選取時實心金色並顯示排序 */
+.admin-star { position: relative; color: var(--color-muted); }
+.admin-star:hover { color: #d97706; }
+.admin-star.on { color: #d97706; background: #fef3c7; border-color: #fcd34d; }
+.admin-star.on svg { fill: #f59e0b; }
+.admin-star-no { position: absolute; top: -6px; right: -6px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: #d97706; color: #fff; font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; }
+
+/* 編輯器：自動查詢座標與照片 */
+.admin-auto-status { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--sp-2) var(--sp-3); padding: var(--sp-3); border-radius: var(--radius-btn); background: var(--color-surface-2); }
+.admin-auto-line { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; color: var(--color-muted); }
+.admin-auto-line.error { color: var(--color-danger); }
+.admin-auto-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 13px; flex: 1 1 320px; }
+.admin-auto-list li { display: flex; align-items: flex-start; gap: 6px; }
+.admin-auto-list li.ok svg { color: var(--color-primary); }
+.admin-auto-list li.warn { color: var(--color-warning); }
+.admin-auto-status svg { width: 16px; height: 16px; flex: none; margin-top: 2px; }
+.admin-source b .tag { margin-left: 6px; font-size: 11px; vertical-align: 1px; }
+.admin-manual { border: 1px solid var(--color-border); border-radius: var(--radius-btn); padding: var(--sp-2) var(--sp-3); }
+.admin-manual summary { cursor: pointer; font-weight: 600; font-size: 14px; padding: 4px 0; }
+.admin-manual[open] { display: grid; gap: var(--sp-3); padding-bottom: var(--sp-3); }
