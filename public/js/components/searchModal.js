@@ -28,6 +28,13 @@ function bindSearch(input, results, { onGo, idPrefix }) {
     onGo();
     navigate(item.href);
   };
+  /** 只更新反白，不重畫清單（滑鼠移動時用） */
+  const setActive = (i) => {
+    if (i === active) return;
+    active = i;
+    results.querySelectorAll('li[role="option"]').forEach((li, j) => li.setAttribute("aria-selected", String(j === i)));
+    input.setAttribute("aria-activedescendant", `${idPrefix}-${i}`);
+  };
   const render = () => {
     const raw = input.value.trim();
     const q = raw.toLowerCase();
@@ -41,7 +48,7 @@ function bindSearch(input, results, { onGo, idPrefix }) {
     const sideIcon = (name) => h("span", { class: "thumb", style: { display: "grid", placeItems: "center", color: "var(--color-primary)" } }, icon(name));
     results.replaceChildren(
       ...items.map((it, i) =>
-        h("li", { role: "option", "aria-selected": String(i === active), id: `${idPrefix}-${i}` },
+        h("li", { role: "option", "aria-selected": String(i === active), id: `${idPrefix}-${i}`, onMousemove: () => setActive(i) },
           h("a", { href: `#${it.href}`, tabindex: "-1", onMousedown: (e) => e.preventDefault(), onClick: (e) => { e.preventDefault(); go(it); } },
             it.d
               ? [h("span", { class: "thumb" }, img({ src: it.d.image?.url, alt: "", fallbackIcon: "mountain" })), h("span", null, h("b", { style: { display: "block", color: "var(--color-heading)" } }, it.d.name), h("span", { class: "xs muted" }, `${it.d.country}・${it.d.city}`))]
@@ -56,6 +63,7 @@ function bindSearch(input, results, { onGo, idPrefix }) {
     else if (!items.length) results.append(h("li", { class: "muted small", style: { padding: "12px" } }, dests.length ? "輸入關鍵字開始搜尋" : "景點載入中…"));
     input.setAttribute("aria-activedescendant", items.length ? `${idPrefix}-${active}` : "");
     refreshIcons(results);
+    results.querySelector('li[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
   };
   input.addEventListener("input", () => { active = 0; render(); });
   input.addEventListener("keydown", (e) => {
