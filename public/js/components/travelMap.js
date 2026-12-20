@@ -24,13 +24,39 @@ export class TravelMap {
       return;
     }
     const L = window.L;
-    this.map = L.map(el, { zoomControl: true, scrollWheelZoom: true, worldCopyJump: true }).setView([25, 121], 5);
+    // 不讓世界地圖左右重複：限制拖曳範圍，最小縮放依容器寬度動態計算（見 onResize）
+    this.map = L.map(el, {
+      zoomControl: true,
+      scrollWheelZoom: true,
+      zoomSnap: 0.25,
+      maxBounds: [[-85, -180], [85, 180]],
+      maxBoundsViscosity: 1,
+    }).setView([25, 121], 5);
     this.tiles = L.tileLayer(TILE_URL, { maxZoom: 19, attribution: ATTRIBUTION }).addTo(this.map);
     this.tiles.on("tileerror", () => this.onTileError?.());
     this.layer = L.layerGroup().addTo(this.map);
     this.addFullscreenControl();
-    this.resizeObserver = new ResizeObserver(() => this.map.invalidateSize());
+    this.resizeObserver = new ResizeObserver(() => this.onResize());
     this.resizeObserver.observe(el);
+  }
+
+  /** 容器大小改變：重算尺寸與最小縮放；建立時容器還沒有大小的話，現在補做對焦 */
+  onResize() {
+    const w = this.el.clientWidth;
+    const hgt = this.el.clientHeight;
+    if (!w || !hgt) return;
+    this.map.invalidateSize();
+    // 世界地圖邊長 = 256 × 2^zoom，至少要填滿容器的寬和高（手機直立時高度較長）
+    this.map.setMinZoom(Math.ceil(Math.log2(Math.max(w, hgt) / 256) * 4) / 4);
+    if (this.pendingFit) {
+      const { bounds, zoom } = this.pendingFit;
+      this.pendingFit = null;
+      this.fit(bounds, zoom);
+    }
+  }
+
+  get hasSize() {
+    return this.el.clientWidth > 0 && this.el.clientHeight > 0;
   }
 
   addFullscreenControl() {
@@ -125,7 +151,7 @@ export class TravelMap {
           .addTo(this.layer);
       }
     }
-    if (!bounds.length && !plan) this.map.setView([25, 121], 4); // 沒有地點時回到預設視野（台灣附近）
+    if (!bounds.length && !plan) this.fit([[25, 121]], 4); // 沒有地點時回到預設視野（台灣附近）
     else this.fit(bounds);
   }
 
@@ -152,13 +178,19 @@ export class TravelMap {
       bounds.push(m.getLatLng());
     }
     if (highlightId && this.markers.has(highlightId)) {
-      this.map.setView(this.markers.get(highlightId).getLatLng(), 7);
+      this.fit([this.markers.get(highlightId).getLatLng()], 7);
     } else this.fit(bounds);
   }
 
-  fit(bounds) {
+  /** 縮放到涵蓋所有點；容器還沒有大小（尚未顯示）時，等有大小再做，否則會縮到最小 */
+  fit(bounds, zoom = 13) {
     if (!bounds.length) return;
-    if (bounds.length === 1) this.map.setView(bounds[0], 13);
+    if (!this.hasSize) {
+      this.pendingFit = { bounds, zoom };
+      return;
+    }
+    this.pendingFit = null;
+    if (bounds.length === 1) this.map.setView(bounds[0], zoom);
     else this.map.fitBounds(window.L.latLngBounds(bounds), { padding: [40, 40], maxZoom: 14 });
   }
 
