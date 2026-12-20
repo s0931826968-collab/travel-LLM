@@ -19,9 +19,35 @@ async function request(path, options = {}) {
   return data;
 }
 
+/** 由 auth.js 設定：回傳目前登入使用者的 Firebase ID Token */
+let tokenProvider = null;
+export function setTokenProvider(fn) {
+  tokenProvider = fn;
+}
+async function authed(path, options = {}) {
+  const token = await tokenProvider?.();
+  if (!token) {
+    const err = new Error("請先登入");
+    err.status = 401;
+    throw err;
+  }
+  return request(path, { ...options, headers: { ...(options.headers || {}), Authorization: `Bearer ${token}` } });
+}
+const json = (method, body) => ({ method, body: JSON.stringify(body) });
+
 let destPromise = null;
 
 export const api = {
+  /** 前端設定（Firebase 網頁設定，不含任何密鑰） */
+  config: () => request("/api/config"),
+  /* ---- 會員資料（需登入） ---- */
+  me: () => authed("/api/me"),
+  importLocal: (body) => authed("/api/me/import", json("POST", body)),
+  saveState: (patch) => authed("/api/me/state", json("PUT", patch)),
+  saveTrip: (trip) => authed(`/api/me/trips/${encodeURIComponent(trip.id)}`, json("PUT", trip)),
+  deleteTrip: (id) => authed(`/api/me/trips/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  deleteMe: () => authed("/api/me", { method: "DELETE" }),
+
   /** 所有景點（快取在記憶體，失敗時下次重試） */
   destinations({ refresh = false } = {}) {
     if (!destPromise || refresh) {

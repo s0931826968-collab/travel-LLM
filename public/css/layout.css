@@ -211,3 +211,18 @@ main { min-height: calc(100dvh - var(--nav-h)); }
 .search-results .thumb img { width: 100%; height: 100%; object-fit: cover; }
 .search-results .thumb .img-fallback svg { width: 18px; height: 18px; }
 .kbd { font-size: 11px; padding: 1px 6px; border-radius: 6px; border: 1px solid var(--color-border); color: var(--color-muted); }
+
+/* ---------- 帳號 ---------- */
+.account-slot { display: flex; align-items: center; }
+.account-btn { padding: 0; overflow: hidden; }
+.avatar-img, .avatar-initial { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; }
+.avatar-initial { display: grid; place-items: center; background: var(--color-primary-solid); color: #fff; font-weight: 700; font-size: 0.875rem; }
+.account-menu .menu-list { right: 0; left: auto; min-width: 240px; }
+.account-head { display: grid; gap: 2px; padding: 10px 12px 8px; border-bottom: 1px solid var(--color-border); margin-bottom: 4px; overflow-wrap: anywhere; }
+.account-status { font-size: var(--fs-xs); cursor: default; }
+.account-status:hover { background: none; color: inherit; }
+.menu-item.danger { color: var(--color-danger); }
+.menu-item.danger:hover { background: var(--color-danger-soft); color: var(--color-danger); }
+.sync-banner { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: var(--sp-4); }
+.sync-banner > span { flex: 1; min-width: 200px; }
+@media (max-width: 767px) { .hide-sm { display: none; } .account-login { padding-inline: 10px; } }

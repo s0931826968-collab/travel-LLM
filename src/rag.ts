@@ -86,7 +86,21 @@ const destinations = () => db.collection(COLLECTIONS.destinations);
  * 新增（或用 id 更新）一筆景點，並重新產生向量。
  * 使用 merge，不會刪除文件中其他既有欄位。
  */
-export async function upsertDestination(input: Destination, id?: string): Promise<string> {
+/**
+ * 查詢座標與照片用的關鍵字（只給 npm run enrich 使用，不會出現在公開 API）
+ *  - geoQuery：OpenStreetMap Nominatim 的查詢字串
+ *  - wikiTitle / wikiTitleEn：取代表照片的中文／英文維基百科條目
+ */
+export const LookupSchema = z.object({
+  geoQuery: z.string().optional(),
+  wikiTitle: z.string().optional(),
+  wikiTitleEn: z.string().optional(),
+});
+export type Lookup = z.infer<typeof LookupSchema>;
+/** 移除沒有值的欄位（Firestore 不接受 undefined） */
+export const cleanLookup = (l: Lookup): Lookup => Object.fromEntries(Object.entries(LookupSchema.parse(l)).filter(([, v]) => v));
+
+export async function upsertDestination(input: Destination, id?: string, lookup?: Lookup): Promise<string> {
   const d = DestinationSchema.parse(input);
   const text = toDocumentText(d);
   const vector = await embed(text);
@@ -96,7 +110,8 @@ export async function upsertDestination(input: Destination, id?: string): Promis
       ...d,
       text,
       embedding: FieldValue.vector(vector),
-      schemaVersion: 2,
+      ...(lookup ? { lookup: cleanLookup(lookup) } : {}),
+      schemaVersion: 3,
       updatedAt: FieldValue.serverTimestamp(),
     },
     { merge: true },

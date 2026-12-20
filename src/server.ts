@@ -5,12 +5,14 @@ import { pinoHttp } from "pino-http";
 import { z } from "zod";
 import { COLLECTIONS, config } from "./config.js";
 import { db } from "./firebase.js";
+import { requireUser, userOf } from "./auth.js";
 import { aiErrorMessage } from "./errors.js";
 import { geocode } from "./geocode.js";
 import { streamAnswer } from "./llm.js";
 import { logger } from "./logger.js";
 import { generatePlan, PlanSchema } from "./plan.js";
 import { rateLimit } from "./rateLimit.js";
+import { StateSchema, TripSchema, deleteTrip, deleteUserData, importLocal, loadUser, saveState, saveTrip } from "./users.js";
 import {
   DestinationSchema,
   getDestination,
@@ -47,6 +49,7 @@ app.use("/vendor/lucide", express.static("node_modules/lucide/dist/umd"));
 
 const aiLimiter = rateLimit({ windowMs: 60_000, max: 20 });
 const geoLimiter = rateLimit({ windowMs: 60_000, max: 120 });
+const userLimiter = rateLimit({ windowMs: 60_000, max: 240 });
 
 /** 景點清單快取 60 秒，減少 Firestore 讀取 */
 let destCache: { at: number; data: PublicDestination[] } | null = null;
@@ -237,6 +240,82 @@ app.post("/api/chat", aiLimiter, async (req, res) => {
 });
 
 // 統一錯誤處理
+/* ------------------------------------------------------------------ */
+/* 前端設定與會員資料（Google 登入）                                     */
+/* ------------------------------------------------------------------ */
+
+/** 前端需要的 Firebase 網頁設定（不是密鑰）；未設定時前端會隱藏登入功能 */
+app.get("/api/config", (_req, res) => {
+  res.json({ firebase: config.firebaseWeb });
+});
+
+app.use("/api/me", userLimiter, requireUser);
+
+/** 取得會員的所有資料（第一次呼叫時建立會員文件） */
+app.get("/api/me", async (_req, res, next) => {
+  try {
+    const u = userOf(res);
+    res.json({ user: u, ...(await loadUser(u)) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/** 第一次登入：把瀏覽器中的訪客資料合併到雲端 */
+const ImportRequest = z.object({ state: StateSchema, trips: z.array(TripSchema).max(200) });
+app.post("/api/me/import", async (req, res, next) => {
+  const parsed = ImportRequest.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "資料格式錯誤", issues: parsed.error.issues.slice(0, 5) });
+  try {
+    const u = userOf(res);
+    res.json({ user: u, ...(await importLocal(u, parsed.data)) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/** 更新收藏、清單、最近瀏覽、偏好、比較清單（可只傳部分欄位） */
+app.put("/api/me/state", async (req, res, next) => {
+  const parsed = StateSchema.partial().safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "資料格式錯誤", issues: parsed.error.issues.slice(0, 5) });
+  try {
+    await saveState(userOf(res).uid, parsed.data);
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.put("/api/me/trips/:id", async (req, res, next) => {
+  const parsed = TripSchema.safeParse(req.body);
+  if (!parsed.success || parsed.data.id !== req.params.id) return res.status(400).json({ error: "行程資料格式錯誤", issues: parsed.success ? [] : parsed.error.issues.slice(0, 5) });
+  try {
+    await saveTrip(userOf(res).uid, parsed.data);
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.delete("/api/me/trips/:id", async (req, res, next) => {
+  try {
+    await deleteTrip(userOf(res).uid, String(req.params.id));
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/** 刪除自己在雲端的所有資料 */
+app.delete("/api/me", async (_req, res, next) => {
+  try {
+    await deleteUserData(userOf(res).uid);
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
 app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
   req.log.error({ err }, "Unhandled error");
   res.status(500).json({ error: "伺服器發生錯誤" });

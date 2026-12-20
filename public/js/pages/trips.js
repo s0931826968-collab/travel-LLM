@@ -7,6 +7,7 @@ import { emptyState } from "../components/states.js";
 import { countdownText, daysUntil, money, shortDate } from "../lib/format.js";
 import { shareOrCopy, shareUrl } from "../lib/share.js";
 import { activityCount, estimateByCategory } from "../lib/trip.js";
+import { SyncBanner } from "../components/account.js";
 
 export async function render(page) {
   const dests = await api.destinations().catch(() => []);
@@ -17,9 +18,10 @@ export async function render(page) {
     page,
     h("div", { class: "container" },
       h("header", { class: "page-head page-head-row" },
-        h("div", null, h("h1", { style: { fontSize: "var(--fs-h2)" } }, "我的行程"), h("p", null, "所有行程都儲存在這台裝置的瀏覽器中。")),
+        h("div", null, h("h1", { style: { fontSize: "var(--fs-h2)" } }, "我的行程"), h("p", null, "未登入時，行程只存在這台裝置的瀏覽器中。")),
         h("a", { class: "btn btn-accent", href: "#/planner" }, icon("plus"), "規劃新行程"),
       ),
+      SyncBanner("登入後，行程、預算與行李清單會存到雲端，換電腦或手機也能繼續編輯。"),
       listEl,
     ),
   );

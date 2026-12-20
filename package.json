@@ -15,7 +15,10 @@
     "migrate:rollback": "tsx scripts/rollback.ts",
     "lint": "eslint public/js shared tests",
     "test:smoke": "node tests/e2e/smoke.mjs",
-    "test:e2e": "node tests/e2e/flow.mjs"
+    "test:e2e": "node tests/e2e/flow.mjs",
+    "migrate:v3": "tsx scripts/migrate-v3.ts",
+    "export": "tsx scripts/export.ts",
+    "test:sync": "tsx tests/e2e/sync.ts"
   },
   "keywords": [],
   "author": "",

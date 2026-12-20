@@ -1,0 +1,155 @@
+/**
+ * 雲端同步：登入後把收藏、清單、最近瀏覽、偏好、比較清單與行程同步到 Firestore。
+ *  - 第一次登入：瀏覽器中原有的訪客資料會合併到雲端帳號
+ *  - 之後每次變更都會（短暫延遲後）寫回雲端；行程只上傳有變動的那幾筆
+ *  - 登出：清除這台裝置上的個人資料
+ */
+import { api } from "./api.js";
+import { onAuthChange } from "./auth.js";
+import { STATE_KEYS, store } from "./store.js";
+import { toast } from "./toast.js";
+
+const OWNER_KEY = "travel.owner"; // 目前 localStorage 快取屬於哪個帳號
+let uid = null;
+let applying = false;
+let synced = new Map(); // 已同步到雲端的行程 id → updatedAt
+let stateTimer = null;
+let tripTimer = null;
+let status = "signed-out"; // signed-out | syncing | synced | error
+const statusListeners = new Set();
+
+export const syncStatus = () => status;
+export function onSyncStatus(fn) {
+  statusListeners.add(fn);
+  fn(status);
+  return () => statusListeners.delete(fn);
+}
+function setStatus(s) {
+  status = s;
+  for (const fn of statusListeners) fn(s);
+}
+
+const pickState = (s) => Object.fromEntries(STATE_KEYS.map((k) => [k, s[k]]));
+function apply(fn) {
+  applying = true;
+  try {
+    fn();
+  } finally {
+    applying = false;
+  }
+}
+
+export function initCloudSync() {
+  store.subscribe((key) => {
+    if (applying || !uid) return;
+    if (key === "*" || STATE_KEYS.includes(key)) scheduleState();
+    if (key === "*" || key === "trips") scheduleTrips();
+  });
+  onAuthChange(handleAuth);
+}
+
+async function handleAuth(user) {
+  if (!user) {
+    if (uid || localStorage.getItem(OWNER_KEY)) {
+      apply(() => store.clearUserData());
+      localStorage.removeItem(OWNER_KEY);
+    }
+    uid = null;
+    synced = new Map();
+    setStatus("signed-out");
+    return;
+  }
+  if (uid === user.uid) return;
+  uid = user.uid;
+  setStatus("syncing");
+  try {
+    const owner = localStorage.getItem(OWNER_KEY);
+    const s = store.get();
+    const hasGuestData = !owner && (s.favorites.length || s.trips.length || s.lists.length || s.prefs);
+    let data;
+    if (owner && owner !== user.uid) {
+      // 快取是另一個帳號的資料：不合併，直接換成目前帳號
+      apply(() => store.clearUserData());
+      data = await api.me();
+    } else if (hasGuestData) {
+      data = await api.importLocal({ state: pickState(s), trips: s.trips });
+      toast(`已把這台裝置的 ${s.trips.length} 個行程、${s.favorites.length} 個收藏存到你的帳號`);
+    } else {
+      data = await api.me();
+    }
+    if (uid !== user.uid) return; // 載入期間已登出或換帳號
+    apply(() => store.replaceUserData({ ...data.state, trips: data.trips }));
+    synced = new Map(data.trips.map((t) => [t.id, t.updatedAt]));
+    localStorage.setItem(OWNER_KEY, user.uid);
+    setStatus("synced");
+  } catch (err) {
+    setStatus("error");
+    toast(`雲端資料載入失敗：${err.message}`, { type: "error" });
+  }
+}
+
+function scheduleState() {
+  clearTimeout(stateTimer);
+  stateTimer = setTimeout(pushState, 800);
+}
+function scheduleTrips() {
+  clearTimeout(tripTimer);
+  tripTimer = setTimeout(pushTrips, 1200);
+}
+
+async function pushState() {
+  if (!uid) return;
+  setStatus("syncing");
+  try {
+    await api.saveState(pickState(store.get()));
+    setStatus("synced");
+  } catch (err) {
+    fail(err);
+  }
+}
+
+async function pushTrips() {
+  if (!uid) return;
+  const me = uid;
+  const trips = store.get().trips;
+  const changed = trips.filter((t) => synced.get(t.id) !== t.updatedAt);
+  const removed = [...synced.keys()].filter((id) => !trips.some((t) => t.id === id));
+  if (!changed.length && !removed.length) return;
+  setStatus("syncing");
+  try {
+    for (const t of changed) {
+      await api.saveTrip(t);
+      if (uid === me) synced.set(t.id, t.updatedAt);
+    }
+    for (const id of removed) {
+      await api.deleteTrip(id);
+      if (uid === me) synced.delete(id);
+    }
+    setStatus("synced");
+  } catch (err) {
+    fail(err);
+  }
+}
+
+let lastErrorToast = 0;
+function fail(err) {
+  setStatus("error");
+  if (Date.now() - lastErrorToast > 30_000) {
+    lastErrorToast = Date.now();
+    toast(`同步到雲端失敗，稍後會再試：${err.message}`, { type: "error" });
+  }
+  // 30 秒後重試
+  setTimeout(() => {
+    if (uid) {
+      scheduleState();
+      scheduleTrips();
+    }
+  }, 30_000);
+}
+
+/** 刪除雲端資料（帳號本身保留） */
+export async function deleteCloudData() {
+  await api.deleteMe();
+  synced = new Map();
+  apply(() => store.clearUserData());
+}

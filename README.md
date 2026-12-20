@@ -29,7 +29,11 @@
 - 🔎 **混合檢索**：向量搜尋（本機 embedding + Firestore `findNearest`）之外，問題提到洲別、區域或國家時只保留該範圍的景點，並依標籤、主題、族群、預算關鍵字加權重新排序（`src/rag.ts`）
 - 🛡️ **資料真實性**：景點座標與照片只來自資料庫（OpenStreetMap／Wikimedia），而且只有活動就是該景點本身時才套用（不會把城市中心座標當成館內景點的位置），AI 給的費用與交通時間一律標示「AI 估算」；AI 行程中不在資料庫的地點，才用 OpenStreetMap Nominatim 定位，找不到就標示「無法定位」
 
-> 使用者資料（收藏、行程、預算、清單）存在瀏覽器的 localStorage，不會上傳到伺服器。
+### 會員與雲端資料
+- 🔐 **Google 登入**（Firebase Authentication）：登入後收藏、收藏清單、行程、預算、行李清單、偏好都存到 Firestore，換裝置也能使用
+- 第一次登入時，瀏覽器中原有的訪客資料會自動合併到帳號；登出會清除這台裝置上的個人資料；帳號選單可「刪除我的雲端資料」
+- 未登入也能使用全部功能，資料只存在這個瀏覽器
+- 前端不直接存取資料庫：瀏覽器把 Google 登入的 ID Token 交給後端，後端驗證後才讀寫 `users/{uid}`（Firestore 安全規則維持全部拒絕）
 
 ## 架構
 
@@ -68,7 +72,9 @@
 │   ├── plan.ts          # AI 行程：結構化 JSON 行程、驗證、只用資料庫座標
 │   ├── geocode.ts       # OpenStreetMap Nominatim 定位（限速 1 次/秒、Firestore 快取）
 │   ├── rag.ts           # 景點資料結構、向量寫入與檢索
-│   ├── seedData.ts      # 合併 destinations.json 與 enrichment.json
+│   ├── seedData.ts      # 讀取景點 JSON（匯入／備份用）
+│   ├── auth.ts          # 驗證 Firebase ID Token（Google 登入）
+│   ├── users.ts         # 會員資料：收藏、行程、第一次登入的資料合併
 │   ├── embeddings.ts    # 本機 embedding 模型
 │   ├── errors.ts        # Gemini 錯誤 → 中文訊息、暫時性錯誤判斷
 │   ├── rateLimit.ts     # 簡易 API 頻率限制
@@ -83,14 +89,13 @@
 │   ├── rollback.ts      # 從備份還原
 │   └── list-models.ts   # 列出可用的 Gemini 模型
 ├── data/
-│   ├── destinations.json  # 景點資料（17 國、84 個目的地）
-│   └── enrichment.json    # 座標與照片（含作者、授權、來源）
+│   └── destinations.json  # 景點資料的 JSON 備份（npm run export 從 Firestore 匯出）
 ├── public/
 │   ├── index.html
 │   ├── css/             # tokens（設計變數）、base、components、layout、pages、print
 │   └── js/
 │       ├── main.js      # 註冊路由
-│       ├── core/        # dom、router、store（localStorage）、api、toast、modal
+│       ├── core/        # dom、router、store（本機快取）、auth（Google 登入）、cloudSync（雲端同步）、api、toast、modal
 │       ├── lib/         # 篩選、推薦、格式化、行程計算、分享、markdown
 │       ├── components/  # 卡片、地圖、時間軸、AI 聊天、預算、清單、天氣…
 │       └── pages/       # 首頁、探索、詳情、規劃、我的行程、收藏、測驗、比較、分享
@@ -158,15 +163,31 @@ gcloud firestore indexes composite create \
 
 ### 5. 匯入景點資料
 
+景點資料存在 Firestore 的 `destinations` 集合（資料庫是唯一來源）。新的 Firebase 專案先從 JSON 備份匯入一次：
+
 ```bash
 npm run seed
 ```
 
-第一次執行會下載 embedding 模型（約 120MB，之後會快取）。
+第一次執行會下載 embedding 模型（約 120MB，之後會快取）。之後修改景點請直接改 Firestore（Firebase Console 或 `POST /api/destinations`），再用 `npm run export` 更新 JSON 備份。
 
 > **已經有舊版資料庫？** 改用 migration（見下方「資料庫 Migration」），會先備份再更新，不會刪除任何資料。
 
-### 6. 啟動網站
+### 6. 設定 Google 登入（選用）
+
+不設定也能使用網站，只是收藏與行程只存在瀏覽器。
+
+1. Firebase Console → **Authentication** → **開始使用** → 登入方式 → **Google** → 啟用 → 選擇專案支援電子郵件 → 儲存。
+2. 專案設定 → 一般 → 你的應用程式 → 新增**網頁應用程式**（已建立可略過），把 SDK 設定中的值填到 `.env`：
+   ```env
+   FIREBASE_WEB_API_KEY=...
+   FIREBASE_AUTH_DOMAIN=你的專案ID.firebaseapp.com
+   FIREBASE_APP_ID=...
+   ```
+   這些是網頁設定，本來就會出現在瀏覽器中，不是密鑰；資料存取一律經過後端驗證。
+3. 部署到其他網域時，到 Authentication → 設定 → **授權網域** 加入該網域（`localhost` 預設已允許）。
+
+### 7. 啟動網站
 
 ```bash
 npm run dev      # 開發模式（修改程式自動重啟）
@@ -182,8 +203,10 @@ npm start
 |---|---|
 | `npm run dev` | 開發模式 |
 | `npm start` | 啟動伺服器 |
-| `npm run seed` | 匯入景點資料 |
-| `npm run enrich` | 重新抓取座標與照片，寫入 `data/enrichment.json` |
+| `npm run seed` | 把景點 JSON 匯入 Firestore（新專案或從備份還原；加 `-- 檔案.json` 指定檔案） |
+| `npm run export` | 把 Firestore 的景點匯出成 `data/destinations.json`（備份、版本控制） |
+| `npm run enrich` | 為 Firestore 中缺座標或照片的景點補上資料（直接寫入資料庫；加 `-- --force` 全部重抓） |
+| `npm run migrate:v3` | Migration v3：把查詢關鍵字搬進 Firestore（已執行過） |
 | `npm run migrate` | 資料庫 migration（加 `-- --dry-run` 只預覽） |
 | `npm run migrate:rollback -- backups/檔名.json` | 從備份還原 |
 | `npm run typecheck` | TypeScript 型別檢查 |
@@ -191,6 +214,7 @@ npm start
 | `npm test` | 單元測試（篩選、推薦、格式化、分享、行程驗證） |
 | `npm run test:smoke` | 瀏覽器冒煙測試：所有頁面 × 桌機／平板／手機（需先啟動伺服器） |
 | `npm run test:e2e` | 瀏覽器端對端測試（會實際呼叫 Gemini，需先啟動伺服器） |
+| `npm run test:sync` | 雲端同步測試：臨時測試帳號登入 → 資料搬移 → 同步 → 登出 → 還原，結束後刪除測試帳號（需先啟動伺服器並啟用 Authentication） |
 | `npm run models` | 列出可用的 Gemini 模型 |
 
 > 瀏覽器測試預設使用本機的 Microsoft Edge；設定 `BROWSER_CHANNEL=chrome` 可改用 Chrome。截圖存在 `logs/screenshots/`。
@@ -207,6 +231,8 @@ npm run migrate                # 備份 → 合併更新
 - 執行前會把整個 `destinations` 集合（含向量）備份到 `backups/destinations-時間.json`。
 - 使用 merge 更新：只新增或更新欄位，不刪除文件，也不刪除你自己加的欄位或景點。
 - 還原：`npm run migrate:rollback -- backups/destinations-時間.json`，會把每筆文件完整還原成備份時的內容。
+
+**v3**：Firestore 成為景點資料的唯一來源。原本只存在 JSON 的查詢關鍵字（`geoQuery`、`wikiTitle`、`wikiTitleEn`）寫入每個景點的 `lookup` 欄位；`npm run enrich` 改為直接讀寫資料庫；JSON 檔改由 `npm run export` 匯出。同樣先備份、只用 merge 寫入。
 
 ## 資料來源與授權
 
@@ -243,6 +269,9 @@ firebase emulators:start --only firestore
 | `PORT` | 伺服器埠號 | `3000` |
 | `LOG_LEVEL` | `trace` / `debug` / `info` / `warn` / `error` | `info` |
 | `LOG_DIR` | Log 檔資料夾 | `./logs` |
+| `FIREBASE_WEB_API_KEY` | Firebase 網頁設定的 apiKey（Google 登入用；未設定則停用登入） | — |
+| `FIREBASE_AUTH_DOMAIN` | Firebase 網頁設定的 authDomain | `專案ID.firebaseapp.com` |
+| `FIREBASE_APP_ID` | Firebase 網頁設定的 appId | — |
 
 ## API
 
@@ -255,6 +284,15 @@ firebase emulators:start --only firestore
 | `POST` | `/api/chat` | 旅遊問答，回傳 Server-Sent Events 串流 |
 | `POST` | `/api/plan` | 產生或修改結構化行程（JSON） |
 | `POST` | `/api/geocode` | 地點名稱 → 座標（OpenStreetMap Nominatim） |
+| `GET` | `/api/config` | 前端設定（Firebase 網頁設定，不含密鑰） |
+| `GET` | `/api/me` 🔐 | 取得會員的所有資料（第一次呼叫時建立會員文件） |
+| `POST` | `/api/me/import` 🔐 | 第一次登入：合併瀏覽器中的訪客資料 |
+| `PUT` | `/api/me/state` 🔐 | 更新收藏、收藏清單、最近瀏覽、偏好、比較清單 |
+| `PUT` | `/api/me/trips/:id` 🔐 | 新增或更新行程 |
+| `DELETE` | `/api/me/trips/:id` 🔐 | 刪除行程 |
+| `DELETE` | `/api/me` 🔐 | 刪除自己的所有雲端資料 |
+
+🔐 需要 `Authorization: Bearer <Firebase ID Token>`；後端只使用 token 裡的 uid，無法讀寫別人的資料。會員 API 每分鐘 240 次。
 
 AI 相關 API 每個 IP 每分鐘 20 次，定位 API 每分鐘 120 次。
 
@@ -292,23 +330,48 @@ curl -X POST http://localhost:3000/api/destinations \
 
 ## Firestore 資料結構
 
+Firestore 是文件資料庫：「集合（collection）」相當於資料表，「文件（document）」相當於一筆資料。集合不需要事先建立，第一次寫入時自動產生。
+
+| 集合 | 一筆資料代表 | 文件 id | 寫入者 |
+|---|---|---|---|
+| `destinations` | 一個景點 | 景點代碼，例如 `jp-kyoto` | `npm run seed`、`POST /api/destinations`、`npm run enrich` |
+| `users` | 一位會員 | Firebase Auth 的 uid | 會員 API（登入後） |
+| `users/{uid}/trips` | 會員的一個行程 | 行程 id | 會員 API |
+| `chats` | 一個 AI 問答對話 | sessionId | `POST /api/chat` |
+| `chats/{sessionId}/messages` | 對話中的一問一答 | 自動產生 | `POST /api/chat` |
+| `geocache` | 一個地點的定位結果快取 | 查詢字串的 SHA-1 | `POST /api/geocode` |
+
 ```
 destinations/{id}
   name, country, city, tags[], bestSeason, budget, description, tips[]
-  months[], days{min,max}, audiences[], categories[], foods[]      # v2
-  location{lat,lng,displayName,source,sourceUrl}                   # v2
-  image{url,credit,license,sourceUrl}                              # v2
-  schemaVersion
-  text        # 組合後拿去做 embedding 的文字
-  embedding   # Vector(384)
-  updatedAt
+  months[], days{min,max}, audiences[], categories[], foods[]
+  location{lat,lng,displayName,source,sourceUrl}    # OpenStreetMap
+  image{url,credit,license,sourceUrl}               # Wikimedia Commons
+  lookup{geoQuery,wikiTitle,wikiTitleEn}            # 給 npm run enrich 用，不在公開 API
+  text, embedding(Vector 384)                       # RAG 檢索用
+  schemaVersion(3), updatedAt
+
+users/{uid}
+  profile{name,email,picture}
+  favorites[]                  # 收藏的景點 id
+  lists[{id,name,ids[]}]       # 自訂收藏清單
+  recent[{id,at}]              # 最近瀏覽
+  prefs{styles,budget,days,companion,month} | null   # 偏好測驗結果
+  compare[]                    # 比較中的景點（最多 3 個）
+  createdAt, updatedAt, lastLoginAt
+  trips/{tripId}
+    id, name, autoName, startDate, travelers, createdAt, updatedAt, serverUpdatedAt
+    plan{destination,destinationId,duration,summary,tips[],estimatedBudget,days[{day,title,activities[]}]}
+    budget{total, expenses[{id,category,label,amount,at}]}
+    checklist[{id,text,done}]
+    messages[{id,role,content,sources,mode,at}]   # 規劃頁的 AI 對話（最多保留 60 則）
 
 chats/{sessionId}
   updatedAt
   messages/{autoId}
     question, answer, sources[], model, stopReason, usage, createdAt
 
-geocache/{sha1}        # 地點定位快取
+geocache/{sha1}
   query, area, result, createdAt
 ```
 
@@ -360,7 +423,7 @@ git push -u origin main
 
 ## 自訂與延伸
 
-- **新增景點**：編輯 `data/destinations.json` 後重新 `npm run seed`（同 id 會覆寫），或呼叫 `POST /api/destinations`。
+- **新增景點**：呼叫 `POST /api/destinations`（會自動產生向量）；要自動補座標與照片，在 Firestore 該景點加上 `lookup` 欄位後執行 `npm run enrich`，最後 `npm run export` 更新 JSON 備份。
 - **調整 AI 的語氣與規則**：問答在 `src/llm.ts` 的 `SYSTEM_PROMPT`，行程在 `src/plan.ts` 的 `SYSTEM`。
 - **新增主題分類**：修改 `shared/taxonomy.js`（前後端共用）。
 - **設計樣式**：顏色、字級、間距、圓角、陰影都在 `public/css/tokens.css`。

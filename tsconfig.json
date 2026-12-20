@@ -7,7 +7,17 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "types": ["node"]
+    "types": [
+      "node"
+    ]
   },
-  "include": ["src", "scripts", "shared", "tests"]
+  "include": [
+    "src",
+    "scripts",
+    "shared",
+    "tests"
+  ],
+  "exclude": [
+    "tests/e2e"
+  ]
 }

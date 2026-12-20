@@ -1,23 +1,32 @@
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { z } from "zod";
-import { DestinationSchema, type Destination } from "./rag.js";
+import { DestinationSchema, cleanLookup, type Destination, type Lookup } from "./rag.js";
 
-/** 讀取 data/destinations.json，並合併 data/enrichment.json 的座標與照片 */
-export async function loadSeedData(): Promise<(Destination & { id: string })[]> {
-  const raw = JSON.parse(await readFile("data/destinations.json", "utf-8"));
-  let enrichment: Record<string, { location?: unknown; image?: unknown }> = {};
-  try {
-    enrichment = JSON.parse(await readFile("data/enrichment.json", "utf-8"));
-  } catch {
-    // 尚未執行 npm run enrich 時，座標與照片留空
-  }
+export const DATA_FILE = "data/destinations.json";
+
+export interface SeedItem {
+  id: string;
+  dest: Destination;
+  lookup: Lookup;
+}
+
+/**
+ * 讀取景點 JSON 檔（由 npm run export 從 Firestore 匯出的備份，或第一次建立資料庫用的初始資料）。
+ * 座標與照片寫在每筆資料中；舊格式則從 data/enrichment.json 補上。
+ */
+export async function loadSeedData(file = DATA_FILE): Promise<SeedItem[]> {
+  const raw = JSON.parse(await readFile(file, "utf-8"));
+  let legacy: Record<string, { location?: unknown; image?: unknown }> = {};
+  if (existsSync("data/enrichment.json")) legacy = JSON.parse(await readFile("data/enrichment.json", "utf-8"));
   const items = z.array(z.object({ id: z.string() }).passthrough()).parse(raw);
-  return items.map(({ id, ...rest }) => ({
+  return items.map(({ id, lookup, geoQuery, wikiTitle, wikiTitleEn, ...rest }: Record<string, any>) => ({
     id,
-    ...DestinationSchema.parse({
+    dest: DestinationSchema.parse({
       ...rest,
-      location: enrichment[id]?.location ?? null,
-      image: enrichment[id]?.image ?? null,
+      location: rest.location ?? legacy[id]?.location ?? null,
+      image: rest.image ?? legacy[id]?.image ?? null,
     }),
+    lookup: cleanLookup(lookup && Object.keys(lookup).length ? lookup : { geoQuery, wikiTitle, wikiTitleEn }),
   }));
 }

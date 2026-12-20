@@ -7,6 +7,7 @@ import { DestinationCard } from "../components/destinationCard.js";
 import { cardSkeletons, emptyState, errorState } from "../components/states.js";
 import { openTripPicker } from "../components/tripPicker.js";
 import { activityFromDestination } from "../lib/trip.js";
+import { SyncBanner } from "../components/account.js";
 
 export async function render(page) {
   let dests = [];
@@ -20,7 +21,7 @@ export async function render(page) {
   const toolbar = h("div", { class: "fav-toolbar" });
   const body = h("div", null, h("div", { class: "grid-cards" }, cardSkeletons(4)));
 
-  mount(page, h("div", { class: "container" }, h("header", { class: "page-head" }, h("h1", { style: { fontSize: "var(--fs-h2)" } }, "我的收藏"), h("p", null, "收藏的景點依國家分類，也可以建立自己的收藏清單，或一次加入行程。")), toolbar, body));
+  mount(page, h("div", { class: "container" }, h("header", { class: "page-head" }, h("h1", { style: { fontSize: "var(--fs-h2)" } }, "我的收藏"), h("p", null, "收藏的景點依國家分類，也可以建立自己的收藏清單，或一次加入行程。")), SyncBanner("登入後，收藏與收藏清單會存到雲端，在不同裝置都看得到。"), toolbar, body));
 
   try {
     dests = await api.destinations();

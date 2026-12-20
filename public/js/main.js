@@ -3,6 +3,9 @@ import { route, startRouter } from "./core/router.js";
 import { toast } from "./core/toast.js";
 import { initCompareTray } from "./components/compareTray.js";
 import { initNavbar } from "./components/navbar.js";
+import { initAccount } from "./components/account.js";
+import { initAuth } from "./core/auth.js";
+import { initCloudSync } from "./core/cloudSync.js";
 
 // 頁面依需要才載入（code splitting）
 route("home", "/", () => import("./pages/home.js"));
@@ -20,5 +23,10 @@ initNavbar();
 initCompareTray();
 refreshIcons();
 startRouter();
+
+// Google 登入與雲端同步（未設定 Firebase 網頁設定時自動停用，網站照常以訪客模式運作）
+initCloudSync();
+initAccount();
+initAuth();
 
 window.addEventListener("store:error", () => toast("瀏覽器儲存空間已滿，最新變更可能沒有保存", { type: "error" }));

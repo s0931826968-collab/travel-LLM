@@ -11,10 +11,21 @@ export const config = {
   firebaseProjectId: process.env.FIREBASE_PROJECT_ID,
   logLevel: process.env.LOG_LEVEL ?? "info",
   logDir: process.env.LOG_DIR ?? "./logs",
+  /** Firebase 網頁設定（Google 登入用）。這些值本來就會出現在瀏覽器中，不是密鑰；資料存取一律經過後端驗證 */
+  firebaseWeb: process.env.FIREBASE_WEB_API_KEY
+    ? {
+        apiKey: process.env.FIREBASE_WEB_API_KEY,
+        authDomain: process.env.FIREBASE_AUTH_DOMAIN ?? `${process.env.FIREBASE_PROJECT_ID}.firebaseapp.com`,
+        projectId: process.env.FIREBASE_PROJECT_ID,
+        appId: process.env.FIREBASE_APP_ID,
+      }
+    : null,
 } as const;
 
 // Firestore collection names
 export const COLLECTIONS = {
   destinations: "destinations",
   chats: "chats",
+  users: "users",
+  geocache: "geocache",
 } as const;

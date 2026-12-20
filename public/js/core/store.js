@@ -1,6 +1,6 @@
 /**
- * 本機資料儲存（localStorage）。
- * 目前沒有會員系統，收藏、行程、瀏覽紀錄等都只存在使用者自己的瀏覽器中。
+ * 前端資料狀態（localStorage 快取）。
+ * 未登入時資料只存在這個瀏覽器；用 Google 登入後，由 cloudSync.js 同步到 Firestore（users/{uid}）。
  */
 const KEY = "travel.v1";
 const listeners = new Set();
@@ -15,6 +15,10 @@ const defaults = () => ({
   compare: [], // 最多 3 個景點 id
   trips: [], // 見 newTrip()
 });
+
+/** 屬於使用者、會同步到雲端的資料（theme 只存在本機） */
+export const USER_KEYS = ["favorites", "lists", "recent", "prefs", "compare", "trips"];
+export const STATE_KEYS = ["favorites", "lists", "recent", "prefs", "compare"];
 
 let state = load();
 
@@ -74,6 +78,20 @@ export const store = {
     state = { ...state, [key]: typeof updater === "function" ? updater(state[key]) : updater };
     persist();
     emit(key);
+  },
+
+  /** 以雲端資料取代使用者資料（登入後載入時使用） */
+  replaceUserData(data) {
+    const d = defaults();
+    const next = { ...state };
+    for (const k of USER_KEYS) next[k] = data[k] ?? d[k];
+    state = next;
+    persist();
+    emit("*");
+  },
+  /** 清除使用者資料（登出時使用，避免共用電腦留下個人資料） */
+  clearUserData() {
+    store.replaceUserData({});
   },
 
   // ---------- 收藏 ----------
