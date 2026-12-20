@@ -6,8 +6,7 @@
   "scripts": {
     "test": "tsx --test tests/*.test.js tests/*.test.ts",
     "dev": "tsx watch src/server.ts",
-    "start": "tsx src/server.ts",
-    "warmup": "tsx scripts/warm-embeddings.ts",
+    "start": "node --max-old-space-size=256 --import tsx src/server.ts",
     "seed": "tsx scripts/seed.ts",
     "typecheck": "tsc --noEmit",
     "models": "tsx scripts/list-models.ts",
@@ -18,11 +17,14 @@
     "test:smoke": "node tests/e2e/smoke.mjs",
     "test:e2e": "node tests/e2e/flow.mjs",
     "migrate:v3": "tsx scripts/migrate-v3.ts",
+    "migrate:embeddings": "tsx scripts/migrate-embeddings.ts",
+    "migrate:embeddings:rollback": "tsx scripts/rollback-embeddings.ts",
     "export": "tsx scripts/export.ts",
     "test:sync": "tsx tests/e2e/sync.ts",
     "test:admin": "tsx tests/e2e/admin.ts",
     "test:accounts": "tsx tests/e2e/accounts.ts",
-    "test:import": "tsx tests/e2e/import.ts"
+    "test:import": "tsx tests/e2e/import.ts",
+    "test:stability": "tsx tests/e2e/stability.ts"
   },
   "keywords": [],
   "author": "",
@@ -30,7 +32,6 @@
   "type": "module",
   "dependencies": {
     "@google/genai": "^3.12.0",
-    "@huggingface/transformers": "^4.3.2",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "firebase-admin": "^14.7.0",
@@ -40,6 +41,7 @@
     "pino-http": "^11.0.0",
     "pino-pretty": "^13.2.0",
     "sortablejs": "^1.15.7",
+    "tsx": "^4.23.16",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -49,7 +51,6 @@
     "eslint": "^10.17.0",
     "globals": "^17.15.0",
     "playwright-core": "^1.66.1",
-    "tsx": "^4.23.16",
     "typescript": "^7.1.2"
   }
 }

@@ -1,5 +1,6 @@
 import { ApiError, GoogleGenAI, ThinkingLevel, type Content } from "@google/genai";
 import { config } from "./config.js";
+import { withRetry } from "./errors.js";
 import { childLogger } from "./logger.js";
 import { toDocumentText, type RetrievedDoc } from "./rag.js";
 
@@ -56,15 +57,20 @@ export async function streamAnswer(
     { role: "user", parts: [{ text: buildUserMessage(question, docs) }] },
   ];
 
-  const stream = await ai.models.generateContentStream({
-    model: config.geminiModel,
-    contents,
-    config: {
-      systemInstruction: SYSTEM_PROMPT,
-      thinkingConfig: { thinkingLevel: config.geminiThinkingLevel as ThinkingLevel },
-      abortSignal: signal,
-    },
-  });
+  // 只在串流開始前重試（429／5xx）；開始輸出後不重試，避免回答重複
+  const stream = await withRetry(
+    () =>
+      ai.models.generateContentStream({
+        model: config.geminiModel,
+        contents,
+        config: {
+          systemInstruction: SYSTEM_PROMPT,
+          thinkingConfig: { thinkingLevel: config.geminiThinkingLevel as ThinkingLevel },
+          abortSignal: signal,
+        },
+      }),
+    { signal, onRetry: (err, attempt, waitMs) => log.warn({ err: (err as Error).message, attempt, waitMs }, "Gemini busy, retrying chat") },
+  );
 
   let text = "";
   let stopReason: string | null = null;

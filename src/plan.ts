@@ -1,7 +1,7 @@
 import { ApiError, GoogleGenAI } from "@google/genai";
 import { z } from "zod";
 import { config } from "./config.js";
-import { isTransient } from "./errors.js";
+import { withRetry } from "./errors.js";
 import { childLogger } from "./logger.js";
 import { toDocumentText, type PublicDestination, type RetrievedDoc } from "./rag.js";
 
@@ -254,16 +254,11 @@ export async function generatePlan(
         abortSignal: signal,
       },
     });
-  let response;
-  try {
-    response = await call();
-  } catch (err) {
-    // 伺服器忙碌（503）時等一下重試一次，仍失敗才回報給使用者
-    if (!isTransient(err) || signal?.aborted) throw err;
-    log.warn({ err }, "Gemini busy, retrying plan once");
-    await new Promise((r) => setTimeout(r, 1500));
-    response = await call();
-  }
+  // 額度暫時用完或伺服器忙碌時，退避後重試（最多 2 次），仍失敗才回報給使用者
+  const response = await withRetry(call, {
+    signal,
+    onRetry: (err, attempt, waitMs) => log.warn({ err: (err as Error).message, attempt, waitMs }, "Gemini busy, retrying plan"),
+  });
   const text = response.text ?? "";
   let plan: Plan | null = null;
   try {

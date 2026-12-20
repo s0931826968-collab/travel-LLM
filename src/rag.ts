@@ -2,6 +2,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { z } from "zod";
 import { COLLECTIONS, config } from "./config.js";
 import { embed } from "./embeddings.js";
+import { buildBm25, type Bm25Index } from "./keywordSearch.js";
 import { db } from "./firebase.js";
 import { childLogger } from "./logger.js";
 import { AUDIENCES, CATEGORIES, CONTINENTS, REGIONS, labelOf, placeOf } from "../shared/taxonomy.js";
@@ -110,13 +111,14 @@ export const cleanLookup = (l: Lookup): Lookup => Object.fromEntries(Object.entr
 export async function upsertDestination(input: Destination, id?: string, lookup?: Lookup): Promise<string> {
   const d = DestinationSchema.parse(input);
   const text = toDocumentText(d);
-  const vector = await embed(text);
+  const vector = await embed(text, "document");
   const ref = id ? destinations().doc(id) : destinations().doc();
   await ref.set(
     {
       ...d,
       text,
       embedding: FieldValue.vector(vector),
+      embeddingModel: config.embeddingModel,
       ...(lookup ? { lookup: cleanLookup(lookup) } : {}),
       schemaVersion: 3,
       updatedAt: FieldValue.serverTimestamp(),
@@ -179,9 +181,33 @@ export function keywordBoost(query: string, d: Destination): number {
   return Math.min(score, 0.3);
 }
 
-export async function retrieve(query: string, topK = config.ragTopK): Promise<RetrievedDoc[]> {
+export type RetrieveMode = "vector" | "keyword";
+export interface RetrieveResult {
+  docs: RetrievedDoc[];
+  /** vector＝Embedding 向量搜尋；keyword＝Embedding 或向量搜尋失敗時改用的關鍵字搜尋（BM25） */
+  mode: RetrieveMode;
+}
+
+/**
+ * 檢索相關景點：先用 Gemini Embedding ＋ Firestore 向量搜尋；
+ * Embedding API 或向量搜尋失敗時，自動改用關鍵字搜尋，AI 助理照常回答（不會載入本機模型）。
+ */
+export async function retrieve(query: string, topK = config.ragTopK): Promise<RetrieveResult> {
   const start = Date.now();
-  const queryVector = await embed(query);
+  try {
+    const docs = await vectorRetrieve(query, topK);
+    return { docs, mode: "vector" };
+  } catch (err) {
+    log.warn({ err: (err as Error).message, query }, "Vector retrieve failed, falling back to keyword search");
+    const docs = await keywordRetrieve(query, topK);
+    log.info({ query, ms: Date.now() - start, hits: docs.map((d) => d.name) }, "Keyword retrieve");
+    return { docs, mode: "keyword" };
+  }
+}
+
+async function vectorRetrieve(query: string, topK: number): Promise<RetrievedDoc[]> {
+  const start = Date.now();
+  const queryVector = await embed(query, "query");
   const scope = scopeCountries(query);
 
   // 多取一些候選，再依地區與關鍵字重新排序
@@ -217,7 +243,6 @@ export async function retrieve(query: string, topK = config.ragTopK): Promise<Re
     .map((d) => ({ d, score: 1 - d.distance + keywordBoost(query, d) }))
     .sort((a, b) => b.score - a.score)
     .slice(0, topK);
-  const docs = ranked.map((x) => x.d);
 
   log.info(
     {
@@ -228,7 +253,30 @@ export async function retrieve(query: string, topK = config.ragTopK): Promise<Re
     },
     "RAG retrieve",
   );
-  return docs;
+  return ranked.map((x) => x.d);
+}
+
+/** 關鍵字索引快取 5 分鐘（景點資料不常變；後台修改後最慢 5 分鐘反映在備援搜尋） */
+let bm25: { at: number; index: Bm25Index<PublicDestination> } | null = null;
+async function keywordIndex(): Promise<Bm25Index<PublicDestination>> {
+  if (bm25 && Date.now() - bm25.at < 5 * 60_000) return bm25.index;
+  const list = await listDestinations();
+  bm25 = { at: Date.now(), index: buildBm25(list, (d) => toDocumentText(d)) };
+  return bm25.index;
+}
+
+/** 關鍵字檢索：BM25 分數正規化到 0–1，再加上同樣的地區範圍與關鍵字加權 */
+export async function keywordRetrieve(query: string, topK = config.ragTopK): Promise<RetrievedDoc[]> {
+  const index = await keywordIndex();
+  const scope = scopeCountries(query);
+  const scored = index.score(query).filter((x) => !scope || scope.includes(x.item.country));
+  const max = Math.max(...scored.map((x) => x.score), 0) || 1;
+  return scored
+    .map((x) => ({ d: x.item, score: x.score / max + keywordBoost(query, x.item) }))
+    .filter((x) => x.score > 0 || scope)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, topK)
+    .map((x) => ({ ...x.d, distance: 1 - Math.min(x.score, 1) }));
 }
 
 export type PublicDestination = Destination & { id: string };

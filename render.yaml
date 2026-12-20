@@ -5,13 +5,13 @@ services:
   - type: web
     name: travel-llm
     runtime: node
-    plan: free # 記憶體 512 MB；AI 功能載入 embedding 模型後可能不夠，見 docs/CICD.md「記憶體與方案」
+    plan: free # 記憶體 512 MB；embedding 改用 Gemini API 後，實測峰值遠低於上限（見 docs/CICD.md「記憶體與方案」）
     region: singapore # 離台灣最近；建立後不能更改
     branch: main
     # GitHub 上的 CI（lint、型別、單元測試、啟動測試）全部通過才部署
     autoDeployTrigger: checksPass
-    # 預先下載 embedding 模型；失敗不影響部署（執行時第一次用到會再下載）
-    buildCommand: npm ci && (npm run warmup || echo "embedding warmup skipped")
+    buildCommand: npm ci
+    # 單一 Node 程序（不開多個 worker）；JS heap 上限 256 MB，見 package.json 的 start
     startCommand: npm start
     # 新版本這個網址回 200 才會切換流量；失敗時舊版本繼續服務（零停機）
     healthCheckPath: /api/health

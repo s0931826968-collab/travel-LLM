@@ -9,7 +9,7 @@
 2. [技術選型與理由](#2-技術選型與理由)
 3. [專案結構（可直接照抄）](#3-專案結構可直接照抄)
 4. [LLM 設定：Google Gemini](#4-llm-設定google-gemini)
-5. [RAG 設定：本機 embedding + Firestore 向量搜尋](#5-rag-設定本機-embedding--firestore-向量搜尋)
+5. [RAG 設定：Gemini Embedding + Firestore 向量搜尋](#5-rag-設定gemini-embedding--firestore-向量搜尋)
 6. [讓 AI 不亂編：防幻覺設計](#6-讓-ai-不亂編防幻覺設計)
 7. [Firebase 設定：資料庫、權限、Google 登入](#7-firebase-設定資料庫權限google-登入)
 8. [資料管線：匯入、補資料、匯出、Migration](#8-資料管線匯入補資料匯出migration)
@@ -38,8 +38,8 @@
 └──┬─────────────┬─────────────────┬──────────────────┬──────────────┘
    │             │                 │                  │
    ▼             ▼                 ▼                  ▼
-本機 Embedding   Firestore          Google Gemini       外部免費 API
-(transformers.js) 資料＋向量索引     (@google/genai)     OSM Nominatim / Wikimedia / Open-Meteo
+Gemini Embedding Firestore          Google Gemini       外部免費 API
+(失敗→關鍵字BM25) 資料＋向量索引     (@google/genai)     OSM Nominatim / Wikimedia / Open-Meteo
 384 維            findNearest
 ```
 
@@ -58,7 +58,7 @@
 | 後端 | Node.js 20+、TypeScript、Express 5、以 `tsx` 執行 | 不用編譯步驟，`tsx watch` 改檔自動重啟 |
 | 驗證 | zod | 請求內容、AI 回傳的 JSON 都用同一套 schema 驗證 |
 | LLM | Google Gemini（`@google/genai`） | 有免費額度；支援串流、思考等級、JSON Schema 結構化輸出 |
-| Embedding | `@huggingface/transformers` + `Xenova/paraphrase-multilingual-MiniLM-L12-v2` | **本機執行、免金鑰、免費**，支援中文，384 維 |
+| Embedding | Gemini Embedding API（`gemini-embedding-001`，`outputDimensionality: 384`） | 伺服器不載入模型，記憶體小，部署在 512 MB 免費方案也不會爆；沿用 `GEMINI_API_KEY`；失敗時改用關鍵字 BM25 |
 | 資料庫 | Firebase Firestore（Admin SDK） | 免架伺服器，內建向量搜尋 `findNearest` |
 | 登入 | Firebase Authentication（Google） | 前端拿 ID Token，後端 `verifyIdToken` |
 | Log | pino + pino-http + pino-pretty | 終端機彩色＋JSON 檔案，request id、耗時 |
@@ -78,7 +78,8 @@
 │   ├── logger.ts        # pino：終端機 + logs/app.log + logs/error.log
 │   ├── firebase.ts      # Admin SDK 初始化（支援模擬器）
 │   ├── auth.ts          # 驗證 Firebase ID Token 的 middleware
-│   ├── embeddings.ts    # 本機 embedding
+│   ├── embeddings.ts    # Gemini Embedding（逾時、重試）
+│   ├── keywordSearch.ts # 關鍵字 BM25（Embedding 失敗時的備援）
 │   ├── rag.ts           # 資料 schema、文件文字、向量寫入、混合檢索
 │   ├── llm.ts           # 問答：system prompt、串流
 │   ├── plan.ts          # 結構化輸出：JSON Schema、驗證、修正
@@ -251,19 +252,28 @@ export const isTransient = (err: unknown) => err instanceof ApiError && (err.sta
 
 ---
 
-## 5. RAG 設定：本機 embedding + Firestore 向量搜尋
+## 5. RAG 設定：Gemini Embedding + Firestore 向量搜尋
 
-### 5.1 Embedding（本機、免費）
+### 5.1 Embedding（Gemini API）
 
 ```ts
-import { pipeline } from "@huggingface/transformers";
-const extractor = await pipeline("feature-extraction", "Xenova/paraphrase-multilingual-MiniLM-L12-v2", { dtype: "q8" });
-const out = await extractor(text, { pooling: "mean", normalize: true });
-const vector = Array.from(out.data as Float32Array);   // 384 維
+const res = await ai.models.embedContent({
+  model: "gemini-embedding-001",
+  contents: [text],                       // 一次可以多筆
+  config: {
+    taskType: "RETRIEVAL_DOCUMENT",        // 使用者問題用 RETRIEVAL_QUERY
+    outputDimensionality: 384,
+    abortSignal: AbortSignal.timeout(10_000),
+  },
+});
+const v = res.embeddings![0].values!;
+const n = Math.hypot(...v);
+const vector = v.map((x) => x / n);       // 縮減維度後要自己正規化
 ```
 
-- 第一次會下載約 120MB 模型，之後快取。
-- **換模型 = 換維度**：要同步改索引維度並重新匯入全部資料。
+- **不要用本機模型**（`@huggingface/transformers`）：第一次使用就多佔約 500 MB 記憶體，部署在 Render 免費方案（512 MB）會被強制重啟。
+- 要有逾時、有限次數重試（429／5xx）；仍失敗就改用記憶體內的關鍵字 BM25 檢索（中文用二元組分詞），見本專案 `src/keywordSearch.ts`、`src/rag.ts`。
+- **換模型 = 換向量**：寫可回復的 migration 重新產生全部向量（本專案 `npm run migrate:embeddings`）；維度不同時還要改索引。
 
 ### 5.2 寫入 Firestore
 

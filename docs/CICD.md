@@ -263,21 +263,35 @@ git push origin main           # CI 通過後自動部署
 
 ## 記憶體與方案
 
-Render 免費方案只有 **512 MB 記憶體**。
+Render 免費方案只有 **512 MB 記憶體**，超過會被強制重啟，使用者看到 502。
 
-- 只瀏覽網站：伺服器用量約 150–250 MB，沒有問題。
-- AI 行程規劃、旅遊問答、後台新增景點：這些功能要載入 embedding 模型（約多 400 MB），在本機實測整個程式超過 550 MB。
-  - 所以在免費方案上，第一次使用 AI 時有可能因為記憶體不足被重新啟動。
-  - 程式已經改成「用到時才載入模型」，平常瀏覽不受影響。
+**曾經發生過的問題**：原本 AI 檢索用本機 embedding 模型，第一次提問時要多載入約 500 MB，伺服器因此被重啟。現在已改成：
 
-如果 Render Logs 出現 `Out of memory`，有兩個選擇：
+- **Embedding 改用 Gemini API**，伺服器不載入任何模型。API 失敗或逾時時自動改用關鍵字搜尋，AI 助理照常回答。
+- **AI 同時最多處理 3 個請求**，其餘排隊；排隊太多，或記憶體超過 450 MB 時，回覆「目前使用人數較多」，而不是讓伺服器當掉。
+- **單一 Node 程序**，JS heap 上限 256 MB（`npm start`）。
 
-1. 到 Render → Settings → **Instance Type** 升級到 2 GB 以上的方案。
-2. 把 embedding 改用雲端 API（例如 Gemini 的 embedding），伺服器就不用載入模型。
-   - 這需要重新產生所有景點的向量，並修改 Firestore 向量索引的維度，屬於資料庫 migration。
-   - 要做的時候，先用 `npm run export` 備份。
+本機實測（`npm run test:stability`：連續 20 題、5 題同時、2 次行程規劃）：
 
-管理後台的「系統狀態」會顯示目前的記憶體用量。
+| | 修改前 | 修改後 |
+|---|---|---|
+| 啟動後 | 246 MB | 195 MB |
+| 第一個問題後 | **769 MB**（超過上限） | 232 MB |
+| 整個測試的峰值 | 769 MB | **249 MB** |
+
+這些是 Windows 上量到的數字，Linux（Render）通常會再低一些。
+
+**怎麼監控**
+
+- 後台「系統狀態」顯示目前用量與啟動後的峰值。
+- Render Logs 每 10 分鐘有一筆 `Memory` 紀錄。超過 400 MB 會出現 `Memory above warning threshold` 警告；因為記憶體而拒絕請求時，會出現 `AI busy, request rejected`。
+
+**如果又出現 `Out of memory`**
+
+先看 log 是哪個功能造成的，不要直接升級方案。暫時的處理方式有兩種：
+
+- 把 `AI_MAX_CONCURRENCY` 調成 `2`。
+- 把 `MEMORY_REJECT_MB` 調低。
 
 ---
 

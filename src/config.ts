@@ -3,8 +3,16 @@ import "dotenv/config";
 export const config = {
   port: Number(process.env.PORT ?? 3000),
   geminiModel: process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite",
-  embeddingModel:
-    process.env.EMBEDDING_MODEL ?? "Xenova/paraphrase-multilingual-MiniLM-L12-v2",
+  /** Gemini Embedding 模型（舊的 EMBEDDING_MODEL 是本機模型名稱，已不使用） */
+  embeddingModel: process.env.GEMINI_EMBEDDING_MODEL ?? "gemini-embedding-001",
+  embeddingTimeoutMs: Number(process.env.EMBEDDING_TIMEOUT_MS ?? 10_000),
+  embeddingRetries: Number(process.env.EMBEDDING_RETRIES ?? 2),
+  /** AI 同時處理的請求數與排隊上限（免費方案 0.1 CPU、512 MB，避免同時太多請求） */
+  aiMaxConcurrency: Number(process.env.AI_MAX_CONCURRENCY ?? 3),
+  aiMaxQueue: Number(process.env.AI_MAX_QUEUE ?? 10),
+  aiQueueWaitMs: Number(process.env.AI_QUEUE_WAIT_MS ?? 20_000),
+  /** 記憶體超過這個值時暫停接受新的 AI 請求（MB），保護伺服器不被強制重啟 */
+  memoryRejectMB: Number(process.env.MEMORY_REJECT_MB ?? 450),
   // 思考程度：MINIMAL / LOW / MEDIUM / HIGH，越高越慢但推理越深
   geminiThinkingLevel: (process.env.GEMINI_THINKING_LEVEL ?? "LOW").toUpperCase(),
   ragTopK: Number(process.env.RAG_TOP_K ?? 4),

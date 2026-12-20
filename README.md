@@ -28,7 +28,7 @@
 - 🌙 深色模式、RWD（桌機三欄／平板／手機分頁＋底部導覽）、鍵盤操作與螢幕閱讀器標示
 - 🔎 全站搜尋（按 `/` 或 Ctrl+K）
 - 📝 **Log 系統**：終端機彩色 log + `logs/app.log`（JSON）+ `logs/error.log`；每個 API 請求都有 request id、耗時、狀態碼；RAG 命中結果與 Gemini token 用量也會記錄
-- 🔎 **混合檢索**：向量搜尋（本機 embedding + Firestore `findNearest`）之外，問題提到洲別、區域或國家時只保留該範圍的景點，並依標籤、主題、族群、預算關鍵字加權重新排序（`src/rag.ts`）
+- 🔎 **混合檢索**：向量搜尋（Gemini Embedding + Firestore `findNearest`）之外，問題提到洲別、區域或國家時只保留該範圍的景點，並依標籤、主題、族群、預算關鍵字加權重新排序（`src/rag.ts`）
 - 🛡️ **資料真實性**：景點座標與照片只來自資料庫（OpenStreetMap／Wikimedia），而且只有活動就是該景點本身時才套用（不會把城市中心座標當成館內景點的位置），AI 給的費用與交通時間一律標示「AI 估算」；AI 行程中不在資料庫的地點，才用 OpenStreetMap Nominatim 定位，找不到就標示「無法定位」
 
 ### 會員與雲端資料
@@ -75,7 +75,8 @@
    ┌──────────┼──────────────────────┐
    ▼          ▼                      ▼
 1. Embedding  2. 向量檢索             3. 生成回答
- (本機模型)    Firestore findNearest    Gemini API (串流)
+ Gemini API    Firestore findNearest    Gemini API (串流)
+ (失敗時改用關鍵字 BM25)
               │                      │
               └──── 4. 對話紀錄寫回 Firestore (chats/)
 ```
@@ -84,7 +85,7 @@
 |---|---|
 | 後端 | Node.js 20+、TypeScript、Express 5（以 `tsx` 執行） |
 | LLM | Google Gemini（`@google/genai`，預設模型 `gemini-3.5-flash-lite`） |
-| Embedding | `@huggingface/transformers`，模型 `paraphrase-multilingual-MiniLM-L12-v2`（384 維，支援中文，在本機執行、不需金鑰） |
+| Embedding | Gemini Embedding API（`gemini-embedding-001`，輸出 384 維、正規化；沿用 `GEMINI_API_KEY`）。API 失敗或逾時時自動改用記憶體內的關鍵字檢索（BM25），不載入本機模型 |
 | 資料庫 / 向量庫 | Firebase Firestore（Admin SDK + Vector Search） |
 | Log | pino、pino-http、pino-pretty |
 | 前端 | 原生 HTML / CSS / ES Modules（不需建置），Lucide 圖示、Leaflet 地圖、SortableJS 拖曳 |
@@ -104,7 +105,10 @@
 │   ├── seedData.ts      # 讀取景點 JSON（匯入／備份用）
 │   ├── auth.ts          # 驗證 Firebase ID Token（Google 登入）
 │   ├── users.ts         # 會員資料：收藏、行程、第一次登入的資料合併
-│   ├── embeddings.ts    # 本機 embedding 模型
+│   ├── embeddings.ts    # Gemini Embedding（逾時、重試、查詢快取）
+│   ├── keywordSearch.ts # 關鍵字檢索 BM25（Embedding 失敗時的備援）
+│   ├── concurrency.ts   # AI 同時處理數上限與記憶體保護
+│   ├── memory.ts        # 記憶體監控（峰值、超過警戒值寫 log）
 │   ├── errors.ts        # Gemini 錯誤 → 中文訊息、暫時性錯誤判斷
 │   ├── rateLimit.ts     # 簡易 API 頻率限制
 │   ├── firebase.ts      # Firebase Admin 初始化
@@ -198,7 +202,7 @@ gcloud firestore indexes composite create \
 npm run seed
 ```
 
-第一次執行會下載 embedding 模型（約 120MB，之後會快取）。之後修改景點請直接改 Firestore（Firebase Console 或 `POST /api/destinations`），再用 `npm run export` 更新 JSON 備份。
+Embedding 由 Gemini API 產生，不需要下載模型。之後修改景點請直接改 Firestore（Firebase Console 或 `POST /api/destinations`），再用 `npm run export` 更新 JSON 備份。
 
 > **已經有舊版資料庫？** 改用 migration（見下方「資料庫 Migration」），會先備份再更新，不會刪除任何資料。
 
@@ -243,6 +247,7 @@ npm start
 | `npm test` | 單元測試（篩選、推薦、格式化、分享、行程驗證） |
 | `npm run test:smoke` | 瀏覽器冒煙測試：所有頁面 × 桌機／平板／手機（需先啟動伺服器） |
 | `npm run test:e2e` | 瀏覽器端對端測試（會實際呼叫 Gemini，需先啟動伺服器） |
+| `npm run test:stability` | AI 穩定性與記憶體測試：連續 20 個問題、5 個同時提問、2 次行程規劃，檢查沒有重啟、記憶體峰值 < 400 MB，結果存到 `logs/stability-LABEL.json`（會呼叫 Gemini 約 27 次；伺服器需以 `ADMIN_EMAILS=e2e-admin@example.com AI_RATE_PER_MIN=200` 啟動） |
 | `npm run test:import` | 一鍵匯入測試：搜尋草稿、排除重複、新增 2 筆後不再出現、後台畫面，結束後刪除測試景點與帳號（會呼叫 2 次 Gemini embedding；伺服器需以 `ADMIN_EMAILS=e2e-admin@example.com` 啟動） |
 | `npm run test:accounts` | 帳號管理測試：等級、功能開關、每日次數、指派管理員、停用、刪除與保護規則，結束後刪除測試帳號並還原等級設定（伺服器需以 `ADMIN_EMAILS=e2e-admin@example.com` 啟動，執行約 1 分鐘） |
 | `npm run test:admin` | 管理後台測試：權限、新增、編輯、精選、回收桶與還原，結束後刪除測試資料（伺服器需以 `ADMIN_EMAILS=e2e-admin@example.com` 啟動） |
@@ -271,6 +276,8 @@ npm run migrate                # 備份 → 合併更新
 - 執行前會把整個 `destinations` 集合（含向量）備份到 `backups/destinations-時間.json`。
 - 使用 merge 更新：只新增或更新欄位，不刪除文件，也不刪除你自己加的欄位或景點。
 - 還原：`npm run migrate:rollback -- backups/destinations-時間.json`，會把每筆文件完整還原成備份時的內容。
+
+**Embedding 改用 Gemini**（`npm run migrate:embeddings`）：原本的本機模型在第一次提問時會多佔約 500 MB 記憶體，部署在 Render 免費方案（512 MB）會被強制重啟（502）。改用 Gemini Embedding API，輸出同樣 384 維，Firestore 索引不用重建。腳本會先完整備份、舊向量保留在 `embeddingLegacy` 欄位、已轉換的略過（可重複執行）；換回舊向量：`npm run migrate:embeddings:rollback`，完整還原：`npm run migrate:rollback -- 備份檔`。
 
 **v3**：Firestore 成為景點資料的唯一來源。原本只存在 JSON 的查詢關鍵字（`geoQuery`、`wikiTitle`、`wikiTitleEn`）寫入每個景點的 `lookup` 欄位；`npm run enrich` 改為直接讀寫資料庫；JSON 檔改由 `npm run export` 匯出。同樣先備份、只用 merge 寫入。
 
@@ -304,7 +311,11 @@ firebase emulators:start --only firestore
 | `GOOGLE_APPLICATION_CREDENTIALS` | Firebase 服務帳戶 JSON 路徑 | — |
 | `FIREBASE_PROJECT_ID` | Firebase 專案 ID | — |
 | `FIRESTORE_EMULATOR_HOST` | 設定後改連本機模擬器 | — |
-| `EMBEDDING_MODEL` | Embedding 模型（更換後需同步修改索引維度並重新 seed） | `Xenova/paraphrase-multilingual-MiniLM-L12-v2` |
+| `GEMINI_EMBEDDING_MODEL` | Gemini Embedding 模型（輸出固定 384 維，對應 Firestore 索引；更換模型後要執行 `npm run migrate:embeddings -- --force`） | `gemini-embedding-001` |
+| `EMBEDDING_TIMEOUT_MS`／`EMBEDDING_RETRIES` | Embedding 每次呼叫的逾時與重試次數；仍失敗就改用關鍵字檢索 | `10000`／`2` |
+| `AI_MAX_CONCURRENCY`／`AI_MAX_QUEUE`／`AI_QUEUE_WAIT_MS` | AI 同時處理數、排隊上限、最久等待；超過回「目前使用人數較多」（503） | `3`／`10`／`20000` |
+| `MEMORY_REJECT_MB`／`MEMORY_WARN_MB` | 記憶體超過多少 MB 暫停接受新的 AI 請求／寫警告 log | `450`／`400` |
+| `AI_RATE_PER_MIN` | 每個 IP 每分鐘最多幾次 AI 請求 | `20` |
 | `RAG_TOP_K` | 每次檢索幾筆景點 | `4` |
 | `PORT` | 伺服器埠號 | `3000` |
 | `LOG_LEVEL` | `trace` / `debug` / `info` / `warn` / `error` | `info` |
@@ -417,7 +428,9 @@ destinations/{id}
   image{url,credit,license,sourceUrl}               # Wikimedia Commons
   featured, featuredOrder                           # 首頁精選（管理後台設定）
   lookup{geoQuery,wikiTitle,wikiTitleEn,wikidata?}  # 給 npm run enrich 用，不在公開 API；wikidata＝一鍵匯入的來源項目
-  text, embedding(Vector 384)                       # RAG 檢索用
+  text, embedding(Vector 384)                       # RAG 檢索用（Gemini Embedding）
+  embeddingModel                                    # 產生向量的模型，例如 gemini-embedding-001
+  embeddingLegacy?, embeddingLegacyModel?           # 遷移前的舊向量（還原用）
   schemaVersion(3), updatedAt
 
 users/{uid}
@@ -508,6 +521,6 @@ git push -u origin main
 
 ## 費用說明
 
-- Embedding 在本機執行，不收費。
+- Embedding 使用 Gemini API（`gemini-embedding-001`），在免費額度內不收費；使用者問題的向量有快取，同樣的問題不會重複呼叫。
 - Gemini API 有免費額度，超過後依 token 計費；每次對話的用量記錄在 log 與 Firestore 的 `usage` 欄位。
 - Firestore 有免費額度，小型專案通常足夠。

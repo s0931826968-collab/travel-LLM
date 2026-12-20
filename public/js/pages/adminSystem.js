@@ -36,7 +36,7 @@ export function SystemPanel() {
       h("table", { class: "admin-system-table" }, h("tbody", null,
         row("目前版本", s.commit ? h("a", { href: `${REPO}/commit/${s.commit}`, target: "_blank", rel: "noopener" }, h("code", null, s.commit.slice(0, 7))) : "本機開發（沒有部署版本）"),
         row("已運作", duration(s.uptimeSec), "重新部署或重新啟動後會從 0 開始"),
-        row("記憶體", `${s.memoryMB.rss} MB（JS ${s.memoryMB.heapUsed} MB）`, s.onRender ? "Render 免費方案上限 512 MB，長期超過 450 MB 建議升級方案" : null),
+        row("記憶體", `目前 ${s.memoryMB.rss} MB（JS ${s.memoryMB.heapUsed} MB）・啟動後峰值 ${s.memoryMB.peak ?? "—"} MB`, s.onRender ? "Render 免費方案上限 512 MB，峰值超過 400 MB 會在 log 留下警告" : null),
         row("Node.js", s.node),
         row("維護模式", s.maintenance ? "開啟" : "關閉", "在 Render 的 Environment 設定 MAINTENANCE_MODE"),
         row("代理設定", `TRUST_PROXY = ${JSON.stringify(s.trustProxy)}`,

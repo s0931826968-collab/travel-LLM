@@ -31,7 +31,7 @@
 ## 技術（沒特別說就用這套）
 - 後端：Node.js + TypeScript（tsx 執行）+ Express 5 + zod + pino log
 - LLM：Google Gemini（@google/genai），模型先用 gemini-3.5-flash-lite、thinkingLevel LOW；問答用串流 SSE，結構化結果用 responseJsonSchema
-- RAG：本機 embedding（@huggingface/transformers，paraphrase-multilingual-MiniLM-L12-v2，384 維）＋ Firestore findNearest；必要時加關鍵字混合排序
+- RAG：Gemini Embedding API（gemini-embedding-001，outputDimensionality 384，自行正規化）＋ Firestore findNearest；Embedding 失敗時改用關鍵字 BM25；不要在伺服器跑本機 ML 模型（免費主機 512 MB 會爆）
 - 資料庫：Firebase Firestore（Admin SDK 只在後端、規則全部拒絕）；登入用 Firebase Auth Google
 - 前端：原生 HTML/CSS/ES Modules，不用建置工具；需要時用 Leaflet、Lucide、SortableJS
 - 測試：node:test、ESLint、playwright-core（用本機 Edge）
@@ -74,7 +74,7 @@
 做一個「{專案名稱}」：{一句話目標}。
 功能：{1. … 2. … 3. …}
 資料：{內容與來源}
-技術用 README 的預設（Node+TS+Express、Gemini flash-lite、本機 embedding + Firestore 向量搜尋、原生前端）。
+技術用 README 的預設（Node+TS+Express、Gemini flash-lite、Gemini Embedding + Firestore 向量搜尋、原生前端）。
 不捏造事實資料、密鑰只在後端、繁體中文介面、模組化、要有 log／測試／README、每階段 commit。
 需要我手動設定的步驟請一步一步帶我做。完成後回報：功能、檔案、套件、資料庫、環境變數、啟動方式、測試結果、未完成項目。
 ```

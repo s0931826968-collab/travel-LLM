@@ -14,7 +14,30 @@ export function aiErrorMessage(err: unknown): string {
   return "伺服器發生錯誤，請稍後再試。";
 }
 
-/** Gemini 暫時性錯誤（伺服器忙碌），值得稍後重試一次 */
+/** Gemini 暫時性錯誤（額度暫時用完 429、伺服器忙碌 5xx），值得稍後重試 */
 export function isTransient(err: unknown): boolean {
-  return err instanceof ApiError && (err.status === 500 || err.status === 503);
+  return err instanceof ApiError && (err.status === 429 || err.status >= 500);
+}
+
+/**
+ * 有限次數重試＋指數退避（預設最多重試 2 次：約 2 秒、6 秒後）。
+ * 只重試暫時性錯誤；使用者離開或逾時（signal 中止）就立刻停止。
+ */
+export async function withRetry<T>(
+  fn: () => Promise<T>,
+  { signal, retries = 2, baseMs = 2000, onRetry }: { signal?: AbortSignal; retries?: number; baseMs?: number; onRetry?: (err: unknown, attempt: number, waitMs: number) => void } = {},
+): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fn();
+    } catch (err) {
+      if (attempt >= retries || !isTransient(err) || signal?.aborted) throw err;
+      const waitMs = baseMs * 3 ** attempt + Math.random() * 300;
+      onRetry?.(err, attempt + 1, Math.round(waitMs));
+      await new Promise<void>((resolve, reject) => {
+        const t = setTimeout(resolve, waitMs);
+        signal?.addEventListener("abort", () => { clearTimeout(t); reject(signal.reason); }, { once: true });
+      });
+    }
+  }
 }

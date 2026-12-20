@@ -12,6 +12,8 @@ import { aiErrorMessage } from "./errors.js";
 import { geocode, reverseGeocode } from "./geocode.js";
 import { streamAnswer } from "./llm.js";
 import { logger } from "./logger.js";
+import { memorySnapshot, startMemoryMonitor } from "./memory.js";
+import { BusyError, createLimiter } from "./concurrency.js";
 import { generatePlan, PlanSchema } from "./plan.js";
 import { rateLimit } from "./rateLimit.js";
 import { ProfileSchema, StateSchema, TripSchema, deleteAccount, deleteTrip, deleteUserData, importLocal, loadUser, saveState, saveTrip, updateProfile } from "./users.js";
@@ -65,7 +67,28 @@ app.use("/vendor/leaflet", express.static("node_modules/leaflet/dist"));
 app.use("/vendor/sortablejs", express.static("node_modules/sortablejs"));
 app.use("/vendor/lucide", express.static("node_modules/lucide/dist/umd"));
 
-const aiLimiter = rateLimit({ windowMs: 60_000, max: 20 });
+// AI 每個 IP 每分鐘上限（預設 20；壓力測試時可用 AI_RATE_PER_MIN 調高）
+const aiLimiter = rateLimit({ windowMs: 60_000, max: Number(process.env.AI_RATE_PER_MIN ?? 20) });
+/** AI 同時處理數上限＋記憶體保護（見 src/concurrency.ts） */
+const aiSlots = createLimiter({
+  max: config.aiMaxConcurrency,
+  maxQueue: config.aiMaxQueue,
+  waitMs: config.aiQueueWaitMs,
+  memoryOk: () => memorySnapshot().rssMB < config.memoryRejectMB,
+});
+const BUSY_MESSAGE = "目前使用人數較多，請稍等幾秒再試一次。";
+/** 取得 AI 處理名額；忙碌時回 503（還沒開始串流，所以可以回 JSON） */
+async function takeAiSlot(req: Request, res: Response): Promise<(() => void) | null> {
+  try {
+    return await aiSlots.acquire();
+  } catch (err) {
+    if (!(err instanceof BusyError)) throw err;
+    req.log.warn({ reason: err.reason, ...aiSlots.stats(), memory: memorySnapshot() }, "AI busy, request rejected");
+    res.setHeader("Retry-After", "5");
+    res.status(503).json({ error: BUSY_MESSAGE, code: "busy" });
+    return null;
+  }
+}
 const geoLimiter = rateLimit({ windowMs: 60_000, max: 120 });
 const userLimiter = rateLimit({ windowMs: 60_000, max: 240 });
 const adminLimiter = rateLimit({ windowMs: 60_000, max: 120 });
@@ -163,9 +186,11 @@ app.post("/api/plan", aiLimiter, optionalUser, aiGate("plan"), async (req, res) 
     res.status(400).json({ error: "請描述想去的地方或旅遊需求" });
     return;
   }
+  const release = await takeAiSlot(req, res);
+  if (!release) return;
   try {
     const query = [body.currentPlan?.destination, body.request, body.instruction].filter(Boolean).join(" ");
-    const [docs, all] = await Promise.all([retrieve(query), allDestinations()]);
+    const [{ docs }, all] = await Promise.all([retrieve(query), allDestinations()]);
     const known = new Map(all.map((d) => [d.id, d]));
     const result = await generatePlan(body, docs, known, AbortSignal.timeout(90_000));
     res.json({
@@ -177,6 +202,8 @@ app.post("/api/plan", aiLimiter, optionalUser, aiGate("plan"), async (req, res) 
   } catch (err) {
     req.log.error({ err }, "Plan failed");
     res.status(502).json({ error: aiErrorMessage(err) });
+  } finally {
+    release();
   }
 });
 
@@ -238,6 +265,8 @@ app.post("/api/chat", aiLimiter, optionalUser, aiGate("chat"), async (req, res) 
   }
   const { message, history } = parsed.data;
   const sessionId = parsed.data.sessionId ?? randomUUID();
+  const release = await takeAiSlot(req, res);
+  if (!release) return;
 
   res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
   res.setHeader("Cache-Control", "no-cache");
@@ -252,9 +281,10 @@ app.post("/api/chat", aiLimiter, optionalUser, aiGate("chat"), async (req, res) 
 
   try {
     // 1) Retrieve：向量檢索相關景點
-    const docs = await retrieve(message);
+    const { docs, mode } = await retrieve(message);
     send("sources", {
       sessionId,
+      degraded: mode === "keyword",
       sources: docs.map(({ id, name, city, country }) => ({ id, name, city, country })),
     });
 
@@ -290,6 +320,7 @@ app.post("/api/chat", aiLimiter, optionalUser, aiGate("chat"), async (req, res) 
     const msg = aiErrorMessage(err);
     send("error", { error: msg });
   } finally {
+    release();
     res.end();
   }
 });
@@ -416,6 +447,7 @@ app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
 });
 
 app.listen(config.port, () => {
+  startMemoryMonitor();
   logger.info(`🌏 Travel RAG server running at http://localhost:${config.port}`);
 });
 
