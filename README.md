@@ -38,6 +38,15 @@
 - 未登入也能使用全部功能，資料只存在這個瀏覽器
 - 前端不直接存取資料庫：瀏覽器把 Google 登入的 ID Token 交給後端，後端驗證後才讀寫 `users/{uid}`（Firestore 安全規則維持全部拒絕）
 
+### 管理後台（`#/admin`）
+- 🛠️ **景點新刪改查**：搜尋、依洲別篩選、新增、編輯（含月份、天數、類型、族群、標籤等欄位驗證）；儲存時自動重新產生向量，AI 回答立即使用新內容
+- ⭐ **首頁精選**：決定首頁「精選目的地」顯示哪些景點與順序（最多 24 個，首頁顯示前 8 個），附首頁預覽；沒有設定時維持自動挑選
+- 🗑️ **回收桶**：刪除＝移到 `destinationsTrash`（含向量），可隨時還原，不會直接刪除資料
+- 📍 座標與照片不能手動輸入：按「查詢」從 OpenStreetMap、Wikimedia Commons 取得，預覽確認後才套用（含作者與授權）
+- 🔒 只有 `ADMIN_EMAILS` 名單中、經 Google 驗證的 Email 可以進入；權限在後端檢查，一般會員呼叫管理 API 會得到 403
+
+**設定管理員**：在 `.env` 加上 `ADMIN_EMAILS=你的Gmail`（多個用逗號分隔），重新啟動伺服器，用該 Gmail 登入後，帳號選單會出現「管理後台」。
+
 ## 架構
 
 ```
@@ -217,6 +226,7 @@ npm start
 | `npm test` | 單元測試（篩選、推薦、格式化、分享、行程驗證） |
 | `npm run test:smoke` | 瀏覽器冒煙測試：所有頁面 × 桌機／平板／手機（需先啟動伺服器） |
 | `npm run test:e2e` | 瀏覽器端對端測試（會實際呼叫 Gemini，需先啟動伺服器） |
+| `npm run test:admin` | 管理後台測試：權限、新增、編輯、精選、回收桶與還原，結束後刪除測試資料（伺服器需以 `ADMIN_EMAILS=e2e-admin@example.com` 啟動） |
 | `npm run test:sync` | 雲端同步測試：臨時測試帳號登入 → 資料搬移 → 同步 → 登出 → 還原，結束後刪除測試帳號（需先啟動伺服器並啟用 Authentication） |
 | `npm run models` | 列出可用的 Gemini 模型 |
 
@@ -275,6 +285,7 @@ firebase emulators:start --only firestore
 | `FIREBASE_WEB_API_KEY` | Firebase 網頁設定的 apiKey（Google 登入用；未設定則停用登入） | — |
 | `FIREBASE_AUTH_DOMAIN` | Firebase 網頁設定的 authDomain | `專案ID.firebaseapp.com` |
 | `FIREBASE_APP_ID` | Firebase 網頁設定的 appId | — |
+| `ADMIN_EMAILS` | 管理後台的管理員 Gmail，逗號分隔（需經 Google 驗證） | — |
 
 ## API
 
@@ -283,7 +294,6 @@ firebase emulators:start --only firestore
 | `GET` | `/api/health` | 健康檢查 |
 | `GET` | `/api/destinations` | 列出所有景點（不含向量） |
 | `GET` | `/api/destinations/:id` | 單一景點 |
-| `POST` | `/api/destinations` | 新增景點（會自動產生向量） |
 | `POST` | `/api/chat` | 旅遊問答，回傳 Server-Sent Events 串流 |
 | `POST` | `/api/plan` | 產生或修改結構化行程（JSON） |
 | `POST` | `/api/geocode` | 地點名稱 → 座標（OpenStreetMap Nominatim） |
@@ -297,7 +307,17 @@ firebase emulators:start --only firestore
 | `DELETE` | `/api/me` 🔐 | 刪除自己的所有雲端資料（保留帳號） |
 | `DELETE` | `/api/me/account` 🔐 | 刪除帳號：雲端資料＋Firebase 登入帳號 |
 
+| `GET` | `/api/admin/destinations` 🛡️ | 管理後台：所有景點（含查詢設定、更新時間） |
+| `POST` | `/api/admin/destinations` 🛡️ | 新增景點（`{ id, data, lookup }`，自動產生向量） |
+| `PUT` | `/api/admin/destinations/:id` 🛡️ | 修改景點（保留首頁精選設定） |
+| `DELETE` | `/api/admin/destinations/:id` 🛡️ | 移到回收桶 |
+| `GET` | `/api/admin/trash` 🛡️ | 回收桶列表 |
+| `POST` | `/api/admin/trash/:id/restore` 🛡️ | 從回收桶還原 |
+| `PUT` | `/api/admin/featured` 🛡️ | 設定首頁精選與順序（`{ ids: [...] }`） |
+| `POST` | `/api/admin/lookup` 🛡️ | 從 OpenStreetMap／維基百科查座標與照片（只回傳預覽） |
+
 🔐 需要 `Authorization: Bearer <Firebase ID Token>`；後端只使用 token 裡的 uid，無法讀寫別人的資料。會員 API 每分鐘 240 次。
+🛡️ 另外需要是 `ADMIN_EMAILS` 中的管理員，否則回 403；管理 API 每分鐘 120 次。
 
 AI 相關 API 每個 IP 每分鐘 20 次，定位 API 每分鐘 120 次。
 
@@ -339,7 +359,8 @@ Firestore 是文件資料庫：「集合（collection）」相當於資料表，
 
 | 集合 | 一筆資料代表 | 文件 id | 寫入者 |
 |---|---|---|---|
-| `destinations` | 一個景點 | 景點代碼，例如 `jp-kyoto` | `npm run seed`、`POST /api/destinations`、`npm run enrich` |
+| `destinations` | 一個景點 | 景點代碼，例如 `jp-kyoto` | `npm run seed`、`npm run enrich`、管理後台 |
+| `destinationsTrash` | 管理後台刪除的景點（可還原） | 景點代碼 | 管理後台 |
 | `users` | 一位會員 | Firebase Auth 的 uid | 會員 API（登入後） |
 | `users/{uid}/trips` | 會員的一個行程 | 行程 id | 會員 API |
 | `chats` | 一個 AI 問答對話 | sessionId | `POST /api/chat` |
@@ -352,6 +373,7 @@ destinations/{id}
   months[], days{min,max}, audiences[], categories[], foods[]
   location{lat,lng,displayName,source,sourceUrl}    # OpenStreetMap
   image{url,credit,license,sourceUrl}               # Wikimedia Commons
+  featured, featuredOrder                           # 首頁精選（管理後台設定）
   lookup{geoQuery,wikiTitle,wikiTitleEn}            # 給 npm run enrich 用，不在公開 API
   text, embedding(Vector 384)                       # RAG 檢索用
   schemaVersion(3), updatedAt

@@ -236,7 +236,10 @@ export async function render(page) {
 
   function renderFeatured() {
     if (!dests.length) return;
-    const list = category === "all" ? dests : dests.filter((d) => d.categories?.includes(category));
+    // 管理後台設定的「首頁精選」優先，依排序顯示；沒有設定時維持原本的自動挑選
+    const featured = dests.filter((d) => d.featured).sort((a, b) => (a.featuredOrder ?? 999) - (b.featuredOrder ?? 999));
+    const ordered = [...featured, ...dests.filter((d) => !d.featured)];
+    const list = category === "all" ? (featured.length ? featured : dests) : ordered.filter((d) => d.categories?.includes(category));
     const label = CATEGORIES.find((c) => c.id === category)?.label;
     if (!list.length) {
       mount(featuredGrid, h("div", { style: { gridColumn: "1 / -1" } }, emptyState({ iconName: "search", title: `目前沒有「${label}」主題的景點`, text: "試試其他分類，或到探索頁用更多條件搜尋。", action: h("a", { class: "btn", href: "#/explore" }, "前往探索頁") })));

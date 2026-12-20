@@ -44,6 +44,11 @@ export const DestinationSchema = z.object({
     .object({ url: z.string(), credit: z.string(), license: z.string(), sourceUrl: z.string() })
     .nullable()
     .default(null),
+  // ---- v4 欄位：首頁精選（由管理後台設定） ----
+  /** 是否放在首頁「精選目的地」 */
+  featured: z.boolean().default(false),
+  /** 精選排序，數字小的在前 */
+  featuredOrder: z.number().int().nullable().default(null),
 });
 export type Destination = z.infer<typeof DestinationSchema>;
 

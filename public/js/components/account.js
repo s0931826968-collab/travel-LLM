@@ -60,6 +60,7 @@ export function initAccount() {
         h("div", { class: "account-head" }, h("b", null, displayName(user)), h("span", { class: "xs muted" }, user.email || "")),
         statusEl,
         h("a", { class: "menu-item", href: "#/account", role: "menuitem" }, icon("user-round"), "會員中心"),
+        accountInfo()?.isAdmin ? h("a", { class: "menu-item", href: "#/admin", role: "menuitem" }, icon("settings"), "管理後台") : null,
         h("a", { class: "menu-item", href: "#/trips", role: "menuitem" }, icon("calendar-days"), "我的行程"),
         h("a", { class: "menu-item", href: "#/favorites", role: "menuitem" }, icon("heart"), "我的收藏"),
         h("button", { class: "menu-item", type: "button", role: "menuitem", onClick: () => signOut().then(() => toast("已登出，這台裝置上的個人資料已清除")) }, icon("log-out"), "登出"),

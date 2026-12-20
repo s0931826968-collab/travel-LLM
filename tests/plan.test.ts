@@ -74,7 +74,7 @@ test("混合檢索：地區範圍與關鍵字加權", async () => {
   assert.ok(scopeCountries("想去歐洲")!.includes("葡萄牙"));
   assert.deepEqual(scopeCountries("北美自駕")?.sort(), ["加拿大", "墨西哥", "美國"].sort());
   assert.equal(scopeCountries("推薦海島"), null);
-  const base = { name: "特羅姆瑟", country: "挪威", city: "特羅姆斯郡", tags: ["極光"], bestSeason: "", budget: "高", description: "x", tips: [], months: [], days: null, audiences: ["couple"], categories: ["snow"], foods: [], location: null, image: null };
+  const base = { name: "特羅姆瑟", country: "挪威", city: "特羅姆斯郡", tags: ["極光"], bestSeason: "", budget: "高", description: "x", tips: [], months: [], days: null, audiences: ["couple"], categories: ["snow"], foods: [], location: null, image: null, featured: false, featuredOrder: null };
   assert.ok(keywordBoost("北歐看極光", base) > keywordBoost("北歐美食", base));
   assert.ok(keywordBoost("便宜的美食", { ...base, budget: "低", categories: ["food"] }) > keywordBoost("便宜的美食", { ...base, categories: ["food"] }));
 });

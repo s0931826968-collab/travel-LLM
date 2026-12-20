@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import { getAuth } from "firebase-admin/auth";
+import { config } from "./config.js";
 import "./firebase.js";
 import { childLogger } from "./logger.js";
 
@@ -10,6 +11,7 @@ export interface AuthUser {
   email: string | null;
   name: string | null;
   picture: string | null;
+  emailVerified: boolean;
 }
 
 /**
@@ -21,7 +23,7 @@ export async function requireUser(req: Request, res: Response, next: NextFunctio
   if (!header.startsWith("Bearer ")) return res.status(401).json({ error: "請先登入" });
   try {
     const t = await getAuth().verifyIdToken(header.slice(7));
-    res.locals.user = { uid: t.uid, email: t.email ?? null, name: t.name ?? null, picture: t.picture ?? null } satisfies AuthUser;
+    res.locals.user = { uid: t.uid, email: t.email ?? null, name: t.name ?? null, picture: t.picture ?? null, emailVerified: t.email_verified === true } satisfies AuthUser;
     next();
   } catch (err) {
     log.warn({ err: (err as Error).message }, "Invalid ID token");
@@ -30,3 +32,19 @@ export async function requireUser(req: Request, res: Response, next: NextFunctio
 }
 
 export const userOf = (res: Response) => res.locals.user as AuthUser;
+
+/** 是否為管理員：Email 必須經 Google 驗證，且在 ADMIN_EMAILS 名單中 */
+export const isAdmin = (u: AuthUser | undefined) =>
+  Boolean(u?.email && u.emailVerified && config.adminEmails.includes(u.email.toLowerCase()));
+
+/** 管理後台：先驗證登入，再檢查管理員名單 */
+export function requireAdmin(req: Request, res: Response, next: NextFunction) {
+  requireUser(req, res, () => {
+    const u = userOf(res);
+    if (!isAdmin(u)) {
+      log.warn({ uid: u.uid, email: u.email }, "Admin access denied");
+      return res.status(403).json({ error: "你沒有管理權限" });
+    }
+    next();
+  });
+}

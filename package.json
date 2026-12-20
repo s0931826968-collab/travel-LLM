@@ -18,7 +18,8 @@
     "test:e2e": "node tests/e2e/flow.mjs",
     "migrate:v3": "tsx scripts/migrate-v3.ts",
     "export": "tsx scripts/export.ts",
-    "test:sync": "tsx tests/e2e/sync.ts"
+    "test:sync": "tsx tests/e2e/sync.ts",
+    "test:admin": "tsx tests/e2e/admin.ts"
   },
   "keywords": [],
   "author": "",

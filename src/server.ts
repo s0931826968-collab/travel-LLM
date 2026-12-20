@@ -5,7 +5,8 @@ import { pinoHttp } from "pino-http";
 import { z } from "zod";
 import { COLLECTIONS, config } from "./config.js";
 import { db } from "./firebase.js";
-import { requireUser, userOf } from "./auth.js";
+import { createAdminRouter } from "./admin.js";
+import { isAdmin, requireUser, userOf } from "./auth.js";
 import { aiErrorMessage } from "./errors.js";
 import { geocode } from "./geocode.js";
 import { streamAnswer } from "./llm.js";
@@ -14,11 +15,9 @@ import { generatePlan, PlanSchema } from "./plan.js";
 import { rateLimit } from "./rateLimit.js";
 import { ProfileSchema, StateSchema, TripSchema, deleteAccount, deleteTrip, deleteUserData, importLocal, loadUser, saveState, saveTrip, updateProfile } from "./users.js";
 import {
-  DestinationSchema,
   getDestination,
   listDestinations,
   retrieve,
-  upsertDestination,
   type PublicDestination,
 } from "./rag.js";
 
@@ -50,6 +49,7 @@ app.use("/vendor/lucide", express.static("node_modules/lucide/dist/umd"));
 const aiLimiter = rateLimit({ windowMs: 60_000, max: 20 });
 const geoLimiter = rateLimit({ windowMs: 60_000, max: 120 });
 const userLimiter = rateLimit({ windowMs: 60_000, max: 240 });
+const adminLimiter = rateLimit({ windowMs: 60_000, max: 120 });
 
 /** 景點清單快取 60 秒，減少 Firestore 讀取 */
 let destCache: { at: number; data: PublicDestination[] } | null = null;
@@ -67,21 +67,6 @@ app.get("/api/health", (_req, res) => {
 app.get("/api/destinations", async (_req, res, next) => {
   try {
     res.json(await allDestinations());
-  } catch (err) {
-    next(err);
-  }
-});
-
-app.post("/api/destinations", async (req, res, next) => {
-  try {
-    const parsed = DestinationSchema.safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({ error: "資料格式錯誤", issues: parsed.error.issues });
-      return;
-    }
-    const id = await upsertDestination(parsed.data);
-    destCache = null;
-    res.status(201).json({ id });
   } catch (err) {
     next(err);
   }
@@ -249,13 +234,17 @@ app.get("/api/config", (_req, res) => {
   res.json({ firebase: config.firebaseWeb });
 });
 
+/** 管理後台：景點新刪改查、首頁精選（只有 ADMIN_EMAILS 名單中的帳號可以使用） */
+app.use("/api/admin", adminLimiter, createAdminRouter({ onChange: () => (destCache = null) }));
+
 app.use("/api/me", userLimiter, requireUser);
 
 /** 取得會員的所有資料（第一次呼叫時建立會員文件） */
 app.get("/api/me", async (_req, res, next) => {
   try {
     const u = userOf(res);
-    res.json({ user: u, ...(await loadUser(u)) });
+    const data = await loadUser(u);
+    res.json({ user: u, ...data, account: { ...data.account, isAdmin: isAdmin(u) } });
   } catch (err) {
     next(err);
   }
@@ -268,7 +257,8 @@ app.post("/api/me/import", async (req, res, next) => {
   if (!parsed.success) return res.status(400).json({ error: "資料格式錯誤", issues: parsed.error.issues.slice(0, 5) });
   try {
     const u = userOf(res);
-    res.json({ user: u, ...(await importLocal(u, parsed.data)) });
+    const data = await importLocal(u, parsed.data);
+    res.json({ user: u, ...data, account: { ...data.account, isAdmin: isAdmin(u) } });
   } catch (err) {
     next(err);
   }

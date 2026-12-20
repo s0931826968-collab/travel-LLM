@@ -49,6 +49,17 @@ export const api = {
   deleteMe: () => authed("/api/me", { method: "DELETE" }),
   updateProfile: (body) => authed("/api/me/profile", json("PUT", body)),
   deleteAccount: () => authed("/api/me/account", { method: "DELETE" }),
+  /* ---- 管理後台（需管理員權限） ---- */
+  admin: {
+    list: () => authed("/api/admin/destinations"),
+    create: (body) => authed("/api/admin/destinations", json("POST", body)),
+    update: (id, body) => authed(`/api/admin/destinations/${encodeURIComponent(id)}`, json("PUT", body)),
+    remove: (id) => authed(`/api/admin/destinations/${encodeURIComponent(id)}`, { method: "DELETE" }),
+    trash: () => authed("/api/admin/trash"),
+    restore: (id) => authed(`/api/admin/trash/${encodeURIComponent(id)}/restore`, json("POST", {})),
+    setFeatured: (ids) => authed("/api/admin/featured", json("PUT", { ids })),
+    lookup: (body) => authed("/api/admin/lookup", json("POST", body)),
+  },
 
   /** 所有景點（快取在記憶體，失敗時下次重試） */
   destinations({ refresh = false } = {}) {
