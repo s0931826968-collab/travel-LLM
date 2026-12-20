@@ -29,6 +29,20 @@ function setStatus(s) {
   for (const fn of statusListeners) fn(s);
 }
 
+/** 會員資料（暱稱、加入時間、上次登入）；未登入時為 null */
+let account = null;
+const accountListeners = new Set();
+export const accountInfo = () => account;
+export function onAccount(fn) {
+  accountListeners.add(fn);
+  fn(account);
+  return () => accountListeners.delete(fn);
+}
+function setAccount(a) {
+  account = a;
+  for (const fn of accountListeners) fn(a);
+}
+
 const pickState = (s) => Object.fromEntries(STATE_KEYS.map((k) => [k, s[k]]));
 function apply(fn) {
   applying = true;
@@ -56,6 +70,7 @@ async function handleAuth(user) {
     }
     uid = null;
     synced = new Map();
+    setAccount(null);
     setStatus("signed-out");
     return;
   }
@@ -81,6 +96,7 @@ async function handleAuth(user) {
     apply(() => store.replaceUserData({ ...data.state, trips: data.trips }));
     synced = new Map(data.trips.map((t) => [t.id, t.updatedAt]));
     localStorage.setItem(OWNER_KEY, user.uid);
+    setAccount(data.account ?? null);
     setStatus("synced");
   } catch (err) {
     setStatus("error");
@@ -145,6 +161,27 @@ function fail(err) {
       scheduleTrips();
     }
   }, 30_000);
+}
+
+/** 立即把目前資料寫到雲端（不等待延遲） */
+export async function syncNow() {
+  if (!uid) return;
+  clearTimeout(stateTimer);
+  clearTimeout(tripTimer);
+  await pushState();
+  await pushTrips();
+}
+
+export async function updateNickname(nickname) {
+  const r = await api.updateProfile({ nickname: nickname || null });
+  setAccount({ ...(account ?? {}), nickname: r.nickname });
+}
+
+/** 刪除帳號：雲端資料＋登入帳號（呼叫端之後要登出） */
+export async function deleteAccount() {
+  await api.deleteAccount();
+  synced = new Map();
+  apply(() => store.clearUserData());
 }
 
 /** 刪除雲端資料（帳號本身保留） */

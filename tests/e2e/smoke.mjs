@@ -7,7 +7,7 @@ const BASE = process.env.BASE_URL ?? "http://localhost:3000/";
 // 預設使用本機已安裝的 Edge；可用 BROWSER_CHANNEL=chrome 改用 Chrome
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL ?? "msedge", headless: true });
 const sizes = { desktop: { width: 1440, height: 900 }, tablet: { width: 820, height: 1180 }, mobile: { width: 390, height: 844 } };
-const routes = ["#/", "#/explore", "#/destination/jp-kyoto", "#/planner", "#/trips", "#/favorites", "#/quiz", "#/compare", "#/nope"];
+const routes = ["#/", "#/explore", "#/destination/jp-kyoto", "#/planner", "#/trips", "#/favorites", "#/quiz", "#/compare", "#/account", "#/nope"];
 const problems = [];
 for (const [sname, vp] of Object.entries(sizes)) {
   const ctx = await browser.newContext({ viewport: vp, locale: "zh-TW" });

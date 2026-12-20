@@ -12,7 +12,7 @@ import { streamAnswer } from "./llm.js";
 import { logger } from "./logger.js";
 import { generatePlan, PlanSchema } from "./plan.js";
 import { rateLimit } from "./rateLimit.js";
-import { StateSchema, TripSchema, deleteTrip, deleteUserData, importLocal, loadUser, saveState, saveTrip } from "./users.js";
+import { ProfileSchema, StateSchema, TripSchema, deleteAccount, deleteTrip, deleteUserData, importLocal, loadUser, saveState, saveTrip, updateProfile } from "./users.js";
 import {
   DestinationSchema,
   getDestination,
@@ -300,6 +300,27 @@ app.put("/api/me/trips/:id", async (req, res, next) => {
 app.delete("/api/me/trips/:id", async (req, res, next) => {
   try {
     await deleteTrip(userOf(res).uid, String(req.params.id));
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/** 修改暱稱等會員資料 */
+app.put("/api/me/profile", async (req, res, next) => {
+  const parsed = ProfileSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "暱稱最多 30 個字", issues: parsed.error.issues.slice(0, 5) });
+  try {
+    res.json(await updateProfile(userOf(res).uid, parsed.data));
+  } catch (err) {
+    next(err);
+  }
+});
+
+/** 刪除帳號（雲端資料＋登入帳號，無法復原） */
+app.delete("/api/me/account", async (_req, res, next) => {
+  try {
+    await deleteAccount(userOf(res).uid);
     res.json({ ok: true });
   } catch (err) {
     next(err);

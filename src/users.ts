@@ -4,7 +4,8 @@
  * users/{uid}                 個人資料、收藏、收藏清單、最近瀏覽、偏好、比較清單
  * users/{uid}/trips/{tripId}  我的行程（行程內容、預算、行李清單、規劃對話）
  */
-import { FieldValue } from "firebase-admin/firestore";
+import { getAuth } from "firebase-admin/auth";
+import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { z } from "zod";
 import type { AuthUser } from "./auth.js";
 import { COLLECTIONS } from "./config.js";
@@ -51,8 +52,22 @@ export type Trip = z.infer<typeof TripSchema>;
 const plain = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 
 function profileOf(u: AuthUser) {
-  return { name: u.name, email: u.email, picture: u.picture };
+  return plain({ name: u.name, email: u.email, picture: u.picture });
 }
+
+/** 會員可自行修改的資料 */
+export const ProfileSchema = z.object({
+  nickname: z.string().trim().max(30).nullable(),
+});
+export type ProfileInput = z.infer<typeof ProfileSchema>;
+
+export interface AccountInfo {
+  nickname: string | null;
+  createdAt: number | null;
+  lastLoginAt: number | null;
+}
+
+const millis = (v: unknown) => (v instanceof Timestamp ? v.toMillis() : null);
 
 export async function loadUser(u: AuthUser) {
   const ref = users().doc(u.uid);
@@ -64,9 +79,16 @@ export async function loadUser(u: AuthUser) {
     await ref.set({ profile: profileOf(u), lastLoginAt: FieldValue.serverTimestamp() }, { merge: true });
   }
   const data = snap.data() ?? {};
+  const account: AccountInfo = {
+    nickname: data.profile?.nickname ?? null,
+    // 新會員的 createdAt 剛寫入、還讀不到，用現在時間顯示
+    createdAt: millis(data.createdAt) ?? Date.now(),
+    lastLoginAt: millis(data.lastLoginAt),
+  };
   const state = emptyState();
   for (const k of STATE_KEYS) if (data[k] !== undefined) (state as Record<string, unknown>)[k] = data[k];
   return {
+    account,
     state,
     trips: trips.docs.map((d) => {
       const { serverUpdatedAt: _s, ...t } = d.data();
@@ -85,6 +107,19 @@ export async function saveTrip(uid: string, trip: Trip) {
 
 export async function deleteTrip(uid: string, id: string) {
   await tripsOf(uid).doc(id).delete();
+}
+
+export async function updateProfile(uid: string, input: ProfileInput) {
+  const nickname = input.nickname || null;
+  await users().doc(uid).set({ profile: { nickname }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+  return { nickname };
+}
+
+/** 刪除帳號：雲端資料＋Firebase 登入帳號 */
+export async function deleteAccount(uid: string) {
+  await deleteUserData(uid);
+  await getAuth().deleteUser(uid);
+  log.info({ uid }, "Account deleted");
 }
 
 /** 刪除該會員在雲端的所有資料 */
@@ -131,5 +166,5 @@ export async function importLocal(u: AuthUser, local: { state: UserState; trips:
   const merged = new Map(cloud.trips.map((t) => [t.id, t]));
   for (const t of upload) merged.set(t.id, t);
   log.info({ uid: u.uid, trips: upload.length, favorites: state.favorites.length }, "Imported local data");
-  return { state, trips: [...merged.values()] };
+  return { account: cloud.account, state, trips: [...merged.values()] };
 }

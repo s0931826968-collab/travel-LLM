@@ -92,6 +92,31 @@ try {
   // 6. 不能讀寫別人的資料：API 只用 token 裡的 uid
   const status = await page.evaluate(async () => (await fetch("/api/me", { headers: { Authorization: "Bearer forged" } })).status);
   ok(status === 401, "偽造的 token 會被拒絕");
+
+  // 7. 會員中心：個人資料、統計、修改暱稱
+  await page.goto(BASE + "#/account", { waitUntil: "networkidle" });
+  await page.waitForSelector(".account-profile", { timeout: 10000 });
+  ok((await page.locator(".account-stat").first().innerText()).includes("1"), "會員中心顯示行程統計");
+  ok((await page.locator(".account-meta").innerText()).includes("加入日期"), "會員中心顯示加入日期");
+  await page.getByRole("button", { name: "設定暱稱" }).click();
+  await page.locator(".modal input").fill("測試旅人");
+  await page.getByRole("button", { name: "儲存" }).click();
+  await page.waitForFunction(() => document.querySelector(".account-profile h2")?.textContent === "測試旅人", null, { timeout: 10000 });
+  doc = (await userRef.get()).data();
+  ok(doc?.profile?.nickname === "測試旅人", "暱稱已存到雲端");
+  ok((await page.locator(".account-btn").getAttribute("aria-label"))?.includes("測試旅人"), "導覽列帳號選單顯示暱稱");
+  const tooLong = await page.evaluate(async () => {
+    const { api } = await import("/js/core/api.js");
+    return api.updateProfile({ nickname: "長".repeat(31) }).then(() => "accepted", (e: Error) => e.message);
+  });
+  ok(tooLong !== "accepted", `暱稱超過 30 字會被拒絕（${tooLong}）`);
+
+  // 8. 刪除帳號：雲端資料與登入帳號都刪除
+  await page.getByRole("button", { name: "刪除帳號" }).click();
+  await page.getByRole("button", { name: "永久刪除帳號" }).click();
+  await page.waitForSelector(".account-guest", { timeout: 15000 });
+  const userGone = await getAuth().getUser(UID).then(() => false, () => true);
+  ok(userGone && !(await userRef.get()).exists, "刪除帳號後登入帳號與雲端資料都已刪除");
 } finally {
   await db.recursiveDelete(userRef);
   await getAuth().deleteUser(UID).catch(() => {});

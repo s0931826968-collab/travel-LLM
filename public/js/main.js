@@ -16,6 +16,7 @@ route("trips", "/trips", () => import("./pages/trips.js"));
 route("favorites", "/favorites", () => import("./pages/favorites.js"));
 route("quiz", "/quiz", () => import("./pages/quiz.js"));
 route("compare", "/compare", () => import("./pages/compare.js"));
+route("account", "/account", () => import("./pages/account.js"));
 route("share", "/share/:code", () => import("./pages/share.js"));
 route("notfound", "/404", () => import("./pages/notfound.js"));
 

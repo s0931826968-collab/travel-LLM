@@ -47,6 +47,8 @@ export const api = {
   saveTrip: (trip) => authed(`/api/me/trips/${encodeURIComponent(trip.id)}`, json("PUT", trip)),
   deleteTrip: (id) => authed(`/api/me/trips/${encodeURIComponent(id)}`, { method: "DELETE" }),
   deleteMe: () => authed("/api/me", { method: "DELETE" }),
+  updateProfile: (body) => authed("/api/me/profile", json("PUT", body)),
+  deleteAccount: () => authed("/api/me/account", { method: "DELETE" }),
 
   /** 所有景點（快取在記憶體，失敗時下次重試） */
   destinations({ refresh = false } = {}) {

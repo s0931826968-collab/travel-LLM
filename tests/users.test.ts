@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { StateSchema, TripSchema, mergeState, tripsToUpload, type Trip, type UserState } from "../src/users.js";
+import { ProfileSchema, StateSchema, TripSchema, mergeState, tripsToUpload, type Trip, type UserState } from "../src/users.js";
 
 const empty: UserState = { favorites: [], lists: [], recent: [], prefs: null, compare: [] };
 const trip = (id: string, updatedAt: number): Trip => ({ id, name: id, createdAt: 1, updatedAt, travelers: 2 }) as Trip;
@@ -26,4 +26,11 @@ test("資料驗證：拒絕不合法的 id 與過大的比較清單", () => {
   assert.equal(StateSchema.partial().safeParse({ compare: ["a", "b", "c", "d"] }).success, false);
   assert.equal(TripSchema.safeParse({ id: "t1", name: "x", createdAt: 1, updatedAt: 1, travelers: 2, plan: null }).success, true);
   assert.equal(TripSchema.safeParse({ id: "../x", name: "x", createdAt: 1, updatedAt: 1, travelers: 2 }).success, false);
+});
+
+test("暱稱：去除前後空白、最多 30 字、可清除", () => {
+  assert.equal(ProfileSchema.parse({ nickname: "  小明  " }).nickname, "小明");
+  assert.equal(ProfileSchema.parse({ nickname: null }).nickname, null);
+  assert.equal(ProfileSchema.safeParse({ nickname: "長".repeat(31) }).success, false);
+  assert.equal(ProfileSchema.safeParse({}).success, false);
 });

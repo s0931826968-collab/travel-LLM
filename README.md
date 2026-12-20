@@ -32,8 +32,9 @@
 - 🛡️ **資料真實性**：景點座標與照片只來自資料庫（OpenStreetMap／Wikimedia），而且只有活動就是該景點本身時才套用（不會把城市中心座標當成館內景點的位置），AI 給的費用與交通時間一律標示「AI 估算」；AI 行程中不在資料庫的地點，才用 OpenStreetMap Nominatim 定位，找不到就標示「無法定位」
 
 ### 會員與雲端資料
-- 🔐 **Google 登入**（Firebase Authentication）：登入後收藏、收藏清單、行程、預算、行李清單、偏好都存到 Firestore，換裝置也能使用
-- 第一次登入時，瀏覽器中原有的訪客資料會自動合併到帳號；登出會清除這台裝置上的個人資料；帳號選單可「刪除我的雲端資料」
+- 🔐 **用 Gmail 註冊／登入**（Firebase Authentication + Google）：第一次登入自動建立會員，不需另設密碼；登入後收藏、收藏清單、行程、預算、行李清單、偏好都存到 Firestore，換裝置也能使用
+- 第一次登入時，瀏覽器中原有的訪客資料會自動合併到帳號；登出會清除這台裝置上的個人資料
+- 👤 **會員中心**（`#/account`）：個人資料（大頭貼、Email、加入日期、上次登入）、自訂暱稱、行程／收藏統計、旅遊偏好、同步狀態與立即同步、匯出我的資料（JSON）、清除雲端資料、刪除帳號
 - 未登入也能使用全部功能，資料只存在這個瀏覽器
 - 前端不直接存取資料庫：瀏覽器把 Google 登入的 ID Token 交給後端，後端驗證後才讀寫 `users/{uid}`（Firestore 安全規則維持全部拒絕）
 
@@ -292,7 +293,9 @@ firebase emulators:start --only firestore
 | `PUT` | `/api/me/state` 🔐 | 更新收藏、收藏清單、最近瀏覽、偏好、比較清單 |
 | `PUT` | `/api/me/trips/:id` 🔐 | 新增或更新行程 |
 | `DELETE` | `/api/me/trips/:id` 🔐 | 刪除行程 |
-| `DELETE` | `/api/me` 🔐 | 刪除自己的所有雲端資料 |
+| `PUT` | `/api/me/profile` 🔐 | 修改暱稱（`{ nickname: string | null }`，最多 30 字） |
+| `DELETE` | `/api/me` 🔐 | 刪除自己的所有雲端資料（保留帳號） |
+| `DELETE` | `/api/me/account` 🔐 | 刪除帳號：雲端資料＋Firebase 登入帳號 |
 
 🔐 需要 `Authorization: Bearer <Firebase ID Token>`；後端只使用 token 裡的 uid，無法讀寫別人的資料。會員 API 每分鐘 240 次。
 
@@ -354,7 +357,7 @@ destinations/{id}
   schemaVersion(3), updatedAt
 
 users/{uid}
-  profile{name,email,picture}
+  profile{name,email,picture,nickname}
   favorites[]                  # 收藏的景點 id
   lists[{id,name,ids[]}]       # 自訂收藏清單
   recent[{id,at}]              # 最近瀏覽
