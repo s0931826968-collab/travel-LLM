@@ -323,7 +323,7 @@ export async function render(page, _params, query) {
     if (persisted) saveState.replaceChildren(icon("check"), "已自動儲存");
     printTitle.replaceChildren(
       h("h1", { style: { fontSize: "1.5rem" } }, trip.name),
-      h("p", null, [plan ? `${plan.destination}・${plan.days.length} 天・${travelers} 人` : "", trip.startDate ? `・${shortDate(trip.startDate)} 出發` : "", estimate != null ? `・AI 估算 ${money(estimate)}` : ""].join("")),
+      h("p", null, [plan ? `${plan.destination}・${plan.days.length} 天・${travelers} 人` : "", trip.startDate ? `・${shortDate(trip.startDate)} 出發` : "", estimate != null ? `・預估總花費 ${money(estimate)}（AI 估算，僅供參考）` : ""].join("")),
     );
     refreshIcons(summaryEl);
   }

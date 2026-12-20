@@ -1,22 +1,59 @@
-/* 列印 / 另存 PDF：只保留行程摘要與每日時間軸 */
+/* 列印 / 另存 PDF：只保留行程標題、AI 建議與每日行程（不含聊天、地圖、工具列） */
 @media print {
+  @page { margin: 14mm 12mm; }
   :root { color-scheme: light; }
   body { background: #fff !important; color: #1e293b; padding: 0 !important; }
-  .navbar, .bottom-nav, .footer, .toast-region, .compare-tray, .skip-link,
-  .col-chat, .col-map, .planner-toolbar, .planner-mobile-tabs, .day-tabs,
-  .day-actions, .act .tools, .act .handle, .col-head .collapse-btn, .no-print,
-  .center-tabs { display: none !important; }
-  .planner { height: auto; }
+
+  /* 不需要的區塊 */
+  .navbar, .bottom-nav, .footer, .toast-region, .compare-tray, .skip-link, .drawer,
+  .planner-summary, .planner-mobile-tabs, .col-chat, .col-map, .col-center > .col-head,
+  .day-tabs, .day-actions, .act .tools, .act .handle, .no-print, .center-tabs,
+  .leaflet-container, .map-legend, .map-status { display: none !important; }
+
+  /* 版面：中間欄改成整頁寬，取消捲動區 */
+  .planner { height: auto !important; display: block !important; }
   .planner-cols { display: block !important; }
-  .planner-col { display: block !important; border: 0 !important; }
-  .col-center .col-body { overflow: visible; padding: 0; }
-  .col-center .col-head { display: none; }
+  .planner-col.col-center { display: block !important; border: 0 !important; }
+  .col-center .col-body { overflow: visible !important; padding: 0 !important; }
   .tab-panel { display: none !important; }
   .tab-panel[data-panel="itinerary"] { display: block !important; }
-  .act { break-inside: avoid; box-shadow: none !important; }
-  .day-block { break-inside: auto; }
+
+  /* 標題 */
+  .print-only { display: block !important; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 2px solid #0f766e; }
+  .print-only h1 { font-size: 22pt !important; margin: 0 0 4px; color: #0f172a; }
+  .print-only p { margin: 0; font-size: 10.5pt; color: #475569; }
+
+  /* AI 建議卡 */
+  .plan-tips { box-shadow: none !important; border: 1px solid #cbd5e1 !important; margin-bottom: 16px !important; break-inside: avoid; }
+
+  /* 每一天 */
+  .day-block { margin-bottom: 14px; break-inside: auto; }
+  .day-head { margin: 0 0 8px; break-after: avoid; }
+  .day-head h3 { font-size: 13pt; }
   .day-badge { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .print-only { display: block !important; }
+  .act-list { min-height: 0; outline: 0 !important; }
+  .act-list:empty::before { content: "（這天還沒有安排）"; min-height: 0; justify-items: start; padding: 4px 0; }
+
+  /* 活動：左側小圖示＋右側內容，內容佔滿剩下的寬度 */
+  .act {
+    grid-template-columns: 44px minmax(0, 1fr) !important;
+    gap: 10px !important;
+    padding: 8px 10px !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 10px !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+  .act .thumb { width: 44px !important; height: 44px !important; border-radius: 8px; }
+  .act .thumb img { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .act .top { gap: 6px; }
+  .act h4 { font-size: 11pt; }
+  .act .desc { font-size: 9.5pt; }
+  .act .meta { font-size: 8.5pt; margin-top: 3px; }
+  .act .note { font-size: 8.5pt; }
+  .src { border: 0 !important; background: none !important; padding: 0 !important; color: #64748b !important; font-size: 8pt !important; }
+  .transport { font-size: 8.5pt; padding: 2px 0 2px 22px !important; min-height: 0 !important; break-before: avoid; break-after: avoid; }
+
   a { color: inherit; text-decoration: none; }
 }
 .print-only { display: none; }
