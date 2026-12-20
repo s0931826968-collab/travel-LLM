@@ -113,3 +113,17 @@ export async function wikiImages(titles: string[], lang = "zh"): Promise<Map<str
   }
   return result;
 }
+
+/**
+ * 座標反查所在城市／縣市（Nominatim reverse，zoom 8 約為縣市層級；偏好正體中文名稱）。
+ * 例如 臺北市、花蓮縣、京都府、巴黎。
+ */
+export async function reverseCity(lat: number, lng: number): Promise<{ city: string; displayName: string } | null> {
+  const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=8&accept-language=${encodeURIComponent("zh-Hant,zh-TW,zh")}&lat=${lat}&lon=${lng}`;
+  const hit = await throttled(() => getJson(url));
+  const a = hit?.address;
+  if (!a) return null;
+  const pick = (v?: string) => (v ? v.split(";").pop()!.trim() : "");
+  const city = pick(a.city) || pick(a.county) || pick(a.province) || pick(a.state) || pick(hit.name);
+  return city ? { city, displayName: String(hit.display_name ?? city) } : null;
+}

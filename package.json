@@ -20,7 +20,8 @@
     "export": "tsx scripts/export.ts",
     "test:sync": "tsx tests/e2e/sync.ts",
     "test:admin": "tsx tests/e2e/admin.ts",
-    "test:accounts": "tsx tests/e2e/accounts.ts"
+    "test:accounts": "tsx tests/e2e/accounts.ts",
+    "test:import": "tsx tests/e2e/import.ts"
   },
   "keywords": [],
   "author": "",

@@ -42,6 +42,7 @@
 - 🛠️ **景點新刪改查**：搜尋、依洲別篩選、新增、編輯（含月份、天數、類型、族群、標籤等欄位驗證）；儲存時自動重新產生向量，AI 回答立即使用新內容
 - ⭐ **首頁精選**：決定首頁「精選目的地」顯示哪些景點與順序（最多 24 個，首頁顯示前 8 個），附首頁預覽；沒有設定時維持自動挑選
 - 🗑️ **回收桶**：刪除＝移到 `destinationsTrash`（含向量），可隨時還原，不會直接刪除資料
+- ✨ **一鍵匯入**：選國家（例如台灣）與數量，自動找出資料庫裡還沒有的熱門景點，勾選後一次新增。資料來自官方 API，不抓網頁：景點清單與座標取自 Wikidata（CC0），介紹取自中文維基百科導言並在末尾註明出處（CC BY-SA 4.0），城市由 OpenStreetMap 反查，照片取自 Wikimedia Commons（含作者與授權）。重複判斷：同一個 Wikidata 項目、名稱相同或只差通稱（墾丁＝墾丁國家公園）、座標相距 300 公尺內，回收桶裡的也算。最佳季節、預算、美食、小提醒沒有可靠來源，一律留空，景點管理會標示「待補資料」。搜尋約 20–40 秒，同一國家 6 小時內再搜尋會使用快取
 - 📍 座標與照片不能手動輸入：按「查詢」從 OpenStreetMap、Wikimedia Commons 取得，預覽確認後才套用（含作者與授權）
 - 👥 **帳號管理**：列出所有登入過的帳號與使用狀況（行程數、收藏數、今日 AI 次數、加入／最後登入時間），可以調整等級、停用／啟用、刪除帳號（需輸入對方 Email 確認），以及指派其他管理員
 - 🎚️ **等級權限**：設定訪客、一般會員、VIP 每天可用幾次 AI，以及能不能使用行程規劃、旅遊問答、匯出 PDF、分享行程
@@ -241,6 +242,7 @@ npm start
 | `npm test` | 單元測試（篩選、推薦、格式化、分享、行程驗證） |
 | `npm run test:smoke` | 瀏覽器冒煙測試：所有頁面 × 桌機／平板／手機（需先啟動伺服器） |
 | `npm run test:e2e` | 瀏覽器端對端測試（會實際呼叫 Gemini，需先啟動伺服器） |
+| `npm run test:import` | 一鍵匯入測試：搜尋草稿、排除重複、新增 2 筆後不再出現、後台畫面，結束後刪除測試景點與帳號（會呼叫 2 次 Gemini embedding；伺服器需以 `ADMIN_EMAILS=e2e-admin@example.com` 啟動） |
 | `npm run test:accounts` | 帳號管理測試：等級、功能開關、每日次數、指派管理員、停用、刪除與保護規則，結束後刪除測試帳號並還原等級設定（伺服器需以 `ADMIN_EMAILS=e2e-admin@example.com` 啟動，執行約 1 分鐘） |
 | `npm run test:admin` | 管理後台測試：權限、新增、編輯、精選、回收桶與還原，結束後刪除測試資料（伺服器需以 `ADMIN_EMAILS=e2e-admin@example.com` 啟動） |
 | `npm run test:sync` | 雲端同步測試：臨時測試帳號登入 → 資料搬移 → 同步 → 登出 → 還原，結束後刪除測試帳號（需先啟動伺服器並啟用 Authentication） |
@@ -334,6 +336,7 @@ firebase emulators:start --only firestore
 | `POST` | `/api/admin/trash/:id/restore` 🛡️ | 從回收桶還原 |
 | `PUT` | `/api/admin/featured` 🛡️ | 設定首頁精選與順序（`{ ids: [...] }`） |
 | `POST` | `/api/admin/lookup` 🛡️ | 從 OpenStreetMap／維基百科查座標與照片（只回傳預覽） |
+| `POST` | `/api/admin/import/preview` 🛡️ | 一鍵匯入：找出資料庫裡還沒有的景點草稿（`{ country, count?, exclude? }`，只回傳預覽；新增走 `POST /api/admin/destinations`） |
 | `GET` | `/api/admin/users` 🛡️ | 帳號列表與使用狀況 |
 | `PUT` | `/api/admin/users/:uid` 🛡️ | 修改等級／管理員／停用（`{ tier?, isAdmin?, disabled? }`） |
 | `DELETE` | `/api/admin/users/:uid` 🛡️ | 刪除帳號與雲端資料（`{ confirmEmail }` 必須等於對方 Email） |
@@ -400,7 +403,7 @@ destinations/{id}
   location{lat,lng,displayName,source,sourceUrl}    # OpenStreetMap
   image{url,credit,license,sourceUrl}               # Wikimedia Commons
   featured, featuredOrder                           # 首頁精選（管理後台設定）
-  lookup{geoQuery,wikiTitle,wikiTitleEn}            # 給 npm run enrich 用，不在公開 API
+  lookup{geoQuery,wikiTitle,wikiTitleEn,wikidata?}  # 給 npm run enrich 用，不在公開 API；wikidata＝一鍵匯入的來源項目
   text, embedding(Vector 384)                       # RAG 檢索用
   schemaVersion(3), updatedAt
 

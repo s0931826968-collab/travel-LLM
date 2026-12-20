@@ -1,5 +1,5 @@
 /**
- * 管理後台（#/admin）：景點新增、查詢、修改、刪除（移到回收桶）、首頁精選排序、帳號管理與等級權限。
+ * 管理後台（#/admin）：景點新增、查詢、修改、刪除（移到回收桶）、一鍵匯入、首頁精選排序、帳號管理與等級權限。
  * 權限由後端檢查（ADMIN_EMAILS）；這裡的判斷只是決定要顯示什麼。
  */
 import { debounce, h, icon, img, mount, refreshIcons } from "../core/dom.js";
@@ -13,11 +13,13 @@ import { openDestinationEditor } from "../components/adminEditor.js";
 import { DestinationCard } from "../components/destinationCard.js";
 import { emptyState, errorState } from "../components/states.js";
 import { CONTINENTS, continentOf } from "../../../shared/taxonomy.js";
+import { ImportPanel } from "./adminImport.js";
 import { TiersPanel, UsersPanel } from "./adminUsers.js";
 
 const MAX_FEATURED = 24;
 const TABS = [
   { id: "list", label: "景點管理", icon: "list" },
+  { id: "import", label: "一鍵匯入", icon: "sparkles" },
   { id: "featured", label: "首頁精選", icon: "star" },
   { id: "trash", label: "回收桶", icon: "trash-2" },
   { id: "users", label: "帳號管理", icon: "users" },
@@ -38,6 +40,7 @@ export async function render(page, _params, query) {
   let loading = false;
   let usersPanel = null; // 帳號管理、等級權限各自載入資料，切換分頁時保留
   let tiersPanel = null;
+  let importPanel = null; // 一鍵匯入：保留搜尋結果，切換分頁回來還在
 
   const body = h("div", { class: "admin" });
   mount(page, h("div", { class: "container" }, h("header", { class: "page-head" }, h("h1", { style: { fontSize: "var(--fs-h2)" } }, "管理後台"), h("p", null, "管理景點資料、首頁「精選目的地」、會員帳號與等級權限。修改會立即反映在網站與 AI 回答。")), body));
@@ -96,6 +99,7 @@ export async function render(page, _params, query) {
     let content;
     if (tab === "users") content = usersPanel ??= UsersPanel({ me: user });
     else if (tab === "tiers") content = tiersPanel ??= TiersPanel();
+    else if (tab === "import") content = importPanel ??= ImportPanel({ onImported: () => load() });
     else if (loadError) content = errorState({ message: loadError.message, onRetry: load });
     else if (!items) content = h("div", { class: "card card-pad skeleton", style: { height: "320px" } });
     else content = tab === "featured" ? featuredView() : tab === "trash" ? trashView() : listView();
@@ -136,7 +140,8 @@ export async function render(page, _params, query) {
         }, icon("star"), fids.includes(d.id) ? h("span", { class: "admin-star-no" }, String(fids.indexOf(d.id) + 1)) : null)),
         h("td", null, h("div", { class: "admin-flags" },
           h("span", { class: `tag ${d.location ? "" : "warn"}` }, d.location ? "有座標" : "缺座標"),
-          h("span", { class: `tag ${d.image ? "" : "warn"}` }, d.image ? "有照片" : "缺照片"))),
+          h("span", { class: `tag ${d.image ? "" : "warn"}` }, d.image ? "有照片" : "缺照片"),
+          !d.bestSeason && !d.months?.length ? h("span", { class: "tag neutral", title: "最佳季節、適合月份尚未填寫" }, "待補資料") : null)),
         h("td", { class: "xs muted" }, dateTime(d.updatedAt)),
         h("td", null, h("div", { class: "admin-actions" },
           h("button", { class: "btn btn-sm", type: "button", onClick: () => edit(d) }, icon("pencil"), "編輯"),

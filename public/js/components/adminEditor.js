@@ -283,7 +283,7 @@ export function openDestinationEditor({ item = null, existingIds, existing = [],
     if (!data.description) return showError("請輸入介紹", descInput);
     if ((daysMin.value || daysMax.value) && !data.days) return showError("建議天數請同時填寫最少與最多天數", daysMin);
     if (data.days && data.days.min > data.days.max) return showError("建議天數：最少天數不能大於最多天數", daysMin);
-    const lookup = Object.fromEntries(Object.entries({ geoQuery: geoInput.value.trim(), wikiTitle: wikiInput.value.trim(), wikiTitleEn: wikiEnInput.value.trim() }).filter(([, v]) => v));
+    const lookup = Object.fromEntries(Object.entries({ geoQuery: geoInput.value.trim(), wikiTitle: wikiInput.value.trim(), wikiTitleEn: wikiEnInput.value.trim(), wikidata: d.lookup?.wikidata }).filter(([, v]) => v));
     saveBtn.disabled = true;
     mount(saveBtn, icon("loader-circle", "spin"), "儲存中…");
     try {

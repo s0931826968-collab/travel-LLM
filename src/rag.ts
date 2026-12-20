@@ -95,11 +95,13 @@ const destinations = () => db.collection(COLLECTIONS.destinations);
  * 查詢座標與照片用的關鍵字（只給 npm run enrich 使用，不會出現在公開 API）
  *  - geoQuery：OpenStreetMap Nominatim 的查詢字串
  *  - wikiTitle / wikiTitleEn：取代表照片的中文／英文維基百科條目
+ *  - wikidata：一鍵匯入時對應的 Wikidata 項目（例如 Q83101），用來避免重複匯入
  */
 export const LookupSchema = z.object({
   geoQuery: z.string().optional(),
   wikiTitle: z.string().optional(),
   wikiTitleEn: z.string().optional(),
+  wikidata: z.string().regex(/^Q\d+$/).optional(),
 });
 export type Lookup = z.infer<typeof LookupSchema>;
 /** 移除沒有值的欄位（Firestore 不接受 undefined） */

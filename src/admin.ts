@@ -14,6 +14,7 @@ import { COLLECTIONS } from "./config.js";
 import { db } from "./firebase.js";
 import { childLogger } from "./logger.js";
 import { DestinationSchema, LookupSchema, upsertDestination } from "./rag.js";
+import { IMPORT_COUNTRIES, buildDrafts } from "./importer.js";
 import { geocodeStrict, wikiImages } from "./sources.js";
 import { AUDIENCES, BUDGET_LEVELS, CATEGORIES, placeOf } from "../shared/taxonomy.js";
 
@@ -66,6 +67,11 @@ const AutoLookupBody = z.object({
   name: Text(60).min(1, "請輸入景點名稱"),
   city: Text(60).default(""),
   country: Text(60).default(""),
+});
+const ImportBody = z.object({
+  country: z.string().refine((c) => c in IMPORT_COUNTRIES, "請選擇國家"),
+  count: z.number().int().min(1).max(20).default(10),
+  exclude: z.array(z.string().regex(/^Q\d+$/)).max(200).default([]),
 });
 const unique = (list: string[]) => [...new Set(list.map((x) => x.trim()).filter(Boolean))];
 
@@ -276,6 +282,25 @@ export function createAdminRouter({ onChange }: { onChange: () => void }) {
       ]);
       res.json({ geo, wiki });
     } catch (err) {
+      next(err);
+    }
+  });
+
+  /**
+   * 一鍵匯入：從 Wikidata／維基百科找出資料庫裡還沒有的景點，只回傳草稿；
+   * 管理員勾選後由前端逐筆呼叫 POST /destinations 寫入。exclude 用來「再找一批」時略過畫面上已列出的。
+   */
+  router.post("/import/preview", async (req, res, next) => {
+    const parsed = ImportBody.safeParse(req.body);
+    if (!parsed.success) return badRequest(res, parsed.error);
+    try {
+      const started = Date.now();
+      const result = await buildDrafts(parsed.data);
+      audit(res, "import-preview", { country: parsed.data.country, found: result.drafts.length, ms: Date.now() - started });
+      res.json(result);
+    } catch (err) {
+      const status = (err as { status?: number }).status;
+      if (status) return res.status(status).json({ error: (err as Error).message });
       next(err);
     }
   });

@@ -922,3 +922,26 @@
   .admin-users-table tr { display: grid; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--color-border); }
   .admin-users-table td { border: 0; padding: 0 4px; }
 }
+
+/* ---------- 管理後台：一鍵匯入 ---------- */
+.tag.ok { background: var(--color-success-soft); color: var(--color-success); }
+.tag svg { width: 12px; height: 12px; vertical-align: -1px; margin-right: 2px; }
+.admin-import { display: grid; gap: var(--sp-4); }
+.admin-import .admin-toolbar label { margin: 0; }
+.admin-import-wait { display: flex; align-items: center; gap: var(--sp-3); }
+.admin-import-wait > svg { width: 28px; height: 28px; color: var(--color-primary); flex: none; }
+.admin-import-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); }
+.admin-import-item { display: grid; grid-template-columns: auto 120px 1fr; gap: var(--sp-3); align-items: start; padding: var(--sp-3); border: 1px solid var(--color-border); border-radius: 12px; }
+.admin-import-item.done { opacity: 0.65; background: var(--color-surface-2); }
+.admin-import-check { padding-top: 2px; }
+.admin-import-thumb { width: 120px; height: 84px; border-radius: 8px; overflow: hidden; background: var(--color-surface-2); }
+.admin-import-thumb img, .admin-import-thumb .img-fallback { width: 100%; height: 100%; object-fit: cover; }
+.admin-import-main { min-width: 0; }
+.admin-import-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.admin-import-desc { margin: 4px 0 6px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.admin-import-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.admin-import-meta a { color: var(--color-primary); }
+@media (max-width: 767px) {
+  .admin-import-item { grid-template-columns: auto 1fr; }
+  .admin-import-thumb { display: none; }
+}
