@@ -1,7 +1,7 @@
 import { icon, refreshIcons } from "../core/dom.js";
 import { onRouteChange } from "../core/router.js";
 import { store } from "../core/store.js";
-import { openSearch } from "./searchModal.js";
+import { initNavSearch, openSearch } from "./searchModal.js";
 
 const ROUTE_TO_NAV = { home: "home", explore: "explore", destination: "explore", planner: "planner", trips: "trips", share: "trips", favorites: "favorites", quiz: "quiz", compare: "compare" };
 
@@ -52,12 +52,14 @@ export function initNavbar() {
   applyTheme();
 
   // 搜尋
-  document.getElementById("open-search").addEventListener("click", openSearch);
+  // 搜尋：寬螢幕直接用導覽列的搜尋框，窄螢幕點放大鏡開啟搜尋對話框
+  const navSearch = initNavSearch(document.getElementById("nav-search-slot"));
+  document.getElementById("open-search").addEventListener("click", () => openSearch());
   document.addEventListener("keydown", (e) => {
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable;
     if ((e.key === "/" && !typing) || (e.key.toLowerCase() === "k" && (e.ctrlKey || e.metaKey))) {
       e.preventDefault();
-      openSearch();
+      if (!navSearch.focus()) openSearch();
     }
   });
 
