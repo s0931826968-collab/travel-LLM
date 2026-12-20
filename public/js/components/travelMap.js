@@ -125,7 +125,8 @@ export class TravelMap {
           .addTo(this.layer);
       }
     }
-    this.fit(bounds);
+    if (!bounds.length && !plan) this.map.setView([25, 121], 4); // 沒有地點時回到預設視野（台灣附近）
+    else this.fit(bounds);
   }
 
   /** 只顯示景點（探索頁、詳細頁） */
@@ -181,8 +182,11 @@ export class TravelMap {
 }
 
 /** 地圖圖例 */
-export function mapLegend(plan) {
+export function mapLegend(plan, { hasPlace = true } = {}) {
   const days = plan?.days ?? [];
+  if (!plan && !hasPlace) {
+    return h("div", { class: "map-legend" }, h("span", { class: "muted" }, "還沒選地點：產生行程後，景點會標在地圖上"));
+  }
   return h(
     "div",
     { class: "map-legend" },

@@ -340,9 +340,10 @@ export async function render(page, _params, query) {
     const dest = destOf();
     const center = dest?.location ?? (plan ? allActivities(plan).find((a) => a.latitude != null) : null);
     const c = center ? { lat: center.lat ?? center.latitude, lng: center.lng ?? center.longitude } : null;
-    const nearby = c ? dests.filter((d) => d.location && haversineKm(c, d.location) < 300) : dests;
+    // 只有決定目的地（或已有行程）後，才顯示附近 300 公里內的資料庫景點當參考；還沒選地點時地圖不放圖釘
+    const nearby = c ? dests.filter((d) => d.location && haversineKm(c, d.location) < 300) : [];
     map.setPlan(plan, { nearby });
-    mount(legendSlot, mapLegend(plan));
+    mount(legendSlot, mapLegend(plan, { hasPlace: Boolean(c) }));
   }
 
   function renderAll() {
