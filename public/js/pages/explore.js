@@ -268,7 +268,11 @@ export async function render(page, _params, query) {
 
     mount(
       filtersPanel,
-      h("div", { class: "filters-head" }, h("h2", { style: { fontSize: "1.125rem" } }, "篩選條件"), h("button", { class: "icon-btn", type: "button", "aria-label": "關閉篩選", onClick: () => toggleSheet(false) }, icon("x"))),
+      h("div", { class: "filters-head" },
+        h("h2", null, "篩選條件"),
+        activeCount(f) ? h("button", { class: "btn btn-ghost btn-sm filters-clear", type: "button", onClick: clearAll }, icon("rotate-ccw"), "清除全部") : null,
+        h("button", { class: "icon-btn filters-close", type: "button", "aria-label": "關閉篩選", onClick: () => toggleSheet(false) }, icon("x")),
+      ),
       group("洲別", continentChips.length ? chips("continents", continentChips) : h("p", { class: "xs muted" }, "沒有符合目前條件的洲別")),
       group("區域", regionChips.length ? chips("regions", regionChips) : h("p", { class: "xs muted" }, "沒有符合目前條件的區域")),
       group("國家", h("div", null,
@@ -288,9 +292,10 @@ export async function render(page, _params, query) {
       group("建議天數", checks("days", DAY_BUCKETS.map((b) => ({ ...b, count: days.get(b.id) })))),
       group("適合族群", checks("audiences", AUDIENCES.map((a) => ({ ...a, count: auds.get(a.id) })))),
       group("景點標籤", chips("tags", [...selectedTags, ...topTags].map((t) => ({ id: t, label: `#${t}`, count: tags.get(t) ?? 0 })))),
-      h("div", { style: { display: "flex", gap: "8px", position: "sticky", bottom: 0, background: "var(--color-surface)", paddingTop: "8px" } },
+      // 手機版篩選面板底部的操作列（桌機版隱藏，清除全部放在上方標題列）
+      h("div", { class: "filters-foot" },
         h("button", { class: "btn btn-block", type: "button", onClick: clearAll, disabled: activeCount(f) === 0 }, "清除全部"),
-        h("button", { class: "btn btn-primary btn-block filter-open-btn", type: "button", onClick: () => toggleSheet(false) }, `顯示結果`),
+        h("button", { class: "btn btn-primary btn-block", type: "button", onClick: () => toggleSheet(false) }, `顯示 ${applyFilters(dests, f).length} 個結果`),
       ),
     );
     refreshIcons(filtersPanel);

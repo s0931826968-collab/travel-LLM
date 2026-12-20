@@ -211,7 +211,11 @@
 .filter-group { display: grid; gap: var(--sp-2); }
 .filter-group h3 { font-size: var(--fs-small); }
 .filter-group .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.filters-head { display: none; }
+/* 標題列固定在側欄頂端，捲動時「清除全部」一直看得到 */
+.filters-head { display: flex; align-items: center; gap: 8px; position: sticky; top: calc(-1 * var(--sp-5)); margin: calc(-1 * var(--sp-5)) 0 0; padding: var(--sp-4) 0 var(--sp-2); background: var(--color-surface); border-bottom: 1px solid var(--color-border); z-index: 1; }
+.filters-head h2 { font-size: 1.125rem; margin-right: auto; }
+.filters-close { display: none; }
+.filters-foot { display: none; }
 .results-bar {
   display: flex;
   align-items: center;
@@ -249,7 +253,20 @@
     padding-bottom: calc(var(--sp-5) + env(safe-area-inset-bottom));
   }
   .filters.open { transform: none; }
-  .filters-head { display: flex; justify-content: space-between; align-items: center; position: sticky; top: calc(-1 * var(--sp-5)); background: var(--color-surface); padding: var(--sp-2) 0; z-index: 1; }
+  .filters-close { display: inline-grid; }
+  .filters-clear { display: none; } /* 手機版用底部操作列的「清除全部」 */
+  /* 底部操作列：蓋住面板的下內距，捲動時後面的內容不會從按鈕下方露出來 */
+  .filters-foot {
+    display: flex;
+    gap: 8px;
+    position: sticky;
+    bottom: calc(-1 * (var(--sp-5) + env(safe-area-inset-bottom)));
+    margin-bottom: calc(-1 * (var(--sp-5) + env(safe-area-inset-bottom)));
+    padding: var(--sp-3) 0 calc(var(--sp-5) + env(safe-area-inset-bottom));
+    background: var(--color-surface);
+    border-top: 1px solid var(--color-border);
+    z-index: 1;
+  }
   .sheet-backdrop { position: fixed; inset: 0; z-index: 290; background: rgba(15, 23, 42, 0.45); animation: fade-in var(--dur); }
 }
 @media (max-width: 559px) { .explore .grid-cards { grid-template-columns: 1fr; } }
