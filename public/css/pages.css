@@ -66,7 +66,7 @@
 }
 .search-nl .nl-input:focus-within { border-color: var(--color-primary); box-shadow: var(--focus-ring); }
 .search-nl input { flex: 1; min-height: 52px; border: 0; background: transparent; font-size: var(--fs-body); color: var(--color-heading); min-width: 0; }
-.search-nl input:focus { outline: none; }
+.search-nl input:focus, .search-nl input:focus-visible { outline: none; box-shadow: none; }
 .search-fields {
   display: grid;
   grid-template-columns: 1.4fr 1fr 0.8fr 0.8fr 1fr;
@@ -880,8 +880,22 @@
 .map-can-add.leaflet-grab { cursor: crosshair; }
 .map-can-add.leaflet-dragging .leaflet-grab, .map-can-add.leaflet-dragging { cursor: grabbing; }
 
-/* 預算：預估總花費明細 */
-.estimate-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: var(--fs-small); }
-.estimate-rows li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.estimate-rows li.total { padding-top: 8px; border-top: 1px solid var(--color-border); font-weight: 700; color: var(--color-heading); }
-.estimate-rows li.total b { font-size: 1.125rem; }
+
+/* 預算總覽（帳本式） */
+.budget-overview { display: grid; gap: 10px; }
+.budget-overview h3 { font-size: 1rem; }
+.ledger { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: var(--fs-small); }
+.ledger li { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: baseline; gap: 6px; }
+.ledger .sign { color: var(--color-muted); font-weight: 700; text-align: center; }
+.ledger .lbl { display: grid; gap: 1px; min-width: 0; }
+.ledger b { font-variant-numeric: tabular-nums; color: var(--color-heading); }
+.ledger li.sub, .ledger li.total { padding-top: 8px; border-top: 1px solid var(--color-border); }
+.ledger li.sub b, .ledger li.total b { font-size: 1.125rem; }
+.ledger li.total { font-weight: 700; color: var(--color-heading); }
+.ledger li.sub.warn b { color: var(--color-warning); }
+.ledger li.sub.over b, .ledger li.diff.over b, .ledger li.diff.over .lbl { color: var(--color-danger); }
+.ledger li.diff.ok b, .ledger li.diff.ok .lbl { color: var(--color-primary); }
+.ledger li.diff { font-weight: 700; }
+.ledger li.bar { grid-template-columns: 18px minmax(0, 1fr) auto; }
+.ledger li.bar .progress { grid-column: 2; align-self: center; }
+.donut-legend .src { margin-left: 6px; }

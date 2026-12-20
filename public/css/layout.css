@@ -190,7 +190,7 @@ main { min-height: calc(100dvh - var(--nav-h)); }
 /* ========== Search modal ========== */
 .search-input-wrap { display: flex; align-items: center; gap: 10px; padding: var(--sp-4) var(--sp-5); border-bottom: 1px solid var(--color-border); }
 .search-input-wrap input { flex: 1; border: 0; background: transparent; font-size: 1.0625rem; min-height: 40px; color: var(--color-heading); }
-.search-input-wrap input:focus { outline: none; }
+.search-input-wrap input:focus, .search-input-wrap input:focus-visible { outline: none; box-shadow: none; }
 .search-results { list-style: none; margin: 0; padding: 8px; max-height: 60vh; overflow: auto; }
 .search-results li > a,
 .search-results li > button {

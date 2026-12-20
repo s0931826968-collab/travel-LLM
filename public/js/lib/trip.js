@@ -94,17 +94,24 @@ export function estimateByCategory(plan, travelers = 1) {
 }
 
 /**
- * 預估總花費 = 行程地點的 AI 估算（每人費用 × 人數）
- *            + 已記錄的實際支出中，行程估算沒有涵蓋的分類（例如機票、行程裡沒有住宿項目時的住宿）。
- * 同一分類兩邊都有時只算估算，避免重複計算。
+ * 預估總花費 = 已記錄的實際支出（全部）＋ 還沒記錄實際金額的分類的 AI 估算。
+ * 某個分類只要記錄過實際支出（例如餐飲），就改用實際金額，不再加上該分類的估算，避免重複計算。
+ * 因此永遠成立：total = actual + remainingTotal。
  */
 export function projectTrip(plan, travelers = 1, expenses = []) {
   const est = plan ? estimateByCategory(plan, travelers) : { byCategory: {}, total: 0, unknown: 0 };
-  const added = {};
-  for (const e of expenses) if (!est.byCategory[e.category]) added[e.category] = (added[e.category] ?? 0) + e.amount;
-  const addedTotal = Object.values(added).reduce((x, y) => x + y, 0);
+  const actualByCategory = {};
+  for (const e of expenses) actualByCategory[e.category] = (actualByCategory[e.category] ?? 0) + e.amount;
+  const actual = Object.values(actualByCategory).reduce((x, y) => x + y, 0);
+  const remaining = {};
+  const replaced = [];
+  for (const [cat, v] of Object.entries(est.byCategory)) {
+    if (actualByCategory[cat] != null) replaced.push(cat);
+    else remaining[cat] = v;
+  }
+  const remainingTotal = Object.values(remaining).reduce((x, y) => x + y, 0);
   const hasHotel = allActivities(plan).some((a) => a.kind === "hotel" && a.estimatedCost != null);
-  return { ...est, added, addedTotal, hasHotel, total: est.total + addedTotal, itemized: est.total };
+  return { byCategory: est.byCategory, unknown: est.unknown, itemized: est.total, actualByCategory, actual, remaining, remainingTotal, replaced, hasHotel, total: actual + remainingTotal };
 }
 
 export const BUDGET_CATEGORIES = [
