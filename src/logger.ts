@@ -22,7 +22,7 @@ export const logger = pino({
       {
         target: "pino-pretty",
         level: config.logLevel,
-        options: { colorize: true, translateTime: "SYS:yyyy-mm-dd HH:MM:ss" },
+        options: { colorize: Boolean(process.stdout.isTTY), translateTime: "SYS:yyyy-mm-dd HH:MM:ss" },
       },
       { target: "pino/file", level: config.logLevel, options: { destination: logFile, mkdir: true } },
       { target: "pino/file", level: "error", options: { destination: errorFile, mkdir: true } },

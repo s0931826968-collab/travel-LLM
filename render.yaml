@@ -1,0 +1,40 @@
+# Render 部署設定（Blueprint）。說明見 docs/CICD.md
+# 密鑰（GEMINI_API_KEY 等）不寫在這裡：sync: false 的變數在 Render 建立服務時填寫；
+# Firebase 服務帳戶 JSON 用 Render 的 Secret Files 上傳成 serviceAccountKey.json。
+services:
+  - type: web
+    name: travel-llm
+    runtime: node
+    plan: free # 記憶體 512 MB；AI 功能載入 embedding 模型後可能不夠，見 docs/CICD.md「記憶體與方案」
+    region: singapore # 離台灣最近；建立後不能更改
+    branch: main
+    # GitHub 上的 CI（lint、型別、單元測試、啟動測試）全部通過才部署
+    autoDeployTrigger: checksPass
+    # 預先下載 embedding 模型；失敗不影響部署（執行時第一次用到會再下載）
+    buildCommand: npm ci && (npm run warmup || echo "embedding warmup skipped")
+    startCommand: npm start
+    # 新版本這個網址回 200 才會切換流量；失敗時舊版本繼續服務（零停機）
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: FIREBASE_PROJECT_ID
+        value: travel-llm-80c21
+      - key: GOOGLE_APPLICATION_CREDENTIALS
+        value: /etc/secrets/serviceAccountKey.json
+      - key: TRUST_PROXY
+        value: "1" # 部署後到後台「系統狀態」確認判斷出的 IP 正確
+      - key: LOG_LEVEL
+        value: info
+      - key: USAGE_SALT
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: FIREBASE_WEB_API_KEY
+        sync: false
+      - key: FIREBASE_AUTH_DOMAIN
+        sync: false
+      - key: FIREBASE_APP_ID
+        sync: false
+      - key: ADMIN_EMAILS
+        sync: false

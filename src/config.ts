@@ -27,7 +27,24 @@ export const config = {
         appId: process.env.FIREBASE_APP_ID,
       }
     : null,
+  /**
+   * 部署在反向代理後面（Render 等平台）時要設定，才拿得到使用者真正的 IP（訪客次數、限流用）。
+   * 值同 Express 的 trust proxy：數字＝信任幾層代理，或 true／false。本機不用設定。
+   */
+  trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
+  /** 緊急維護模式：設為 1／true 時，除了健康檢查以外全部回傳「維護中」 */
+  maintenance: /^(1|true|on|yes)$/i.test(process.env.MAINTENANCE_MODE ?? ""),
+  maintenanceMessage: process.env.MAINTENANCE_MESSAGE ?? "",
+  /** 目前部署的版本（Render 會自動提供 RENDER_GIT_COMMIT；本機為 null） */
+  commit: process.env.RENDER_GIT_COMMIT ?? process.env.GIT_COMMIT ?? null,
 } as const;
+
+function parseTrustProxy(v?: string): boolean | number | string {
+  if (!v) return false;
+  if (/^\d+$/.test(v)) return Number(v);
+  if (/^(true|false)$/i.test(v)) return v.toLowerCase() === "true";
+  return v; // 例如 "loopback" 或 IP 範圍
+}
 
 // Firestore collection names
 export const COLLECTIONS = {

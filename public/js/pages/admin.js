@@ -14,6 +14,7 @@ import { DestinationCard } from "../components/destinationCard.js";
 import { emptyState, errorState } from "../components/states.js";
 import { CONTINENTS, continentOf } from "../../../shared/taxonomy.js";
 import { ImportPanel } from "./adminImport.js";
+import { SystemPanel } from "./adminSystem.js";
 import { TiersPanel, UsersPanel } from "./adminUsers.js";
 
 const MAX_FEATURED = 24;
@@ -24,6 +25,7 @@ const TABS = [
   { id: "trash", label: "回收桶", icon: "trash-2" },
   { id: "users", label: "帳號管理", icon: "users" },
   { id: "tiers", label: "等級權限", icon: "shield-check" },
+  { id: "system", label: "系統狀態", icon: "activity" },
 ];
 const dateTime = (ms) => (ms ? new Intl.DateTimeFormat("zh-TW", { dateStyle: "medium", timeStyle: "short" }).format(new Date(ms)) : "—");
 
@@ -40,6 +42,7 @@ export async function render(page, _params, query) {
   let loading = false;
   let usersPanel = null; // 帳號管理、等級權限各自載入資料，切換分頁時保留
   let tiersPanel = null;
+  let systemPanel = null; // 系統狀態：有「重新整理」按鈕
   let importPanel = null; // 一鍵匯入：保留搜尋結果，切換分頁回來還在
 
   const body = h("div", { class: "admin" });
@@ -99,6 +102,7 @@ export async function render(page, _params, query) {
     let content;
     if (tab === "users") content = usersPanel ??= UsersPanel({ me: user });
     else if (tab === "tiers") content = tiersPanel ??= TiersPanel();
+    else if (tab === "system") content = systemPanel ??= SystemPanel();
     else if (tab === "import") content = importPanel ??= ImportPanel({ onImported: () => load() });
     else if (loadError) content = errorState({ message: loadError.message, onRetry: load });
     else if (!items) content = h("div", { class: "card card-pad skeleton", style: { height: "320px" } });

@@ -1,0 +1,119 @@
+# 緊急操作（GitHub → Actions → 緊急操作 → Run workflow）。用法見 docs/CICD.md
+#  - deploy-latest：立刻部署 main 最新版本（CI 卡住或 Render 沒有自動部署時用）
+#  - rollback：把網站退回指定的 commit（新版本出問題、來不及修時用）
+# 需要 GitHub Secrets：RENDER_DEPLOY_HOOK_URL；Variables：SITE_URL（選填，用來確認上線）
+name: 緊急操作
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 要做什麼
+        type: choice
+        options: [deploy-latest, rollback]
+        required: true
+      commit:
+        description: rollback 時要退回的 commit（完整或前 7 碼）
+        required: false
+      reason:
+        description: 原因（會記錄在執行紀錄裡）
+        required: true
+      skip_checks:
+        description: deploy-latest 時跳過檢查（只在 CI 本身故障時使用）
+        type: boolean
+        default: false
+
+concurrency:
+  group: emergency
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    name: ${{ inputs.action }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+      SITE_URL: ${{ vars.SITE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: 確認設定
+        run: |
+          if [ -z "$HOOK" ]; then echo "::error::請先在 GitHub Secrets 設定 RENDER_DEPLOY_HOOK_URL（見 docs/CICD.md）"; exit 1; fi
+          {
+            echo "## 緊急操作：${{ inputs.action }}"
+            echo "- 執行者：${{ github.actor }}"
+            echo "- 原因：${{ inputs.reason }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 決定要部署的版本
+        id: target
+        env:
+          ACTION: ${{ inputs.action }}
+          INPUT_COMMIT: ${{ inputs.commit }}
+        run: |
+          if [ "$ACTION" = "rollback" ]; then
+            if ! echo "$INPUT_COMMIT" | grep -Eq '^[0-9a-f]{7,40}$'; then echo "::error::rollback 需要填 commit（7–40 碼英數）"; exit 1; fi
+            sha=$(git rev-parse --verify "$INPUT_COMMIT^{commit}" 2>/dev/null) || { echo "::error::找不到 commit $INPUT_COMMIT"; exit 1; }
+            git merge-base --is-ancestor "$sha" origin/main || { echo "::error::$INPUT_COMMIT 不在 main 的歷史裡，不能退回"; exit 1; }
+          else
+            sha=$(git rev-parse origin/main)
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "- 目標版本：\`${sha:0:7}\` $(git log -1 --format=%s "$sha")" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/setup-node@v4
+        if: inputs.action == 'deploy-latest' && !inputs.skip_checks
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - name: 快速檢查（型別＋單元測試）
+        if: inputs.action == 'deploy-latest' && !inputs.skip_checks
+        run: npm ci && npm run typecheck && npm test
+
+      - name: 觸發 Render 部署
+        env:
+          ACTION: ${{ inputs.action }}
+          SHA: ${{ steps.target.outputs.sha }}
+        run: |
+          if [ "$ACTION" = "rollback" ]; then
+            # 指定 ref 部署特定版本；Render 會因此關閉自動部署，修好後要記得重新開啟（見 docs/CICD.md）
+            url="$HOOK&ref=$SHA"
+            echo "- ⚠️ 指定版本部署會關閉 Render 自動部署，修好後到 Render → Settings → Auto-Deploy 重新開啟" >> "$GITHUB_STEP_SUMMARY"
+          else
+            url="$HOOK"
+          fi
+          code=$(curl -sS -o /tmp/resp.json -w '%{http_code}' -X POST "$url")
+          echo "Render 回應：HTTP $code"
+          case "$code" in
+            200|201|202) echo "已觸發部署" ;;
+            404) echo "::error::Render 找不到這個 Deploy Hook 或 commit（Hook 可能已重新產生）"; exit 1 ;;
+            409) echo "::error::Render 服務已暫停（suspended）"; exit 1 ;;
+            *) echo "::error::觸發部署失敗（HTTP $code）"; exit 1 ;;
+          esac
+
+      - name: 等待新版本上線
+        env:
+          SHA: ${{ steps.target.outputs.sha }}
+        run: |
+          if [ -z "$SITE_URL" ]; then echo "::notice::沒有設定 SITE_URL，請到 Render 的 Events 確認部署結果"; exit 0; fi
+          for i in $(seq 1 80); do
+            body=$(curl -fsS --max-time 60 "$SITE_URL/api/health" || true)
+            commit=$(echo "$body" | sed -n 's/.*"commit":"\([0-9a-f]*\)".*/\1/p')
+            if [ "$commit" = "$SHA" ]; then
+              echo "✅ 已上線：${SHA:0:7}"
+              echo "- ✅ 線上版本已是 \`${SHA:0:7}\`" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "目前線上：${commit:0:7}（第 $i 次檢查）"
+            sleep 15
+          done
+          echo "::error::20 分鐘內沒有看到新版本上線，請到 Render 的 Events／Logs 查看"
+          exit 1

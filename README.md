@@ -45,6 +45,7 @@
 - ✨ **一鍵匯入**：選國家（例如台灣）與數量，自動找出資料庫裡還沒有的熱門景點，勾選後一次新增。資料來自官方 API，不抓網頁：景點清單與座標取自 Wikidata（CC0），介紹取自中文維基百科導言並在末尾註明出處（CC BY-SA 4.0），城市由 OpenStreetMap 反查，照片取自 Wikimedia Commons（含作者與授權）。重複判斷：同一個 Wikidata 項目、名稱相同或只差通稱（墾丁＝墾丁國家公園）、座標相距 300 公尺內，回收桶裡的也算。最佳季節、預算、美食、小提醒沒有可靠來源，一律留空，景點管理會標示「待補資料」。搜尋約 20–40 秒，同一國家 6 小時內再搜尋會使用快取
 - 📍 座標與照片不能手動輸入：按「查詢」從 OpenStreetMap、Wikimedia Commons 取得，預覽確認後才套用（含作者與授權）
 - 👥 **帳號管理**：列出所有登入過的帳號與使用狀況（行程數、收藏數、今日 AI 次數、加入／最後登入時間），可以調整等級、停用／啟用、刪除帳號（需輸入對方 Email 確認），以及指派其他管理員
+- 📈 **系統狀態**：線上部署的版本（commit）、運作時間、記憶體、維護模式與代理設定檢查，緊急修復後用來確認新版本已上線
 - 🎚️ **等級權限**：設定訪客、一般會員、VIP 每天可用幾次 AI，以及能不能使用行程規劃、旅遊問答、匯出 PDF、分享行程
 - 🔒 只有管理員可以進入（`ADMIN_EMAILS` 名單中、經 Google 驗證的 Email，或在後台被指派的帳號）；權限在後端檢查，一般會員呼叫管理 API 會得到 403
 
@@ -250,6 +251,14 @@ npm start
 
 > 瀏覽器測試預設使用本機的 Microsoft Edge；設定 `BROWSER_CHANNEL=chrome` 可改用 Chrome。截圖存在 `logs/screenshots/`。
 
+## 部署、CI/CD 與緊急維護
+
+- **CI**：每次推送與 Pull Request，GitHub Actions 會跑 lint、型別檢查、單元測試與啟動測試（不需要任何密鑰）。
+- **CD**：部署在 [Render](https://render.com)（設定在 `render.yaml`）。main 的 CI 通過才自動部署；新版本健康檢查通過才切換流量，失敗時舊版本繼續服務。
+- **緊急維護**：可以一鍵退回舊版本（Render 或 GitHub Actions「緊急操作」）、hotfix 分支快速修復、用 `MAINTENANCE_MODE` 開啟維護頁，或在後台「等級權限」立即關閉 AI。後台「系統狀態」會顯示線上版本與記憶體用量。
+
+👉 一次性設定與各種緊急狀況的處理步驟：**[docs/CICD.md](docs/CICD.md)**
+
 ## 資料庫 Migration
 
 v2 為景點新增了欄位：`months`（適合月份）、`days`（建議天數）、`audiences`（適合族群）、`categories`（主題）、`foods`（必吃美食）、`location`（座標與來源）、`image`（照片、作者、授權）、`schemaVersion`。
@@ -305,6 +314,9 @@ firebase emulators:start --only firestore
 | `FIREBASE_APP_ID` | Firebase 網頁設定的 appId | — |
 | `ADMIN_EMAILS` | 管理後台的管理員 Gmail，逗號分隔（需經 Google 驗證） | — |
 | `USAGE_SALT` | 訪客 IP 雜湊用的鹽（任意長字串，避免從紀錄反推 IP） | `travel-usage-專案ID` |
+| `TRUST_PROXY` | 部署在 Render 等代理後面時設定（數字＝信任幾層代理），才拿得到訪客真正的 IP；本機不用設 | 不設定 |
+| `MAINTENANCE_MODE` | `1` 開啟緊急維護模式：網站與 API 回 503，只保留 `/api/health` | 關閉 |
+| `MAINTENANCE_MESSAGE` | 維護頁面顯示的說明 | 「網站維護中，請稍後再回來。」 |
 
 ## API
 
@@ -336,6 +348,7 @@ firebase emulators:start --only firestore
 | `POST` | `/api/admin/trash/:id/restore` 🛡️ | 從回收桶還原 |
 | `PUT` | `/api/admin/featured` 🛡️ | 設定首頁精選與順序（`{ ids: [...] }`） |
 | `POST` | `/api/admin/lookup` 🛡️ | 從 OpenStreetMap／維基百科查座標與照片（只回傳預覽） |
+| `GET` | `/api/admin/system` 🛡️ | 系統狀態：部署版本、記憶體、維護模式、代理與 IP 判斷 |
 | `POST` | `/api/admin/import/preview` 🛡️ | 一鍵匯入：找出資料庫裡還沒有的景點草稿（`{ country, count?, exclude? }`，只回傳預覽；新增走 `POST /api/admin/destinations`） |
 | `GET` | `/api/admin/users` 🛡️ | 帳號列表與使用狀況 |
 | `PUT` | `/api/admin/users/:uid` 🛡️ | 修改等級／管理員／停用（`{ tier?, isAdmin?, disabled? }`） |

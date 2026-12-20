@@ -10,7 +10,7 @@ import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { z } from "zod";
 import { createUsersRouter } from "./adminUsers.js";
 import { requireAdmin, userOf } from "./auth.js";
-import { COLLECTIONS } from "./config.js";
+import { COLLECTIONS, config } from "./config.js";
 import { db } from "./firebase.js";
 import { childLogger } from "./logger.js";
 import { DestinationSchema, LookupSchema, upsertDestination } from "./rag.js";
@@ -303,6 +303,22 @@ export function createAdminRouter({ onChange }: { onChange: () => void }) {
       if (status) return res.status(status).json({ error: (err as Error).message });
       next(err);
     }
+  });
+
+  /** 系統狀態：部署版本、記憶體、維護模式、代理與 IP 判斷（確認 TRUST_PROXY 設定是否正確） */
+  router.get("/system", (req, res) => {
+    const mem = process.memoryUsage();
+    res.json({
+      commit: config.commit,
+      node: process.version,
+      uptimeSec: Math.round(process.uptime()),
+      memoryMB: { rss: Math.round(mem.rss / 1048576), heapUsed: Math.round(mem.heapUsed / 1048576) },
+      maintenance: config.maintenance,
+      trustProxy: config.trustProxy,
+      ip: req.ip ?? null,
+      forwardedFor: String(req.headers["x-forwarded-for"] ?? ""),
+      onRender: Boolean(process.env.RENDER),
+    });
   });
 
   return router;

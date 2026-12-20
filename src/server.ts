@@ -23,7 +23,9 @@ import {
 } from "./rag.js";
 
 const app = express();
+if (config.trustProxy) app.set("trust proxy", config.trustProxy);
 app.use(express.json({ limit: "1mb" }));
+const startedAt = Date.now();
 
 // 每個 HTTP 請求自動寫一筆 log（含 request id、狀態碼、耗時）
 app.use(
@@ -39,6 +41,22 @@ app.use(
     autoLogging: { ignore: (req) => !req.url?.startsWith("/api") },
   }),
 );
+
+/**
+ * 緊急維護模式（環境變數 MAINTENANCE_MODE=1）：網站與 API 一律回 503，只保留健康檢查。
+ * 在 Render 改環境變數就能開關，不需要改程式或重新建置。
+ */
+if (config.maintenance) {
+  const message = config.maintenanceMessage || "網站維護中，請稍後再回來。";
+  app.use((req, res, next) => {
+    if (req.path === "/api/health") return next();
+    res.setHeader("Retry-After", "600");
+    if (req.path.startsWith("/api/")) return res.status(503).json({ error: message, code: "maintenance" });
+    const safe = message.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+    res.status(503).type("html").send(`<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>維護中｜旅途小幫手</title><style>body{font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#f6f7f9;color:#1f2937}main{text-align:center;padding:24px}h1{font-size:1.5rem}</style></head><body><main><h1>🛠️ 旅途小幫手維護中</h1><p>${safe}</p></main></body></html>`);
+  });
+  logger.warn({ message }, "MAINTENANCE_MODE is on");
+}
 
 app.use(express.static("public"));
 // 前端用的第三方套件與共用模組（從 node_modules 提供，不依賴 CDN）
@@ -94,8 +112,9 @@ async function allDestinations(): Promise<PublicDestination[]> {
   return data;
 }
 
+/** 健康檢查：Render 用它判斷新版本是否啟動成功；CI 用 commit 確認部署的是哪個版本 */
 app.get("/api/health", (_req, res) => {
-  res.json({ ok: true, model: config.geminiModel });
+  res.json({ ok: true, model: config.geminiModel, commit: config.commit, maintenance: config.maintenance, uptimeSec: Math.round((Date.now() - startedAt) / 1000) });
 });
 
 app.get("/api/destinations", async (_req, res, next) => {

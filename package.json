@@ -7,6 +7,7 @@
     "test": "tsx --test tests/*.test.js tests/*.test.ts",
     "dev": "tsx watch src/server.ts",
     "start": "tsx src/server.ts",
+    "warmup": "tsx scripts/warm-embeddings.ts",
     "seed": "tsx scripts/seed.ts",
     "typecheck": "tsc --noEmit",
     "models": "tsx scripts/list-models.ts",

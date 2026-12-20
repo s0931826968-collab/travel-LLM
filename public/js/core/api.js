@@ -67,6 +67,7 @@ export const api = {
     setFeatured: (ids) => authed("/api/admin/featured", json("PUT", { ids })),
     lookup: (body) => authed("/api/admin/lookup", json("POST", body)),
     autoLookup: (body) => authed("/api/admin/lookup/auto", json("POST", body)),
+    system: () => authed("/api/admin/system"),
     importPreview: (body) => authed("/api/admin/import/preview", json("POST", body)),
     users: () => authed("/api/admin/users"),
     updateUser: (uid, body) => authed(`/api/admin/users/${encodeURIComponent(uid)}`, json("PUT", body)),

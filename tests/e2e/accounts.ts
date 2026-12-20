@@ -120,6 +120,15 @@ try {
   ok(await page.locator(".tier-table tbody tr").count() === 5, "等級權限分頁顯示次數與 4 個功能開關");
   await page.locator(".tier-table").screenshot({ path: "logs/screenshots/admin-tiers.png" });
 
+  // 系統狀態
+  const sys = await call("GET", "/api/admin/system", admin);
+  ok(sys.status === 200 && typeof sys.data?.memoryMB?.rss === "number" && "commit" in sys.data, `系統狀態 API（記憶體 ${sys.data?.memoryMB?.rss} MB）`);
+  ok((await call("GET", "/api/admin/system", user)).status === 403, "一般會員不能看系統狀態");
+  await page.getByRole("tab", { name: /系統狀態/ }).click();
+  await page.waitForSelector(".admin-system-table");
+  ok(await page.locator(".admin-system-table tr", { hasText: "目前版本" }).count() === 1, "系統狀態分頁顯示目前版本");
+  await page.locator(".admin-system").screenshot({ path: "logs/screenshots/admin-system.png" });
+
   // 9. 刪除
   ok((await call("DELETE", `/api/admin/users/${USER_UID}`, admin, { confirmEmail: "wrong@example.com" })).status === 400, "Email 不符時不刪除");
   ok((await call("DELETE", `/api/admin/users/${USER_UID}`, admin, { confirmEmail: USER_EMAIL })).status === 200, "輸入正確 Email 後刪除帳號");

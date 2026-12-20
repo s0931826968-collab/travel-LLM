@@ -952,3 +952,9 @@
 .city-area-head { font-weight: 600; }
 .city-area-list { padding-left: 22px; }
 .city-area-list .checkbox, .city-nest > div > .checkbox { font-size: var(--fs-sm); }
+
+/* ---------- 管理後台：系統狀態 ---------- */
+.admin-system-table { width: 100%; border-collapse: collapse; }
+.admin-system-table th, .admin-system-table td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--color-border); vertical-align: top; }
+.admin-system-table th { width: 140px; font-weight: 600; color: var(--color-muted); }
+.admin-system-table code { word-break: break-all; }

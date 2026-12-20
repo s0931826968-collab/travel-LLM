@@ -1,0 +1,50 @@
+# CI：每次推送與 Pull Request 都會跑。main 分支通過後，Render 才會自動部署（render.yaml 的 autoDeployTrigger: checksPass）。
+name: CI
+
+on:
+  push:
+    branches: [main, "hotfix/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: 檢查（lint・型別・單元測試・啟動）
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: 型別檢查
+        run: npm run typecheck
+      - name: 單元測試
+        run: npm test
+      # 不需要任何密鑰：只確認伺服器能啟動、健康檢查回 200（抓出啟動就當掉的錯誤）
+      - name: 啟動測試
+        env:
+          PORT: "3999"
+          FIREBASE_PROJECT_ID: ci-smoke
+          LOG_DIR: /tmp/travel-logs
+        run: |
+          npm start > /tmp/server.log 2>&1 &
+          for i in $(seq 1 40); do
+            if curl -fsS http://localhost:3999/api/health; then echo; echo "伺服器啟動成功"; exit 0; fi
+            sleep 1
+          done
+          echo "::error::伺服器 40 秒內沒有啟動"
+          cat /tmp/server.log
+          exit 1
