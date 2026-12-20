@@ -79,3 +79,42 @@ export async function geocode(query: string, near?: { lat: number; lng: number }
   log.info({ q, area, found: Boolean(result) }, "Geocoded");
   return result;
 }
+
+export interface ReverseResult extends GeoResult {
+  name: string;
+}
+
+/**
+ * 反向地理編碼：座標 → 地名（使用者在地圖上點一下要加入地點時使用）。
+ * 地名與位置都取自 OpenStreetMap 上的實際地物，不自行產生；結果依座標（約 10 公尺）快取。
+ */
+export async function reverseGeocode(lat: number, lng: number): Promise<ReverseResult | null> {
+  const key = createHash("sha1").update(`rev|${lat.toFixed(4)},${lng.toFixed(4)}`).digest("hex");
+  const cached = await cache().doc(key).get();
+  if (cached.exists) return cached.data()!.result ?? null;
+
+  const params = new URLSearchParams({ lat: String(lat), lon: String(lng), format: "jsonv2", zoom: "18", "accept-language": "zh-TW" });
+  const result = await throttled(async () => {
+    const res = await fetch(`https://nominatim.openstreetmap.org/reverse?${params}`, {
+      headers: { "User-Agent": UA, Accept: "application/json" },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) throw new Error(`Nominatim ${res.status}`);
+    const hit = (await res.json()) as any;
+    if (!hit || hit.error || hit.lat == null) return null;
+    const displayName = String(hit.display_name ?? "");
+    const name = String(hit.name || hit.namedetails?.name || displayName.split(",")[0] || "").trim();
+    if (!name) return null;
+    return {
+      name,
+      lat: Number(Number(hit.lat).toFixed(5)),
+      lng: Number(Number(hit.lon).toFixed(5)),
+      displayName,
+      source: "OpenStreetMap Nominatim",
+    } satisfies ReverseResult;
+  });
+
+  await cache().doc(key).set({ reverse: { lat, lng }, result, createdAt: FieldValue.serverTimestamp() });
+  log.info({ lat, lng, found: Boolean(result) }, "Reverse geocoded");
+  return result;
+}

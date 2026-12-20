@@ -105,6 +105,76 @@ export class TravelMap {
     });
   }
 
+  /**
+   * 允許從地圖把地點加入行程：
+   *  - 點地圖空白處 → 用 OpenStreetMap 查出那裡的實際地名，選擇第幾天後加入
+   *  - 資料庫景點的圖釘資訊卡也會出現「加入」
+   * @param {{
+   *   dayCount: () => number,
+   *   reverse: (lat: number, lng: number) => Promise<{name: string, displayName: string, lat: number, lng: number, source: string}|null>,
+   *   add: (place: {name: string, lat: number, lng: number, source: string, displayName?: string, destination?: any}, day: number) => void,
+   * }} handler
+   */
+  enableAddFromMap(handler) {
+    if (!this.ready) return;
+    this.addHandler = handler;
+    this.lastDay = 1;
+    // 有資訊卡開著時，點地圖只是關掉它，不要接著查詢新地點
+    this.map.on("popupopen", () => { this.popupOpen = true; });
+    this.map.on("popupclose", () => { this.popupOpen = false; });
+    this.map.on("mousedown touchstart", () => { this.closingPopup = this.popupOpen; });
+    this.map.on("click", (e) => {
+      if (this.closingPopup) { this.closingPopup = false; return; }
+      this.onMapClick(e.latlng);
+    });
+    this.el.classList.add("map-can-add");
+  }
+
+  /** 「加入 Day N」的選單與按鈕；沒有行程時改顯示提示 */
+  addControls(place) {
+    const days = this.addHandler.dayCount();
+    if (!days) return h("span", { class: "small muted" }, "先請 AI 規劃或建立空白行程，就能從地圖加入地點");
+    if (this.lastDay > days) this.lastDay = 1;
+    const sel = h("select", { "aria-label": "加入第幾天" }, Array.from({ length: days }, (_, i) => h("option", { value: i + 1, selected: i + 1 === this.lastDay }, `Day ${i + 1}`)));
+    const btn = h("button", { class: "btn btn-sm btn-primary", type: "button" }, icon("plus"), "加入行程");
+    btn.addEventListener("click", () => {
+      const day = Number(sel.value);
+      this.lastDay = day;
+      this.map.closePopup();
+      this.addHandler.add(place, day);
+    });
+    const row = h("div", { class: "map-add-row" }, sel, btn);
+    refreshIcons(row);
+    return row;
+  }
+
+  async onMapClick(latlng) {
+    const L = window.L;
+    const box = h("div", { class: "map-popup map-add" }, h("span", { class: "small" }, icon("loader-circle", "spin"), " 正在查詢這個位置的地名…"));
+    refreshIcons(box);
+    const popup = L.popup().setLatLng(latlng).setContent(box).openOn(this.map);
+    let place = null;
+    let failed = false;
+    try {
+      place = await this.addHandler.reverse(latlng.lat, latlng.lng);
+    } catch {
+      failed = true;
+    }
+    if (!this.map.hasLayer(popup)) return; // 使用者已關閉或點了別處
+    box.replaceChildren(
+      ...(place
+        ? [
+            h("b", null, place.name),
+            place.displayName && place.displayName !== place.name ? h("span", { class: "small muted" }, place.displayName) : null,
+            this.addControls(place),
+            h("span", { class: "xs muted" }, "地名與位置來自 OpenStreetMap"),
+          ]
+        : [h("span", { class: "small" }, failed ? "地圖定位服務暫時無法使用，請稍後再試" : "這個位置在 OpenStreetMap 上查不到地名，請點近一點的建築或地標")]).filter(Boolean),
+    );
+    popup.update();
+    this.keepPopupInView(popup);
+  }
+
   get hasSize() {
     return this.el.clientWidth > 0 && this.el.clientHeight > 0;
   }
@@ -161,9 +231,10 @@ export class TravelMap {
   /**
    * 顯示行程
    * @param {any} plan
-   * @param {{nearby?: any[], activeDay?: number|null}} [opts]
+   * @param {{nearby?: any[], activeDay?: number|null, center?: {lat: number, lng: number}|null}} [opts]
+   *   center：行程還沒有任何定位好的地點時，地圖對準的位置（例如目的地）
    */
-  setPlan(plan, { nearby = [], activeDay = null } = {}) {
+  setPlan(plan, { nearby = [], activeDay = null, center = null } = {}) {
     if (!this.ready) return;
     const L = window.L;
     this.layer.clearLayers();
@@ -173,7 +244,12 @@ export class TravelMap {
     for (const d of nearby) {
       if (!d.location) continue;
       const m = L.marker([d.location.lat, d.location.lng], { icon: this.pin("•", "#64748b", "dest"), keyboard: true, title: d.name, zIndexOffset: -100 })
-        .bindPopup(`<div class="map-popup"><b>${esc(d.name)}</b><span class="small">${esc(d.country)}・${esc(d.city)}（資料庫景點）</span><a href="#/destination/${encodeURIComponent(d.id)}">查看景點</a></div>`)
+        .bindPopup(() => h("div", { class: "map-popup map-add" },
+          h("b", null, d.name),
+          h("span", { class: "small" }, `${d.country}・${d.city}（資料庫景點）`),
+          this.addHandler ? this.addControls({ name: d.name, lat: d.location.lat, lng: d.location.lng, source: "景點資料庫", destination: d }) : null,
+          h("a", { href: `#/destination/${encodeURIComponent(d.id)}` }, "查看景點"),
+        ))
         .addTo(this.layer);
       if (!plan) bounds.push(m.getLatLng());
     }
@@ -201,8 +277,9 @@ export class TravelMap {
           .addTo(this.layer);
       }
     }
-    if (!bounds.length && !plan) this.fit([[25, 121]], 4); // 沒有地點時回到預設視野（台灣附近）
-    else this.fit(bounds);
+    if (bounds.length) this.fit(bounds);
+    else if (center) this.fit([[center.lat, center.lng]], 11); // 空白行程：對準目的地
+    else if (!plan) this.fit([[25, 121]], 4); // 沒有地點時回到預設視野（台灣附近）
   }
 
   /** 只顯示景點（探索頁、詳細頁） */
@@ -264,7 +341,7 @@ export class TravelMap {
 }
 
 /** 地圖圖例 */
-export function mapLegend(plan, { hasPlace = true } = {}) {
+export function mapLegend(plan, { hasPlace = true, canAdd = false } = {}) {
   const days = plan?.days ?? [];
   if (!plan && !hasPlace) {
     return h("div", { class: "map-legend" }, h("span", { class: "muted" }, "還沒選地點：產生行程後，景點會標在地圖上"));
@@ -276,5 +353,6 @@ export function mapLegend(plan, { hasPlace = true } = {}) {
       ? h("div", { class: "days" }, days.map((d) => h("span", null, h("span", { class: "dot", style: { background: dayColor(d.day) } }), `Day ${d.day}`)))
       : null,
     h("span", { class: "muted" }, "虛線為景點間的示意連線，並非實際交通路線"),
+    canAdd ? h("span", { class: "muted" }, "點地圖任一處或灰色圖釘，可以把地點加入行程") : null,
   );
 }

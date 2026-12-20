@@ -556,7 +556,7 @@
 .act-list { list-style: none; margin: 0; padding: 0; display: grid; min-height: 56px; border-radius: var(--radius-btn); }
 .act-list.drag-over,
 .act-list:empty { outline: 2px dashed var(--color-border); outline-offset: 4px; }
-.act-list:empty::before { content: "把景點拖到這裡，或按「新增」"; display: grid; place-items: center; min-height: 56px; color: var(--color-muted); font-size: var(--fs-small); }
+.act-list:empty::before { content: "按右上角「＋」新增地點、在右側地圖點選地點，或把其他天的景點拖過來"; text-align: center; padding: 0 12px; display: grid; place-items: center; min-height: 56px; color: var(--color-muted); font-size: var(--fs-small); }
 .act {
   position: relative;
   display: grid;
@@ -865,3 +865,15 @@
 .admin-manual { border: 1px solid var(--color-border); border-radius: var(--radius-btn); padding: var(--sp-2) var(--sp-3); }
 .admin-manual summary { cursor: pointer; font-weight: 600; font-size: 14px; padding: 4px 0; }
 .admin-manual[open] { display: grid; gap: var(--sp-3); padding-bottom: var(--sp-3); }
+
+/* 地圖自成一個圖層：Leaflet 內部的 z-index（400～1000）不會蓋過導覽列與帳號選單 */
+.leaflet-container, [data-map-shell] { isolation: isolate; }
+
+/* 地圖上加入地點的資訊卡 */
+.map-add { min-width: 220px; }
+.map-add .map-add-row { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+.map-add select { min-height: 30px; padding: 2px 6px; border-radius: 8px; border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text); }
+.map-add .btn { min-height: 30px; padding: 2px 10px; }
+.map-add .spin { width: 14px; height: 14px; vertical-align: -2px; }
+.map-can-add.leaflet-grab { cursor: crosshair; }
+.map-can-add.leaflet-dragging .leaflet-grab, .map-can-add.leaflet-dragging { cursor: grabbing; }

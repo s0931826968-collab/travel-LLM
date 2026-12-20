@@ -543,3 +543,7 @@
   color: var(--color-text);
 }
 .menu-item:hover { background: var(--color-surface-2); color: var(--color-primary); }
+
+/* 問答回答下方的「排進每日行程」 */
+.msg-meta .plan-from { margin-left: 4px; color: var(--color-primary); }
+.msg-meta .plan-from svg { width: 14px; height: 14px; }

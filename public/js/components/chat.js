@@ -26,6 +26,11 @@ export const ADJUSTMENTS = [
   { label: "重新安排行程", instruction: "請在相同目的地、天數與條件下，重新安排一份不同的行程。" },
 ];
 
+/** 看起來是在要一份行程（例如「北海道五天四夜」「幫我安排台南行程」） */
+const NUM = "0-9一二兩三四五六七八九十";
+const PLAN_RE = new RegExp(`行程|自由行|(規劃|安排|排).{0,8}(天|日遊|路線)|[${NUM}]+\\s*(天|日)\\s*([${NUM}]+\\s*夜)?(遊|行|之旅|自由行)?`);
+export const looksLikePlanRequest = (text) => PLAN_RE.test(text);
+
 const timeText = (at) => new Date(at).toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" });
 
 /**
@@ -143,6 +148,9 @@ export function AIChat(container, opts) {
       : [
           h("button", { class: "icon-btn sm", type: "button", "aria-label": "複製回答", title: "複製", onClick: () => copy(m.content) }, icon("copy")),
           isLast && !busy ? h("button", { class: "icon-btn sm", type: "button", "aria-label": "重新產生回答", title: "重新產生", onClick: regenerate }, icon("refresh-cw")) : null,
+          m.mode !== "plan" && m.kind !== "error" && m.content
+            ? h("button", { class: "chip sm plan-from", type: "button", disabled: busy, title: opts.hasPlan() ? "依這段建議修改右側的每日行程" : "依這段建議產生每日行程與地圖", onClick: () => planFrom(m) }, icon("calendar-plus"), opts.hasPlan() ? "依建議修改行程" : "排進每日行程")
+            : null,
         ];
     return h(
       "div",
@@ -178,15 +186,34 @@ export function AIChat(container, opts) {
     refreshIcons(adjustWrap);
   }
 
-  /** 送出訊息；instruction 有值時代表「修改行程」 */
-  async function send(raw, { mode: m = mode, instruction } = {}) {
+  /** 把一則問答的回答交給行程規劃：沒有行程就產生，已有行程就依建議修改 */
+  function planFrom(m) {
+    const msgs = opts.getMessages();
+    const idx = msgs.findIndex((x) => x.id === m.id);
+    const question = msgs.slice(0, idx).reverse().find((x) => x.role === "user")?.content ?? "";
+    const request = `${question}\n\n請依照以下建議排出每日行程：\n${m.content}`.slice(0, 1000);
+    const instruction = opts.hasPlan() ? `依照這段建議調整行程：${m.content}`.slice(0, 500) : undefined;
+    send(opts.hasPlan() ? "依照上面的建議修改行程" : "把上面的建議排進每日行程", { mode: "plan", request, instruction });
+  }
+
+  /**
+   * 送出訊息；instruction 有值時代表「修改行程」，request 為實際送給行程規劃的內容（預設同顯示文字）。
+   * 還沒有行程時，在問答模式輸入「北海道五天」這類規劃需求，會自動改用規劃模式。
+   */
+  async function send(raw, { mode: requested, instruction, request } = {}) {
     const text = String(raw ?? "").trim();
     if (!text || busy) return;
+    let m = requested ?? mode;
+    if (!requested && m === "ask" && !opts.hasPlan() && looksLikePlanRequest(text)) {
+      m = "plan";
+      setMode("plan");
+      toast("看起來是行程需求，已改用「規劃行程」模式", { type: "info" });
+    }
     textarea.value = "";
     autosize();
-    const msgs = [...opts.getMessages(), { id: uid("m"), role: "user", content: text, at: Date.now(), mode: m, instruction }];
+    const msgs = [...opts.getMessages(), { id: uid("m"), role: "user", content: text, at: Date.now(), mode: m, instruction, ...(request ? { request } : {}) }];
     opts.setMessages(msgs);
-    await respond(text, m, instruction);
+    await respond(request ?? text, m, instruction);
   }
 
   async function respond(text, m, instruction) {
@@ -253,7 +280,7 @@ export function AIChat(container, opts) {
     if (lastUserIdx < 0) return;
     const u = msgs[lastUserIdx];
     opts.setMessages(msgs.slice(0, lastUserIdx + 1));
-    respond(u.content, u.mode ?? "ask", u.instruction);
+    respond(u.request ?? u.content, u.mode ?? "ask", u.instruction);
   }
 
   async function clear() {

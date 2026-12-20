@@ -8,7 +8,7 @@ import { db } from "./firebase.js";
 import { createAdminRouter } from "./admin.js";
 import { isAdmin, requireUser, userOf } from "./auth.js";
 import { aiErrorMessage } from "./errors.js";
-import { geocode } from "./geocode.js";
+import { geocode, reverseGeocode } from "./geocode.js";
 import { streamAnswer } from "./llm.js";
 import { logger } from "./logger.js";
 import { generatePlan, PlanSchema } from "./plan.js";
@@ -143,6 +143,23 @@ app.post("/api/geocode", geoLimiter, async (req, res) => {
     res.json({ result: await geocode(parsed.data.query, parsed.data.near) });
   } catch (err) {
     req.log.warn({ err }, "Geocode failed");
+    res.status(502).json({ error: "地圖定位服務暫時無法使用" });
+  }
+});
+
+const ReverseRequest = z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) });
+
+/** 座標 → 地名（使用者在地圖上點選地點時使用；OpenStreetMap Nominatim，含快取與限流） */
+app.post("/api/reverse-geocode", geoLimiter, async (req, res) => {
+  const parsed = ReverseRequest.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "資料格式錯誤" });
+    return;
+  }
+  try {
+    res.json({ result: await reverseGeocode(parsed.data.lat, parsed.data.lng) });
+  } catch (err) {
+    req.log.warn({ err }, "Reverse geocode failed");
     res.status(502).json({ error: "地圖定位服務暫時無法使用" });
   }
 });

@@ -13,7 +13,7 @@ import { TravelMap, mapLegend } from "../components/travelMap.js";
 import { WeatherWidget } from "../components/weather.js";
 import { addDays, haversineKm, money, shortDate, toISODate } from "../lib/format.js";
 import { shareOrCopy, shareUrl } from "../lib/share.js";
-import { activityCount, allActivities, emptyPlan, estimateByCategory } from "../lib/trip.js";
+import { activityCount, activityFromDestination, allActivities, emptyPlan, estimateByCategory, newActivity } from "../lib/trip.js";
 
 const MAX_HISTORY = 50;
 
@@ -115,6 +115,17 @@ export async function render(page, _params, query) {
 
   /* ---------------- 元件 ---------------- */
   const map = new TravelMap(mapEl, { onSelect: (id) => timeline.highlight(id) });
+  // 從地圖加入地點：點地圖查 OpenStreetMap 地名，或點資料庫景點圖釘
+  map.enableAddFromMap({
+    dayCount: () => trip.plan?.days.length ?? 0,
+    reverse: (lat, lng) => api.reverseGeocode(lat, lng),
+    add: (place, day) => {
+      const act = place.destination
+        ? activityFromDestination(place.destination)
+        : newActivity({ name: place.name, latitude: place.lat, longitude: place.lng, geoSource: place.source, note: place.displayName ? `地址：${place.displayName}` : "" });
+      mutate((p) => p.days[day - 1].activities.push(act), `已把「${place.name}」加入 Day ${day}`);
+    },
+  });
   map.onTileError = () => {
     if (!mapStatus.dataset.tileErr) {
       mapStatus.dataset.tileErr = "1";
@@ -342,8 +353,8 @@ export async function render(page, _params, query) {
     const c = center ? { lat: center.lat ?? center.latitude, lng: center.lng ?? center.longitude } : null;
     // 只有決定目的地（或已有行程）後，才顯示附近 300 公里內的資料庫景點當參考；還沒選地點時地圖不放圖釘
     const nearby = c ? dests.filter((d) => d.location && haversineKm(c, d.location) < 300) : [];
-    map.setPlan(plan, { nearby });
-    mount(legendSlot, mapLegend(plan, { hasPlace: Boolean(c) }));
+    map.setPlan(plan, { nearby, center: c });
+    mount(legendSlot, mapLegend(plan, { hasPlace: Boolean(c), canAdd: Boolean(plan) }));
   }
 
   function renderAll() {

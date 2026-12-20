@@ -297,6 +297,7 @@ firebase emulators:start --only firestore
 | `POST` | `/api/chat` | 旅遊問答，回傳 Server-Sent Events 串流 |
 | `POST` | `/api/plan` | 產生或修改結構化行程（JSON） |
 | `POST` | `/api/geocode` | 地點名稱 → 座標（OpenStreetMap Nominatim） |
+| `POST` | `/api/reverse-geocode` | 座標 → 地名（在行程地圖上點選地點時使用；OpenStreetMap Nominatim） |
 | `GET` | `/api/config` | 前端設定（Firebase 網頁設定，不含密鑰） |
 | `GET` | `/api/me` 🔐 | 取得會員的所有資料（第一次呼叫時建立會員文件） |
 | `POST` | `/api/me/import` 🔐 | 第一次登入：合併瀏覽器中的訪客資料 |
@@ -365,7 +366,7 @@ Firestore 是文件資料庫：「集合（collection）」相當於資料表，
 | `users/{uid}/trips` | 會員的一個行程 | 行程 id | 會員 API |
 | `chats` | 一個 AI 問答對話 | sessionId | `POST /api/chat` |
 | `chats/{sessionId}/messages` | 對話中的一問一答 | 自動產生 | `POST /api/chat` |
-| `geocache` | 一個地點的定位結果快取 | 查詢字串的 SHA-1 | `POST /api/geocode` |
+| `geocache` | 一個地點的定位結果快取 | 查詢字串的 SHA-1 | `POST /api/geocode`、`/api/reverse-geocode` |
 
 ```
 destinations/{id}

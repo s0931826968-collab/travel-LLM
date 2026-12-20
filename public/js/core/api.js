@@ -83,6 +83,10 @@ export const api = {
   geocode(query, near) {
     return request("/api/geocode", { method: "POST", body: JSON.stringify({ query, near }) }).then((r) => r.result);
   },
+  /** 座標 → 地名（OpenStreetMap） */
+  reverseGeocode(lat, lng) {
+    return request("/api/reverse-geocode", { method: "POST", body: JSON.stringify({ lat, lng }) }).then((r) => r.result);
+  },
 
   /**
    * 串流聊天（SSE）。
