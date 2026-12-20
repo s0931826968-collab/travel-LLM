@@ -39,7 +39,7 @@ jobs:
       HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
       SITE_URL: ${{ vars.SITE_URL }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: main
           fetch-depth: 0
@@ -69,7 +69,7 @@ jobs:
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "- 目標版本：\`${sha:0:7}\` $(git log -1 --format=%s "$sha")" >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         if: inputs.action == 'deploy-latest' && !inputs.skip_checks
         with:
           node-version-file: .node-version
@@ -104,6 +104,12 @@ jobs:
           SHA: ${{ steps.target.outputs.sha }}
         run: |
           if [ -z "$SITE_URL" ]; then echo "::notice::沒有設定 SITE_URL，請到 Render 的 Events 確認部署結果"; exit 0; fi
+          before=$(curl -fsS --max-time 60 "$SITE_URL/api/health" | sed -n 's/.*"commit":"\([0-9a-f]*\)".*/\1/p' || true)
+          if [ "$before" = "$SHA" ]; then
+            echo "::notice::線上本來就是 ${SHA:0:7}。Render 仍會在背景重新部署同一版，請到 Render 的 Events 確認完成（約 3–5 分鐘）"
+            echo "- ℹ️ 線上本來就是這一版，重新部署同一版請到 Render 的 Events 確認" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           for i in $(seq 1 80); do
             body=$(curl -fsS --max-time 60 "$SITE_URL/api/health" || true)
             commit=$(echo "$body" | sed -n 's/.*"commit":"\([0-9a-f]*\)".*/\1/p')
