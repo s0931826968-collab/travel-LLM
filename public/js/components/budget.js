@@ -4,7 +4,7 @@ import { openModal } from "../core/modal.js";
 import { uid } from "../core/store.js";
 import { renderMarkdown } from "../lib/markdown.js";
 import { money } from "../lib/format.js";
-import { BUDGET_CATEGORIES, estimateByCategory } from "../lib/trip.js";
+import { BUDGET_CATEGORIES, projectTrip } from "../lib/trip.js";
 
 const catOf = (id) => BUDGET_CATEGORIES.find((c) => c.id === id) ?? BUDGET_CATEGORIES.at(-1);
 
@@ -60,7 +60,7 @@ export function BudgetCalculator(container, o) {
     const days = plan?.days?.length || 1;
     const budget = trip.budget ?? { total: null, expenses: [] };
     const actual = budget.expenses.reduce((s, e) => s + e.amount, 0);
-    const est = plan ? estimateByCategory(plan, travelers) : { byCategory: {}, total: 0, unknown: 0 };
+    const est = projectTrip(plan, travelers, budget.expenses);
     const total = budget.total;
     const remaining = total != null ? total - actual : null;
     const pct = total ? Math.min(100, Math.round((actual / total) * 100)) : 0;
@@ -76,7 +76,6 @@ export function BudgetCalculator(container, o) {
     const byCat = {};
     for (const e of budget.expenses) byCat[e.category] = (byCat[e.category] ?? 0) + e.amount;
     const segments = BUDGET_CATEGORIES.map((c) => ({ label: c.label, color: c.color, value: byCat[c.id] ?? 0 })).filter((s) => s.value > 0);
-    const estSegments = BUDGET_CATEGORIES.map((c) => ({ label: c.label, color: c.color, value: est.byCategory[c.id] ?? 0 })).filter((s) => s.value > 0);
 
     const editing = budget.expenses.find((e) => e.id === editingId);
     const f = {
@@ -144,18 +143,36 @@ export function BudgetCalculator(container, o) {
           : null,
 
         h("section", { class: "card card-pad", style: { display: "grid", gap: "12px" } },
-          h("div", { style: { display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" } }, h("h3", { style: { fontSize: "1rem" } }, "AI 估算費用"), h("span", { class: "src ai" }, "AI 估算・僅供參考")),
-          plan
-            ? [
-                h("p", { class: "small" }, "依行程中每個地點的每人估算費用 × 人數加總（住宿以兩人一房估算），不含機票。", est.unknown ? `另有 ${est.unknown} 個地點沒有費用估算。` : ""),
-                estSegments.length ? h("div", { class: "donut-wrap" }, donut(estSegments, "AI 估算費用分布圖"), legend(estSegments)) : h("p", { class: "muted small" }, "目前行程沒有費用估算。"),
-                plan.estimatedBudget != null ? h("p", { class: "small" }, "AI 對整趟旅程的總花費估算：", h("b", null, money(plan.estimatedBudget))) : null,
-              ]
-            : h("p", { class: "muted small" }, "產生行程後會顯示估算。"),
+          h("div", { style: { display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" } }, h("h3", { style: { fontSize: "1rem" } }, "預估總花費"), h("span", { class: "src ai" }, "AI 估算・僅供參考")),
+          plan ? estimateView(plan, est, travelers) : h("p", { class: "muted small" }, "產生行程後會顯示估算。"),
           h("button", { class: "btn", type: "button", onClick: () => askTips(trip, actual, est) }, icon("piggy-bank"), "請 AI 給我省錢建議"),
         ),
       ),
     );
+  }
+
+  /** 預估總花費：逐項列出算了什麼、沒算什麼 */
+  function estimateView(plan, est, travelers) {
+    const estSegments = BUDGET_CATEGORIES.map((c) => ({ label: c.label, color: c.color, value: (est.byCategory[c.id] ?? 0) + (est.added[c.id] ?? 0) })).filter((x) => x.value > 0);
+    const row = (label, value, note) => h("li", null, h("span", null, label, note ? h("span", { class: "xs muted" }, `　${note}`) : null), h("b", null, money(value)));
+    const addedLabels = Object.entries(est.added).map(([id, v]) => [catOf(id).label, v]);
+    const missing = [
+      !est.hasHotel && !est.added.lodging ? "住宿（行程裡沒有住宿項目，可在上方記錄實際住宿費用）" : null,
+      !est.byCategory.flight && !est.added.flight ? "機票" : null,
+      est.unknown ? `${est.unknown} 個沒有費用估算的地點` : null,
+    ].filter(Boolean);
+    return [
+      estSegments.length ? h("div", { class: "donut-wrap" }, donut(estSegments, "預估總花費分布圖"), legend(estSegments)) : h("p", { class: "muted small" }, "目前行程沒有費用估算。"),
+      h("ul", { class: "estimate-rows" },
+        row("行程地點估算", est.itemized, `每個地點的每人估算費用 × ${travelers} 人${est.hasHotel ? "（住宿以兩人一房計）" : ""}`),
+        addedLabels.map(([label, v]) => row(`＋ 已記錄的${label}`, v, "行程估算沒有這一類，改用你記錄的實際金額")),
+        h("li", { class: "total" }, h("span", null, "預估總花費"), h("b", null, money(est.total))),
+      ),
+      missing.length ? h("p", { class: "xs muted" }, "尚未包含：", missing.join("、"), "。") : null,
+      plan.estimatedBudget != null
+        ? h("p", { class: "xs muted" }, `參考：AI 產生行程時對整趟旅程的粗估為 ${money(plan.estimatedBudget)}，可能已含住宿與交通等沒有逐項列出的費用，且不會隨人數變更重新計算。`)
+        : null,
+    ];
   }
 
   function legend(segs) {
@@ -167,7 +184,7 @@ export function BudgetCalculator(container, o) {
     openModal({ title: "AI 省錢建議", body, footer: (close) => [h("button", { class: "btn", type: "button", onClick: close }, "關閉")] });
     const plan = trip.plan;
     const places = plan ? plan.days.map((d) => `Day ${d.day}：${d.activities.map((a) => a.name).join("、")}`).join("；") : "尚未規劃";
-    const msg = `我要去${plan?.destination ?? "旅行"}，${trip.travelers} 人、${plan?.days.length ?? "?"} 天。總預算 ${trip.budget?.total ?? "未設定"} 元，目前實際支出 ${actual} 元，AI 估算行程花費 ${est.total} 元。行程：${places}。請給我 5 個具體、可執行的省錢建議，用條列回答。`;
+    const msg = `我要去${plan?.destination ?? "旅行"}，${trip.travelers} 人、${plan?.days.length ?? "?"} 天。總預算 ${trip.budget?.total ?? "未設定"} 元，目前實際支出 ${actual} 元，預估總花費 ${est.total} 元（行程地點估算 ${est.itemized} 元）。行程：${places}。請給我 5 個具體、可執行的省錢建議，用條列回答。`;
     api
       .chat({ message: msg.slice(0, 1900), history: [] }, { onDelta: (full) => body.replaceChildren(renderMarkdown(full)) })
       .then((r) => {

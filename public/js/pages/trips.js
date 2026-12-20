@@ -6,7 +6,7 @@ import { toast } from "../core/toast.js";
 import { emptyState } from "../components/states.js";
 import { countdownText, daysUntil, money, shortDate } from "../lib/format.js";
 import { shareOrCopy, shareUrl } from "../lib/share.js";
-import { activityCount, estimateByCategory } from "../lib/trip.js";
+import { activityCount, projectTrip } from "../lib/trip.js";
 import { SyncBanner } from "../components/account.js";
 
 export async function render(page) {
@@ -55,7 +55,7 @@ export async function render(page) {
       h("div", { class: "grid-cards" },
         trips.map((t) => {
           const days = t.plan?.days?.length ?? 0;
-          const est = t.plan ? t.plan.estimatedBudget ?? estimateByCategory(t.plan, t.travelers).total : null;
+          const est = t.plan ? projectTrip(t.plan, t.travelers, t.budget?.expenses ?? []).total || t.plan.estimatedBudget || null : null;
           const spent = (t.budget?.expenses ?? []).reduce((s, e) => s + e.amount, 0);
           return h("article", { class: "dest-card trip-card" },
             h("div", { class: "media" }, cover(t)),

@@ -13,7 +13,7 @@ import { TravelMap, mapLegend } from "../components/travelMap.js";
 import { WeatherWidget } from "../components/weather.js";
 import { addDays, haversineKm, money, shortDate, toISODate } from "../lib/format.js";
 import { shareOrCopy, shareUrl } from "../lib/share.js";
-import { activityCount, activityFromDestination, allActivities, emptyPlan, estimateByCategory, newActivity } from "../lib/trip.js";
+import { activityCount, activityFromDestination, allActivities, emptyPlan, newActivity, projectTrip } from "../lib/trip.js";
 
 const MAX_HISTORY = 50;
 
@@ -281,8 +281,9 @@ export async function render(page, _params, query) {
   function renderSummary() {
     const plan = trip.plan;
     const travelers = trip.travelers || 1;
-    const est = plan ? estimateByCategory(plan, travelers).total : 0;
-    const estimate = plan?.estimatedBudget ?? (est || null);
+    // 預估總花費：行程地點估算 × 目前人數，加上已記錄的機票、住宿等；都沒有時才用 AI 產生行程時的整體估算
+    const proj = plan ? projectTrip(plan, travelers, trip.budget?.expenses ?? []) : null;
+    const estimate = proj?.total || plan?.estimatedBudget || null;
     const dateInput = h("input", { type: "date", value: trip.startDate ?? "", "aria-label": "出發日期", onChange: (e) => { trip.startDate = e.target.value || null; save(); renderAll(); } });
     const peopleSelect = h("select", { "aria-label": "旅遊人數", onChange: (e) => { trip.travelers = Number(e.target.value); if (trip.plan) trip.plan.travelers = trip.travelers; save(); renderSummary(); budget.render(); } }, Array.from({ length: 20 }, (_, i) => h("option", { value: i + 1, selected: i + 1 === travelers }, `${i + 1} 人`)));
     peopleSelect.className = "";
@@ -304,7 +305,7 @@ export async function render(page, _params, query) {
         h("div", null, icon("calendar"), dateInput, end ? h("span", { class: "muted" }, `～ ${shortDate(end)}`) : null),
         h("div", null, icon("sun"), h("b", null, plan ? `${plan.days.length} 天` : "—")),
         h("div", null, icon("users"), peopleSelect),
-        h("div", { title: "AI 估算，僅供參考" }, icon("wallet"), h("b", null, estimate != null ? money(estimate) : "—"), h("span", { class: "src ai" }, "估算")),
+        h("div", { title: "預估總花費：行程地點的 AI 估算 × 人數，加上已記錄的機票、住宿等支出。詳見「預算」分頁" }, icon("wallet"), h("b", null, estimate != null ? money(estimate) : "—"), h("span", { class: "src ai" }, "估算")),
         h("div", null, icon("map-pin"), h("b", null, `${plan ? activityCount(plan) : 0} 個地點`)),
         loc ? h("button", { class: "btn btn-sm btn-ghost", type: "button", onClick: () => openModal({ title: `${plan.destination} 天氣`, body: WeatherWidget({ lat: loc.lat, lng: loc.lng, startDate: trip.startDate, days: plan.days.length }) }) }, icon("cloud-sun"), "天氣") : null,
       ),

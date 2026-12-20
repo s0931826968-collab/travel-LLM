@@ -877,3 +877,9 @@
 .map-add .spin { width: 14px; height: 14px; vertical-align: -2px; }
 .map-can-add.leaflet-grab { cursor: crosshair; }
 .map-can-add.leaflet-dragging .leaflet-grab, .map-can-add.leaflet-dragging { cursor: grabbing; }
+
+/* 預算：預估總花費明細 */
+.estimate-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: var(--fs-small); }
+.estimate-rows li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.estimate-rows li.total { padding-top: 8px; border-top: 1px solid var(--color-border); font-weight: 700; color: var(--color-heading); }
+.estimate-rows li.total b { font-size: 1.125rem; }

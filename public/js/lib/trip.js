@@ -93,6 +93,20 @@ export function estimateByCategory(plan, travelers = 1) {
   return { byCategory: out, total, unknown };
 }
 
+/**
+ * 預估總花費 = 行程地點的 AI 估算（每人費用 × 人數）
+ *            + 已記錄的實際支出中，行程估算沒有涵蓋的分類（例如機票、行程裡沒有住宿項目時的住宿）。
+ * 同一分類兩邊都有時只算估算，避免重複計算。
+ */
+export function projectTrip(plan, travelers = 1, expenses = []) {
+  const est = plan ? estimateByCategory(plan, travelers) : { byCategory: {}, total: 0, unknown: 0 };
+  const added = {};
+  for (const e of expenses) if (!est.byCategory[e.category]) added[e.category] = (added[e.category] ?? 0) + e.amount;
+  const addedTotal = Object.values(added).reduce((x, y) => x + y, 0);
+  const hasHotel = allActivities(plan).some((a) => a.kind === "hotel" && a.estimatedCost != null);
+  return { ...est, added, addedTotal, hasHotel, total: est.total + addedTotal, itemized: est.total };
+}
+
 export const BUDGET_CATEGORIES = [
   { id: "flight", label: "機票", color: "#0369a1" },
   { id: "lodging", label: "住宿", color: "#7e22ce" },
