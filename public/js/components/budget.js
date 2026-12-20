@@ -65,6 +65,9 @@ export function BudgetCalculator(container, o) {
     const remaining = total != null ? total - actual : null;
     const pct = total ? Math.min(100, Math.round((actual / total) * 100)) : 0;
     const over = total != null && actual > total;
+    // 快用完（實際支出達 90%）、或依預估總花費會超出預算時也要提醒
+    const nearLimit = Boolean(total) && !over && actual >= total * 0.9;
+    const projectedOver = Boolean(total) && !over && est.total > total;
 
     const totalInput = h("input", { class: "input", type: "number", min: 0, step: 1000, value: total ?? "", id: "bg-total", placeholder: "例如 30000", inputmode: "numeric" });
     totalInput.addEventListener("change", () => {
@@ -113,12 +116,18 @@ export function BudgetCalculator(container, o) {
         { class: "budget" },
         h("div", { class: "field" }, h("label", { for: "bg-total" }, "總預算（新台幣 TWD）"), totalInput),
         over ? h("div", { class: "alert danger", role: "alert" }, icon("alert-triangle"), h("span", null, `實際支出已超出預算 ${money(actual - total)}！`)) : null,
-        total ? h("div", null, h("div", { style: { display: "flex", justifyContent: "space-between", fontSize: "var(--fs-xs)", marginBottom: "6px" } }, h("span", null, `已使用 ${pct}%`), h("span", { class: "muted" }, `${money(actual)} / ${money(total)}`)), h("div", { class: `progress${over ? " over" : ""}`, role: "progressbar", "aria-valuenow": pct, "aria-valuemin": 0, "aria-valuemax": 100, "aria-label": "預算使用進度" }, h("span", { style: { width: `${pct}%` } }))) : null,
+        projectedOver
+          ? h("div", { class: "alert warn", role: "alert" }, icon("alert-triangle"), h("span", null, `依預估總花費 ${money(est.total)}，這趟旅程可能會超出預算 ${money(est.total - total)}。還沒花的部分是 AI 估算，可參考下方明細調整行程，或請 AI 給省錢建議。`))
+          : null,
+        nearLimit
+          ? h("div", { class: "alert warn", role: "status" }, icon("info"), h("span", null, `預算已使用 ${pct}%，只剩 ${money(remaining)}。`))
+          : null,
+        total ? h("div", null, h("div", { style: { display: "flex", justifyContent: "space-between", fontSize: "var(--fs-xs)", marginBottom: "6px" } }, h("span", null, `已使用 ${pct}%`), h("span", { class: "muted" }, `${money(actual)} / ${money(total)}`)), h("div", { class: `progress${over ? " over" : nearLimit || projectedOver ? " warn" : ""}`, role: "progressbar", "aria-valuenow": pct, "aria-valuemin": 0, "aria-valuemax": 100, "aria-label": "預算使用進度" }, h("span", { style: { width: `${pct}%` } }))) : null,
         h(
           "div",
           { class: "budget-stats" },
           h("div", { class: "stat" }, h("span", { class: "k" }, "實際支出總額"), h("span", { class: "v" }, money(actual))),
-          h("div", { class: `stat${over ? " over" : ""}` }, h("span", { class: "k" }, "剩餘預算"), h("span", { class: "v" }, remaining == null ? "未設定" : money(remaining))),
+          h("div", { class: `stat${over ? " over" : nearLimit || projectedOver ? " warn" : ""}` }, h("span", { class: "k" }, "剩餘預算"), h("span", { class: "v" }, remaining == null ? "未設定" : money(remaining)), projectedOver ? h("span", { class: "f" }, `依預估總花費，會不夠 ${money(est.total - total)}`) : null),
           h("div", { class: "stat" }, h("span", { class: "k" }, "每人平均"), h("span", { class: "v" }, money(Math.round(actual / travelers))), h("span", { class: "f" }, `實際支出 ÷ ${travelers} 人`)),
           h("div", { class: "stat" }, h("span", { class: "k" }, "每人每日"), h("span", { class: "v" }, money(Math.round(actual / travelers / days))), h("span", { class: "f" }, `實際支出 ÷ ${travelers} 人 ÷ ${days} 天`)),
         ),

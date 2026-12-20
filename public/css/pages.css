@@ -605,6 +605,7 @@
 .stat .v { font-size: 1.125rem; font-weight: 800; color: var(--color-heading); font-variant-numeric: tabular-nums; }
 .stat .f { font-size: 11px; color: var(--color-muted); }
 .stat.over .v { color: var(--color-danger); }
+.stat.warn .v { color: var(--color-warning); }
 .donut-wrap { display: grid; grid-template-columns: 160px 1fr; gap: var(--sp-4); align-items: center; }
 .donut-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: var(--fs-small); }
 .donut-legend li { display: flex; align-items: center; gap: 8px; }

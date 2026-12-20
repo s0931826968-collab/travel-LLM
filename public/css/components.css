@@ -480,6 +480,7 @@
 .progress { height: 10px; border-radius: var(--radius-pill); background: var(--color-surface-2); overflow: hidden; }
 .progress > span { display: block; height: 100%; border-radius: inherit; background: var(--color-primary-solid); transition: width var(--dur-slow) var(--ease); }
 .progress.over > span { background: var(--color-danger); }
+.progress.warn > span { background: var(--color-warning); }
 
 /* Alert */
 .alert {
