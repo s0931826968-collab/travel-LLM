@@ -39,9 +39,9 @@ export class TravelMap {
     this.tiles.on("tileerror", () => this.onTileError?.());
     this.layer = L.layerGroup().addTo(this.map);
     this.addFullscreenControl();
-    // 靠近世界邊緣的景點（例如夏威夷）資訊卡會被範圍限制擋住：開啟時暫時放寬並平移，關閉後恢復
+    // 資訊卡的位置由 keepPopupInView 處理（Leaflet 內建的自動平移會被範圍限制彈回去）
+    L.Popup.mergeOptions({ autoPan: false });
     this.map.on("popupopen", (e) => this.keepPopupInView(e.popup));
-    this.map.on("popupclose", () => this.map.setMaxBounds(WORLD));
     this.resizeObserver = new ResizeObserver(() => this.onResize());
     this.resizeObserver.observe(el);
   }
@@ -61,21 +61,47 @@ export class TravelMap {
     }
   }
 
+  /**
+   * 讓資訊卡完整顯示，但地圖範圍永遠固定在一個世界：
+   *  1. 先在範圍內平移地圖
+   *  2. 平移到邊界還放不下（例如最左邊的夏威夷）→ 把資訊卡本身往內挪，箭頭仍指向圖釘
+   */
   keepPopupInView(popup) {
+    const base = window.L.Popup.prototype.options.offset;
+    popup.options.offset = base;
+    popup.update();
+    const el = popup.getElement();
+    const tip = el?.querySelector(".leaflet-popup-tip-container");
+    if (tip) tip.style.marginLeft = "";
     requestAnimationFrame(() => {
-      const el = popup.getElement();
-      if (!el) return;
+      if (!el?.isConnected) return;
       const p = el.getBoundingClientRect();
       const box = this.el.getBoundingClientRect();
-      const pad = 16;
+      const pad = 12;
       let dx = 0;
       let dy = 0;
       if (p.left < box.left + pad) dx = p.left - box.left - pad;
       else if (p.right > box.right - pad) dx = p.right - box.right + pad;
       if (p.top < box.top + pad) dy = p.top - box.top - pad;
       if (!dx && !dy) return;
-      this.map.setMaxBounds(null);
-      this.map.panBy([dx, dy]);
+
+      // 地圖在範圍內還能往各方向移動多少（像素）
+      const view = this.map.getPixelBounds();
+      const world = window.L.bounds(this.map.project(WORLD[0]), this.map.project(WORLD[1]));
+      const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+      const panX = clamp(dx, Math.min(0, world.min.x - view.min.x), Math.max(0, world.max.x - view.max.x));
+      const panY = clamp(dy, Math.min(0, world.min.y - view.min.y), Math.max(0, world.max.y - view.max.y));
+      if (panX || panY) this.map.panBy([panX, panY]);
+
+      // 剩下放不下的部分：資訊卡往內挪，箭頭反向移動以維持指向圖釘
+      const rest = dx - panX;
+      if (rest) {
+        const shift = clamp(-rest, -(p.width / 2 - 28), p.width / 2 - 28);
+        popup.options.offset = [base[0] + shift, base[1]];
+        popup.update();
+        const t = popup.getElement()?.querySelector(".leaflet-popup-tip-container");
+        if (t) t.style.marginLeft = `${-20 - shift}px`;
+      }
     });
   }
 
