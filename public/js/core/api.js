@@ -1,16 +1,42 @@
 /** 後端 API 呼叫（所有金鑰都在後端，前端不接觸） */
+import { toast } from "./toast.js";
+import { createWaker } from "./wake.js";
 
 /** 部署時寫在 index.html 的設定：前後端分離時 api-base 是後端網址，static-catalog 是 CDN 上的景點目錄 */
 const meta = (name) => document.querySelector(`meta[name="${name}"]`)?.content.trim() ?? "";
 const API_BASE = meta("api-base").replace(/\/+$/, "");
 const STATIC_CATALOG = meta("static-catalog");
 
+let closeNotice = null;
+const waker = createWaker({
+  // 和後端同一個網址時，網頁打得開就代表後端醒著
+  awake: !API_BASE,
+  ping: async () => {
+    const res = await fetch(`${API_BASE}/api/health`, { cache: "no-store", signal: AbortSignal.timeout(75_000) });
+    await res.text(); // 要讀完內容，瀏覽器才會釋放連線
+    return res.ok;
+  },
+  onSlow: () => {
+    closeNotice = toast(STATIC_CATALOG ? "伺服器啟動中，約需 1 分鐘。你可以先瀏覽景點，AI 與登入稍後就能使用。" : "伺服器啟動中，約需 1 分鐘，請稍候…", { type: "info", duration: 130_000 });
+  },
+  onDone: (ok) => {
+    if (!closeNotice) return;
+    closeNotice();
+    closeNotice = null;
+    toast(ok ? "伺服器已就緒" : "伺服器暫時無法連線，請稍後再試", { type: ok ? "success" : "error" });
+  },
+});
+/** 預熱：打開網站或回到分頁時先叫醒後端，等使用者要用 AI 時就不必等 */
+export const prewarm = () => waker.ready().catch(() => {});
+
 async function request(path, options = {}) {
+  await waker.ready(options.signal);
   const res = await fetch(API_BASE + path, {
     ...options,
     headers: { "Content-Type": "application/json", ...(options.headers || {}) },
   });
   let data = null;
+  if (res.ok) waker.touch();
   try {
     data = await res.json();
   } catch {
@@ -134,12 +160,14 @@ export const api = {
    * @returns {Promise<{text: string, sources: any[]}>}
    */
   async chat(body, { onSources, onDelta, signal } = {}) {
+    await waker.ready(signal);
     const res = await fetch(`${API_BASE}/api/chat`, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...(await optionalAuthHeaders()) },
       body: JSON.stringify(body),
       signal,
     });
+    if (res.ok) waker.touch();
     aiUsed();
     if (!res.ok || !res.body) {
       let msg = `伺服器錯誤（${res.status}）`;
