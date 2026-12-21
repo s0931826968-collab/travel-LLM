@@ -24,11 +24,20 @@ function clean(raw: unknown): PublicDestination[] {
   return raw.map((d) => ({ id: String(d.id), ...DestinationSchema.parse(d) }));
 }
 
+/** Render 免費方案可能在休眠：喚醒約需 1 分鐘，期間可能回 502 */
+async function wakeApi() {
+  for (let i = 0; i < 10; i++) {
+    const ok = await fetch(`${apiBase}/api/health`, { signal: AbortSignal.timeout(75_000) }).then((r) => r.ok, () => false);
+    if (ok) return;
+    await new Promise((r) => setTimeout(r, 5000));
+  }
+}
+
 async function loadCatalog(): Promise<{ list: PublicDestination[]; from: string }> {
   if (apiBase) {
     try {
-      // Render 免費方案可能在休眠，第一次要等約 1 分鐘
-      const res = await fetch(`${apiBase}/api/destinations`, { signal: AbortSignal.timeout(120_000) });
+      await wakeApi();
+      const res = await fetch(`${apiBase}/api/destinations`, { signal: AbortSignal.timeout(30_000) });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return { list: clean(await res.json()), from: apiBase };
     } catch (err) {

@@ -143,7 +143,7 @@
 │   ├── css/             # tokens（設計變數）、base、components、layout、pages、print
 │   └── js/
 │       ├── main.js      # 註冊路由
-│       ├── core/        # dom、router、store（本機快取）、auth（Google 登入）、cloudSync（雲端同步）、api、toast、modal
+│       ├── core/        # dom、router、wake（叫醒休眠的後端）、store（本機快取）、auth（Google 登入）、cloudSync（雲端同步）、api、toast、modal
 │       ├── lib/         # 篩選、推薦、格式化、行程計算、分享、markdown
 │       ├── components/  # 卡片、地圖、時間軸、AI 聊天、預算、清單、天氣…
 │       └── pages/       # 首頁、探索、詳情、規劃、我的行程、收藏、測驗、比較、分享

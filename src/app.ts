@@ -170,6 +170,13 @@ async function allDestinations(): Promise<PublicDestination[]> {
   return data;
 }
 
+/** 啟動後先連上資料庫並載入常用資料，第一位使用者不用等（失敗不影響啟動，之後的請求會再試） */
+export async function warmUp() {
+  const t = Date.now();
+  await Promise.all([allDestinations(), getPolicies()]);
+  logger.info({ ms: Date.now() - t }, "Warm-up done");
+}
+
 /** 健康檢查：Render 用它判斷新版本是否啟動成功；CI 用 commit 確認部署的是哪個版本 */
 app.get("/api/health", (_req, res) => {
   res.json({ ok: true, model: config.geminiModel, commit: config.commit, maintenance: config.maintenance, uptimeSec: Math.round((Date.now() - startedAt) / 1000) });

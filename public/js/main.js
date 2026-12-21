@@ -2,6 +2,7 @@ import { refreshIcons } from "./core/dom.js";
 import { route, startRouter } from "./core/router.js";
 import { toast } from "./core/toast.js";
 import { initCompareTray } from "./components/compareTray.js";
+import { prewarm } from "./core/api.js";
 import { initNavbar } from "./components/navbar.js";
 import { initAccount } from "./components/account.js";
 import { initAuth } from "./core/auth.js";
@@ -22,6 +23,10 @@ route("admin", "/admin", () => import("./pages/admin.js"));
 route("share", "/share/:code", () => import("./pages/share.js"));
 route("privacy", "/privacy", () => import("./pages/privacy.js"));
 route("notfound", "/404", () => import("./pages/notfound.js"));
+
+// 後端可能在休眠，先叫醒；離開一段時間再回到分頁時也一樣
+prewarm();
+document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && prewarm());
 
 initNavbar();
 initCompareTray();
