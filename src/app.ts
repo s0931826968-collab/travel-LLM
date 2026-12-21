@@ -1,4 +1,5 @@
 /** Express 應用程式：中介軟體與 API 路由（啟動在 server.ts）。API 規格見 src/openapi.ts、/api/openapi.json */
+import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { ApiError } from "@google/genai";
 import express, { type NextFunction, type Request, type Response } from "express";
@@ -75,8 +76,9 @@ app.use(express.static("public"));
 // 前端用的第三方套件與共用模組（從 node_modules 提供，不依賴 CDN）
 app.use("/shared", express.static("shared"));
 app.use("/vendor/leaflet", express.static("node_modules/leaflet/dist", { maxAge: "1d" }));
-// 這個套件的檔案在最外層，只公開需要的那一個
-app.use("/vendor/sortablejs/Sortable.min.js", (_req, res) => res.sendFile("Sortable.min.js", { root: "node_modules/sortablejs", maxAge: "1d" }));
+// 這個套件的檔案在最外層，只公開需要的那一個（啟動時讀一次，約 45 KB）
+const sortableJs = readFileSync("node_modules/sortablejs/Sortable.min.js", "utf-8");
+app.use("/vendor/sortablejs/Sortable.min.js", (_req, res) => res.set("Cache-Control", "public, max-age=86400").type("js").send(sortableJs));
 app.use("/vendor/lucide", express.static("node_modules/lucide/dist/umd", { maxAge: "1d" }));
 
 // AI 每個 IP 每分鐘上限（預設 20；壓力測試時可用 AI_RATE_PER_MIN 調高）
