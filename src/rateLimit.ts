@@ -6,6 +6,11 @@ import type { NextFunction, Request, Response } from "express";
  */
 export function rateLimit({ windowMs, max }: { windowMs: number; max: number }) {
   const hits = new Map<string, { count: number; reset: number }>();
+  // 定期清掉過期的 IP，避免記憶體一直增加
+  setInterval(() => {
+    const now = Date.now();
+    for (const [k, v] of hits) if (v.reset < now) hits.delete(k);
+  }, windowMs).unref();
   return (req: Request, res: Response, next: NextFunction) => {
     const key = req.ip ?? "unknown";
     const now = Date.now();

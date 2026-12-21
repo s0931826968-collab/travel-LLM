@@ -422,7 +422,6 @@ res.locals.user = { uid: t.uid, email: t.email };   // uid 只能來自 token，
 | `destinations` | 一個景點（含 `embedding`、`text`、`lookup`） | 自訂代碼，如 `jp-kyoto` |
 | `users` | 一位會員：profile、收藏、清單、偏好 | Firebase uid |
 | `users/{uid}/trips` | 會員的一個行程 | 行程 id |
-| `chats/{sessionId}/messages` | AI 對話紀錄 | 自動 |
 | `geocache` | 定位結果快取 | 查詢字串 SHA-1 |
 
 設計原則：

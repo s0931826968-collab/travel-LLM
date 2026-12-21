@@ -1,5 +1,14 @@
 import "dotenv/config";
 
+/** 讀取數字環境變數；沒設定、空白或不是數字時用預設值（避免空字串變成 0） */
+function num(name: string, fallback: number): number {
+  const raw = process.env[name]?.trim();
+  if (!raw) return fallback;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? n : fallback;
+}
+const list = (name: string) => (process.env[name] ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+
 export const config = {
   port: Number(process.env.PORT ?? 3000),
   geminiModel: process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite",
@@ -11,6 +20,29 @@ export const config = {
   aiMaxConcurrency: Number(process.env.AI_MAX_CONCURRENCY ?? 3),
   aiMaxQueue: Number(process.env.AI_MAX_QUEUE ?? 10),
   aiQueueWaitMs: Number(process.env.AI_QUEUE_WAIT_MS ?? 20_000),
+  /** 每個 IP 每分鐘最多幾次 AI 請求 */
+  aiRatePerMin: num("AI_RATE_PER_MIN", 20),
+  /** 全站每日 AI 上限（所有使用者合計，含 VIP 與管理員）。設為 0 等於關閉 AI。見 src/aiBudget.ts */
+  aiDailyRequests: num("AI_DAILY_REQUESTS", 500),
+  aiDailyInputTokens: num("AI_DAILY_INPUT_TOKENS", 3_000_000),
+  aiDailyOutputTokens: num("AI_DAILY_OUTPUT_TOKENS", 1_000_000),
+  /** 單次請求上限（輸出包含思考 token） */
+  aiMaxInputTokensChat: num("AI_MAX_INPUT_TOKENS_CHAT", 12_000),
+  aiMaxOutputTokensChat: num("AI_MAX_OUTPUT_TOKENS_CHAT", 4_096),
+  aiMaxInputTokensPlan: num("AI_MAX_INPUT_TOKENS_PLAN", 40_000),
+  aiMaxOutputTokensPlan: num("AI_MAX_OUTPUT_TOKENS_PLAN", 24_576),
+  /** 資料保留天數（src/retention.ts 每天刪除過期資料） */
+  usageRetentionDays: num("USAGE_RETENTION_DAYS", 30),
+  auditRetentionDays: num("AUDIT_RETENTION_DAYS", 365),
+  /** 除錯用：設為 1 時 log 才會記錄使用者輸入的內容（預設只記錄長度） */
+  logUserContent: /^(1|true)$/i.test(process.env.LOG_USER_CONTENT ?? ""),
+  /** 前後端分離時，允許呼叫 API 的前端網址（逗號分隔，例如 https://travel.pages.dev） */
+  corsOrigins: list("CORS_ORIGINS").map((s) => s.replace(/\/+$/, "")),
+  /** 後台修改景點後觸發 Cloudflare Pages 重新建置（等同密鑰） */
+  pagesDeployHookUrl: process.env.PAGES_DEPLOY_HOOK_URL ?? "",
+  /** 告警用的 Discord／Slack Webhook（等同密鑰） */
+  alertWebhookUrl: process.env.ALERT_WEBHOOK_URL ?? "",
+  isProduction: Boolean(process.env.RENDER) || process.env.NODE_ENV === "production",
   /** 記憶體超過這個值時暫停接受新的 AI 請求（MB），保護伺服器不被強制重啟 */
   memoryRejectMB: Number(process.env.MEMORY_REJECT_MB ?? 450),
   // 思考程度：MINIMAL / LOW / MEDIUM / HIGH，越高越慢但推理越深
@@ -57,6 +89,7 @@ function parseTrustProxy(v?: string): boolean | number | string {
 // Firestore collection names
 export const COLLECTIONS = {
   destinations: "destinations",
+  /** 舊版的問答紀錄；現在不再寫入，用 npm run purge:chats 清除 */
   chats: "chats",
   users: "users",
   geocache: "geocache",
@@ -66,4 +99,6 @@ export const COLLECTIONS = {
   settings: "settings",
   /** 每日 AI 使用次數（{日期}_{會員或訪客雜湊}） */
   usage: "usage",
+  /** 管理操作稽核紀錄 */
+  auditLogs: "auditLogs",
 } as const;

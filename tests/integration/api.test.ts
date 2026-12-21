@@ -1,0 +1,163 @@
+import { OWNER_EMAIL } from "../support/env.js";
+import { after, before, test } from "node:test";
+import assert from "node:assert/strict";
+import { getAuth } from "firebase-admin/auth";
+import { today } from "../../src/access.js";
+import { globalUsageToday, reserve } from "../../src/aiBudget.js";
+import { config } from "../../src/config.js";
+import { db } from "../../src/firebase.js";
+import { upsertDestination } from "../../src/rag.js";
+import { purgeExpired } from "../../src/retention.js";
+import { clearAll, clearUsage, login, startServer, until } from "../support/helpers.js";
+
+const limits = config as { -readonly [K in keyof typeof config]: (typeof config)[K] };
+const original = { ...config };
+let s: Awaited<ReturnType<typeof startServer>>;
+const dest = (name: string, extra = {}) => ({ name, country: "日本", city: "京都府", description: `${name}介紹`, tags: [], bestSeason: "", budget: "", tips: [], months: [], days: null, audiences: [], categories: [], foods: [], location: null, image: null, featured: false, featuredOrder: null, ...extra });
+
+before(async () => {
+  await clearAll();
+  await upsertDestination(dest("京都", { tags: ["賞楓"] }), "jp-kyoto");
+  s = await startServer();
+});
+after(async () => {
+  await s.close();
+  setTimeout(() => process.exit(), 200).unref();
+});
+
+test("安全標頭、CORS 名單與錯誤格式", async () => {
+  const r = await s.call("GET", "/api/health", { headers: { Origin: "https://travel.example.com" } });
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get("content-security-policy")!, /script-src 'self' https:\/\/www\.gstatic\.com/);
+  assert.equal(r.headers.get("x-powered-by"), null);
+  assert.equal(r.headers.get("access-control-allow-origin"), "https://travel.example.com");
+  assert.equal((await s.call("GET", "/api/health", { headers: { Origin: "https://evil.example" } })).headers.get("access-control-allow-origin"), null);
+  assert.equal((await s.call("GET", "/api/nope")).status, 404);
+  assert.equal((await s.call("POST", "/api/chat", { body: "{壞掉的 JSON" })).status, 400, "JSON 格式錯誤是 400，不是 500");
+  assert.equal((await s.call("GET", "/api/ready")).status, 200);
+  assert.match((await s.call("GET", "/api/destinations")).headers.get("cache-control")!, /public, max-age/);
+  assert.equal((await s.call("GET", "/api/access")).headers.get("cache-control"), "no-store");
+});
+
+test("旅遊問答：正常串流、不保存問答內容、結算實際用量", async () => {
+  await clearUsage();
+  const r = await s.call("POST", "/api/chat", { body: { message: "京都賞楓", sessionId: "someone-elses-session" } });
+  assert.equal(r.status, 200);
+  assert.match(r.text, /event: sources[\s\S]*jp-kyoto[\s\S]*event: delta[\s\S]*event: done/);
+  const used = await until(async () => { const { used } = await globalUsageToday(); return used.inputTokens === 1000 && used; });
+  assert.deepEqual(used, { requests: 1, inputTokens: 1000, outputTokens: 250 });
+  assert.equal((await db.collection("chats").listDocuments()).length, 0, "不能再寫入 chats");
+});
+
+test("訪客每日次數用完 → 429 quota，而且不扣全站額度", async () => {
+  await clearUsage();
+  for (let i = 0; i < 5; i++) assert.equal((await s.call("POST", "/api/plan", { body: { request: "京都一日" } })).status, 200);
+  const r = await s.call("POST", "/api/plan", { body: { request: "京都一日" } });
+  assert.equal(r.status, 429);
+  assert.equal(r.data.code, "quota");
+  assert.equal((await globalUsageToday()).used.requests, 5);
+});
+
+test("全站額度用完 → 429 global_quota，管理員也一樣，並退回個人次數", async () => {
+  await clearUsage();
+  const owner = await login("quota-" + OWNER_EMAIL);
+  limits.aiDailyRequests = 0;
+  try {
+    for (const token of [undefined, owner.token]) {
+      const r = await s.call("POST", "/api/chat", { token, body: { message: "你好" } });
+      assert.equal(r.status, 429);
+      assert.equal(r.data.code, "global_quota");
+    }
+  } finally {
+    limits.aiDailyRequests = original.aiDailyRequests;
+  }
+  assert.equal((await s.call("GET", "/api/access")).data.used, 0);
+});
+
+test("全站額度：同時預留也不會超過上限", async () => {
+  await clearUsage();
+  limits.aiDailyOutputTokens = original.aiMaxOutputTokensChat * 3;
+  try {
+    const got = await Promise.all(Array.from({ length: 8 }, () => reserve("chat")));
+    assert.equal(got.filter(Boolean).length, 3);
+    await Promise.all(got.map((r) => r?.settle(null)));
+    await Promise.all(got.map((r) => r?.settle(null))); // 重複結算無效
+    assert.deepEqual((await globalUsageToday()).used, { requests: 0, inputTokens: 0, outputTokens: 0 });
+  } finally {
+    limits.aiDailyOutputTokens = original.aiDailyOutputTokens;
+  }
+});
+
+test("行程太大 → 413，不扣次數；單則歷史訊息過長 → 400", async () => {
+  await clearUsage();
+  const activity = { name: "很長的活動", description: "字".repeat(400), note: "字".repeat(500) };
+  const currentPlan = { destination: "京都", duration: 5, days: Array.from({ length: 5 }, (_, i) => ({ day: i + 1, activities: Array(10).fill(activity) })) };
+  assert.equal((await s.call("POST", "/api/plan", { body: { currentPlan, instruction: "輕鬆一點" } })).status, 413);
+  assert.equal((await s.call("POST", "/api/chat", { body: { message: "hi", history: [{ role: "user", content: "字".repeat(8001) }] } })).status, 400);
+  assert.equal((await s.call("GET", "/api/access")).data.used, 0);
+});
+
+test("會員資料只有本人能讀取；清除資料保留等級；刪除帳號會清掉全部", async () => {
+  const [a, b] = await Promise.all([login("a@example.com"), login("b@example.com")]);
+  await Promise.all([s.call("GET", "/api/me", { token: a.token }), s.call("GET", "/api/me", { token: b.token })]);
+  const trip = { id: "t1", name: "京都", createdAt: 1, updatedAt: 1, travelers: 2, messages: [{ role: "user", content: "祕密行程" }] };
+  assert.equal((await s.call("PUT", "/api/me/trips/t1", { token: a.token, body: trip })).status, 200);
+  assert.equal((await s.call("GET", "/api/me", { token: a.token })).data.trips[0].messages[0].content, "祕密行程");
+  assert.deepEqual((await s.call("GET", "/api/me", { token: b.token })).data.trips, []);
+  await s.call("DELETE", "/api/me/trips/t1", { token: b.token });
+  assert.equal((await s.call("GET", "/api/me", { token: a.token })).data.trips.length, 1, "別人不能刪除我的行程");
+  assert.equal((await s.call("GET", "/api/me")).status, 401);
+
+  await db.doc(`users/${a.uid}`).set({ tier: "vip" }, { merge: true });
+  assert.equal((await s.call("DELETE", "/api/me", { token: a.token })).status, 200);
+  assert.equal((await db.collection(`users/${a.uid}/trips`).get()).size, 0);
+  assert.equal((await db.doc(`users/${a.uid}`).get()).data()?.tier, "vip");
+
+  await s.call("PUT", "/api/me/trips/t1", { token: a.token, body: trip });
+  await s.call("POST", "/api/plan", { token: a.token, body: { request: "京都" } });
+  assert.equal((await db.doc(`usage/${today()}_u_${a.uid}`).get()).exists, true);
+  assert.equal((await s.call("DELETE", "/api/me/account", { token: a.token })).status, 200);
+  assert.equal((await db.doc(`users/${a.uid}`).get()).exists, false);
+  assert.equal((await db.collection(`users/${a.uid}/trips`).get()).size, 0);
+  assert.equal((await db.collection("usage").where("uid", "==", a.uid).get()).size, 0);
+  await assert.rejects(getAuth().getUser(a.uid));
+});
+
+test("管理員分權與稽核紀錄", async () => {
+  const [owner, admin, user] = await Promise.all([login(OWNER_EMAIL), login("admin@example.com"), login("user@example.com")]);
+  const put = (token: string, uid: string, body: unknown) => s.call("PUT", `/api/admin/users/${uid}`, { token, body });
+  assert.equal((await s.call("GET", "/api/admin/users", { token: user.token })).status, 403);
+  assert.equal((await put(owner.token, admin.uid, { isAdmin: true })).status, 200);
+  assert.equal((await s.call("GET", "/api/me", { token: admin.token })).data.account.adminRole, "admin");
+  assert.equal((await s.call("GET", "/api/me", { token: owner.token })).data.account.adminRole, "owner");
+
+  // 後台指派的管理員：可以調整會員等級，不能做高風險操作
+  assert.equal((await put(admin.token, user.uid, { tier: "vip" })).status, 200);
+  assert.equal((await put(admin.token, user.uid, { isAdmin: true })).status, 403);
+  assert.equal((await put(admin.token, owner.uid, { tier: "vip" })).status, 403);
+  assert.equal((await s.call("DELETE", `/api/admin/users/${user.uid}`, { token: admin.token, body: { confirmEmail: "user@example.com" } })).status, 403);
+  const tiers = (await s.call("GET", "/api/admin/tiers", { token: admin.token })).data;
+  assert.equal((await s.call("PUT", "/api/admin/tiers", { token: admin.token, body: tiers })).status, 403);
+  assert.equal((await s.call("GET", "/api/admin/audit", { token: admin.token })).status, 403);
+
+  const system = await s.call("GET", "/api/admin/system", { token: admin.token });
+  assert.equal(system.status, 200);
+  assert.ok(system.data.ai.limits.requests > 0 && system.data.metrics.total.requests > 0);
+
+  const log = (await s.call("GET", "/api/admin/audit", { token: owner.token })).data;
+  assert.deepEqual(log.map((x: any) => [x.by, x.action]), [[admin.uid, "update-user"], [owner.uid, "update-user"]]);
+  assert.doesNotMatch(JSON.stringify(log), /@example\.com/, "稽核紀錄不存 Email");
+
+  // 停用後立即失效
+  assert.equal((await put(owner.token, user.uid, { disabled: true })).status, 200);
+  assert.ok([401, 403].includes((await s.call("GET", "/api/me", { token: user.token })).status));
+});
+
+test("保留期限：只刪除已過期的紀錄", async () => {
+  await clearUsage();
+  await db.doc("usage/old").set({ expireAt: new Date(Date.now() - 1000) });
+  await db.doc("usage/new").set({ expireAt: new Date(Date.now() + 86_400_000) });
+  await db.doc("usage/legacy").set({ count: 1 });
+  assert.equal(await purgeExpired(), 1);
+  assert.deepEqual((await db.collection("usage").get()).docs.map((d) => d.id).sort(), ["legacy", "new"]);
+});

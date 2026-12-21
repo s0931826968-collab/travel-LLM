@@ -10,7 +10,10 @@ import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { z } from "zod";
 import { createUsersRouter } from "./adminUsers.js";
 import { memorySnapshot } from "./memory.js";
-import { requireAdmin, userOf } from "./auth.js";
+import { globalUsageToday } from "./aiBudget.js";
+import { audit as writeAudit, recentAudit } from "./audit.js";
+import { requireAdmin, requireOwner, userOf } from "./auth.js";
+import { metricsSnapshot } from "./metrics.js";
 import { COLLECTIONS, config } from "./config.js";
 import { db } from "./firebase.js";
 import { childLogger } from "./logger.js";
@@ -55,21 +58,21 @@ export const AdminDestinationSchema = DestinationSchema.omit({ featured: true, f
     .default(null),
 });
 
-const SaveBody = z.object({ data: AdminDestinationSchema, lookup: LookupSchema.optional() });
-const CreateBody = SaveBody.extend({ id: Id });
-const FeaturedBody = z.object({ ids: z.array(Id).max(MAX_FEATURED, `首頁精選最多 ${MAX_FEATURED} 個`) });
-const LookupBody = z.object({
+export const SaveBody = z.object({ data: AdminDestinationSchema, lookup: LookupSchema.optional() });
+export const CreateBody = SaveBody.extend({ id: Id });
+export const FeaturedBody = z.object({ ids: z.array(Id).max(MAX_FEATURED, `首頁精選最多 ${MAX_FEATURED} 個`) });
+export const LookupBody = z.object({
   geoQuery: Text(200).optional(),
   wikiTitle: Text(200).optional(),
   wikiTitleEn: Text(200).optional(),
 });
 
-const AutoLookupBody = z.object({
+export const AutoLookupBody = z.object({
   name: Text(60).min(1, "請輸入景點名稱"),
   city: Text(60).default(""),
   country: Text(60).default(""),
 });
-const ImportBody = z.object({
+export const ImportBody = z.object({
   country: z.string().refine((c) => c in IMPORT_COUNTRIES, "請選擇國家"),
   count: z.number().int().min(1).max(20).default(10),
   exclude: z.array(z.string().regex(/^Q\d+$/)).max(200).default([]),
@@ -100,7 +103,7 @@ export function createAdminRouter({ onChange }: { onChange: () => void }) {
   router.use(createUsersRouter());
 
   const audit = (res: Response, action: string, detail: Record<string, unknown>) =>
-    log.info({ action, by: userOf(res).uid, ...detail }, "Admin action");
+    writeAudit(userOf(res).uid, action, detail);
 
   router.get("/destinations", async (_req, res, next) => {
     try {
@@ -122,7 +125,7 @@ export function createAdminRouter({ onChange }: { onChange: () => void }) {
       await upsertDestination({ ...data, featured: false, featuredOrder: null }, id, lookup);
       await destinations().doc(id).set({ createdAt: FieldValue.serverTimestamp(), updatedBy: userOf(res).uid }, { merge: true });
       onChange();
-      audit(res, "create", { id, name: data.name });
+      await audit(res, "create", { id, name: data.name });
       res.status(201).json({ id });
     } catch (err) {
       next(err);
@@ -142,7 +145,7 @@ export function createAdminRouter({ onChange }: { onChange: () => void }) {
       await upsertDestination({ ...parsed.data.data, featured, featuredOrder }, id.data, parsed.data.lookup);
       await destinations().doc(id.data).set({ updatedBy: userOf(res).uid }, { merge: true });
       onChange();
-      audit(res, "update", { id: id.data, name: parsed.data.data.name });
+      await audit(res, "update", { id: id.data, name: parsed.data.data.name });
       res.json({ id: id.data });
     } catch (err) {
       next(err);
@@ -162,7 +165,7 @@ export function createAdminRouter({ onChange }: { onChange: () => void }) {
         tx.delete(ref);
       });
       onChange();
-      audit(res, "delete", { id: id.data });
+      await audit(res, "delete", { id: id.data });
       res.json({ ok: true });
     } catch (err) {
       if ((err as { status?: number }).status === 404) return res.status(404).json({ error: "找不到這個景點" });
@@ -194,7 +197,7 @@ export function createAdminRouter({ onChange }: { onChange: () => void }) {
         tx.delete(from);
       });
       onChange();
-      audit(res, "restore", { id: id.data });
+      await audit(res, "restore", { id: id.data });
       res.json({ ok: true });
     } catch (err) {
       const status = (err as { status?: number }).status;
@@ -220,7 +223,7 @@ export function createAdminRouter({ onChange }: { onChange: () => void }) {
       list.forEach((id, i) => batch.set(destinations().doc(id), { featured: true, featuredOrder: i + 1 }, { merge: true }));
       await batch.commit();
       onChange();
-      audit(res, "featured", { ids: list });
+      await audit(res, "featured", { ids: list });
       res.json({ ids: list });
     } catch (err) {
       next(err);
@@ -297,7 +300,7 @@ export function createAdminRouter({ onChange }: { onChange: () => void }) {
     try {
       const started = Date.now();
       const result = await buildDrafts(parsed.data);
-      audit(res, "import-preview", { country: parsed.data.country, found: result.drafts.length, ms: Date.now() - started });
+      await audit(res, "import-preview", { country: parsed.data.country, found: result.drafts.length, ms: Date.now() - started });
       res.json(result);
     } catch (err) {
       const status = (err as { status?: number }).status;
@@ -307,8 +310,16 @@ export function createAdminRouter({ onChange }: { onChange: () => void }) {
   });
 
   /** 系統狀態：部署版本、記憶體、維護模式、代理與 IP 判斷（確認 TRUST_PROXY 設定是否正確） */
-  router.get("/system", (req, res) => {
+  router.get("/system", async (req, res, next) => {
+    const ai = await globalUsageToday().catch(next);
+    if (!ai) return;
     res.json({
+      ai,
+      metrics: metricsSnapshot(),
+      warnings: [
+        ...(process.env.USAGE_SALT ? [] : ["沒有設定 USAGE_SALT，訪客 IP 雜湊使用可預測的預設值"]),
+        ...(config.alertWebhookUrl ? [] : ["沒有設定 ALERT_WEBHOOK_URL，異常時只會寫 log，不會通知你"]),
+      ],
       commit: config.commit,
       node: process.version,
       uptimeSec: Math.round(process.uptime()),
@@ -319,6 +330,15 @@ export function createAdminRouter({ onChange }: { onChange: () => void }) {
       forwardedFor: String(req.headers["x-forwarded-for"] ?? ""),
       onRender: Boolean(process.env.RENDER),
     });
+  });
+
+  /** 稽核紀錄：誰在什麼時候做了什麼管理操作 */
+  router.get("/audit", requireOwner, async (req, res, next) => {
+    try {
+      res.json(await recentAudit(Math.min(Math.max(Math.trunc(Number(req.query.limit)) || 50, 1), 200)));
+    } catch (err) {
+      next(err);
+    }
   });
 
   return router;

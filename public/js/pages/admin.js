@@ -24,7 +24,7 @@ const TABS = [
   { id: "featured", label: "首頁精選", icon: "star" },
   { id: "trash", label: "回收桶", icon: "trash-2" },
   { id: "users", label: "帳號管理", icon: "users" },
-  { id: "tiers", label: "等級權限", icon: "shield-check" },
+  { id: "tiers", label: "等級權限", icon: "shield-check", owner: true },
   { id: "system", label: "系統狀態", icon: "activity" },
 ];
 const dateTime = (ms) => (ms ? new Intl.DateTimeFormat("zh-TW", { dateStyle: "medium", timeStyle: "short" }).format(new Date(ms)) : "—");
@@ -90,7 +90,7 @@ export async function render(page, _params, query) {
   function draw() {
     if (!account?.isAdmin) return;
     const tabs = h("div", { class: "tabs admin-tabs", role: "tablist", "aria-label": "管理項目" },
-      TABS.map((t) => h("button", {
+      TABS.filter((t) => !t.owner || account.adminRole === "owner").map((t) => h("button", {
         class: "tab",
         type: "button",
         role: "tab",
@@ -100,9 +100,9 @@ export async function render(page, _params, query) {
       t.id === "featured" && items ? h("span", { class: "admin-count" }, String(featuredIds().length)) : null)),
     );
     let content;
-    if (tab === "users") content = usersPanel ??= UsersPanel({ me: user });
-    else if (tab === "tiers") content = tiersPanel ??= TiersPanel();
-    else if (tab === "system") content = systemPanel ??= SystemPanel();
+    if (tab === "users") content = usersPanel ??= UsersPanel({ me: user, isOwner: account.adminRole === "owner" });
+    else if (tab === "tiers") content = account.adminRole === "owner" ? (tiersPanel ??= TiersPanel()) : listView();
+    else if (tab === "system") content = systemPanel ??= SystemPanel({ isOwner: account.adminRole === "owner" });
     else if (tab === "import") content = importPanel ??= ImportPanel({ onImported: () => load() });
     else if (loadError) content = errorState({ message: loadError.message, onRetry: load });
     else if (!items) content = h("div", { class: "card card-pad skeleton", style: { height: "320px" } });

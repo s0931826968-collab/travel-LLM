@@ -14,7 +14,6 @@ const GAP_MS = Number(process.env.QUESTION_GAP_MS ?? 4500);
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? "e2e-admin@example.com";
 const stamp = Date.now();
 const ADMIN_UID = `e2e-admin-${stamp}`;
-const SESSION_PREFIX = `e2e-stability-${stamp}`;
 const keyFile = process.env.GOOGLE_APPLICATION_CREDENTIALS ?? "./serviceAccountKey.json";
 const signerApp = initializeApp({ credential: cert(JSON.parse(readFileSync(keyFile, "utf8"))) }, "e2e-stability-signer");
 const auth = getAdminAuth(signerApp);
@@ -55,7 +54,7 @@ const health = async () => (await fetch(BASE + "api/health")).json() as Promise<
 interface ChatResult { ms: number; status: number; sources: number; chars: number; error: string | null; degraded: boolean }
 async function chat(token: string, message: string, i: number): Promise<ChatResult> {
   const t = Date.now();
-  const res = await fetch(BASE + "api/chat", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ message, sessionId: `${SESSION_PREFIX}-${i}` }) });
+  const res = await fetch(BASE + "api/chat", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ message }) });
   if (!res.ok || !res.body) return { ms: Date.now() - t, status: res.status, sources: 0, chars: 0, error: (await res.json().catch(() => ({})))?.error ?? `HTTP ${res.status}`, degraded: false };
   const text = await res.text();
   let sources = 0, chars = 0, error: string | null = null, degraded = false;
@@ -137,13 +136,11 @@ try {
 } finally {
   mkdirSync("logs", { recursive: true });
   writeFileSync(`logs/stability-${LABEL}.json`, JSON.stringify(report, null, 2));
-  const chats = await db.collection("chats").where("__name__", ">=", SESSION_PREFIX).where("__name__", "<", SESSION_PREFIX + "\uf8ff").get();
-  for (const d of chats.docs) await db.recursiveDelete(d.ref);
   await db.recursiveDelete(db.collection("users").doc(ADMIN_UID)).catch(() => {});
   const usage = await db.collection("usage").where("uid", "==", ADMIN_UID).get();
   for (const d of usage.docs) await d.ref.delete();
   await auth.deleteUser(ADMIN_UID).catch(() => {});
-  console.log(`已刪除測試帳號與 ${chats.size} 筆測試對話`);
+  console.log(`已刪除測試帳號`);
   console.log(`\n${results.filter(Boolean).length}/${results.length} PASS`);
   setTimeout(() => process.exit(0), 300);
 }

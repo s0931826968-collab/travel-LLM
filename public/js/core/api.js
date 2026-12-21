@@ -1,7 +1,12 @@
 /** 後端 API 呼叫（所有金鑰都在後端，前端不接觸） */
 
+/** 部署時寫在 index.html 的設定：前後端分離時 api-base 是後端網址，static-catalog 是 CDN 上的景點目錄 */
+const meta = (name) => document.querySelector(`meta[name="${name}"]`)?.content.trim() ?? "";
+const API_BASE = meta("api-base").replace(/\/+$/, "");
+const STATIC_CATALOG = meta("static-catalog");
+
 async function request(path, options = {}) {
-  const res = await fetch(path, {
+  const res = await fetch(API_BASE + path, {
     ...options,
     headers: { "Content-Type": "application/json", ...(options.headers || {}) },
   });
@@ -68,6 +73,7 @@ export const api = {
     lookup: (body) => authed("/api/admin/lookup", json("POST", body)),
     autoLookup: (body) => authed("/api/admin/lookup/auto", json("POST", body)),
     system: () => authed("/api/admin/system"),
+    audit: () => authed("/api/admin/audit?limit=50"),
     importPreview: (body) => authed("/api/admin/import/preview", json("POST", body)),
     users: () => authed("/api/admin/users"),
     updateUser: (uid, body) => authed(`/api/admin/users/${encodeURIComponent(uid)}`, json("PUT", body)),
@@ -80,13 +86,24 @@ export const api = {
     return request("/api/access", { headers: await optionalAuthHeaders() });
   },
 
-  /** 所有景點（快取在記憶體，失敗時下次重試） */
+  /**
+   * 所有景點（快取在記憶體，失敗時下次重試）。
+   * 有 CDN 靜態目錄時先用它（後端休眠時也能立即顯示），同時在背景向後端拿最新版，下次換頁就會用到。
+   */
   destinations({ refresh = false } = {}) {
     if (!destPromise || refresh) {
-      destPromise = request("/api/destinations").catch((err) => {
-        destPromise = null;
-        throw err;
-      });
+      const latest = () => request("/api/destinations", refresh ? { cache: "reload" } : {});
+      if (STATIC_CATALOG && !refresh) {
+        const fresh = latest();
+        fresh.then((list) => { destPromise = Promise.resolve(list); }, () => {});
+        destPromise = fetch(STATIC_CATALOG)
+          .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`靜態目錄 ${r.status}`))))
+          .catch(() => fresh);
+      } else {
+        destPromise = latest();
+      }
+      const current = destPromise;
+      current.catch(() => { if (destPromise === current) destPromise = null; });
     }
     return destPromise;
   },
@@ -112,12 +129,12 @@ export const api = {
 
   /**
    * 串流聊天（SSE）。
-   * @param {{message: string, history?: any[], sessionId?: string}} body
+   * @param {{message: string, history?: any[]}} body
    * @param {{onSources?: Function, onDelta?: Function, signal?: AbortSignal}} handlers
-   * @returns {Promise<{text: string, sources: any[], sessionId?: string}>}
+   * @returns {Promise<{text: string, sources: any[]}>}
    */
   async chat(body, { onSources, onDelta, signal } = {}) {
-    const res = await fetch("/api/chat", {
+    const res = await fetch(`${API_BASE}/api/chat`, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...(await optionalAuthHeaders()) },
       body: JSON.stringify(body),
@@ -137,7 +154,6 @@ export const api = {
     let buffer = "";
     let text = "";
     let sources = [];
-    let sessionId;
     for (;;) {
       const { value, done } = await reader.read();
       if (done) break;
@@ -151,8 +167,7 @@ export const api = {
         const data = JSON.parse(dataLine);
         if (event === "sources") {
           sources = data.sources;
-          sessionId = data.sessionId;
-          onSources?.(sources, sessionId);
+          onSources?.(sources);
         } else if (event === "delta") {
           text += data.text;
           onDelta?.(text, data.text);
@@ -161,6 +176,6 @@ export const api = {
         }
       }
     }
-    return { text, sources, sessionId };
+    return { text, sources };
   },
 };

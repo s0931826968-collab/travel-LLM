@@ -1,0 +1,29 @@
+/** 隱私說明：網站收集什麼、存在哪裡、怎麼刪除。內容必須和實際行為一致，修改資料流程時要一起更新。 */
+import { h, icon, mount } from "../core/dom.js";
+
+const section = (ic, title, ...items) =>
+  h("section", { class: "card card-pad" }, h("h2", { style: { fontSize: "var(--fs-h3, 1.15rem)", display: "flex", gap: "8px", alignItems: "center", marginBottom: "8px" } }, icon(ic), title), h("ul", { style: { display: "grid", gap: "6px", paddingLeft: "1.2em", listStyle: "disc" } }, items.map((t) => h("li", null, t))));
+
+export function render(page) {
+  mount(page, h("div", { class: "container", style: { maxWidth: "780px" } },
+    h("header", { class: "page-head" }, h("h1", { style: { fontSize: "var(--fs-h2)" } }, "隱私說明"), h("p", null, "我們保存哪些資料、保存多久，以及你怎麼刪除。")),
+    h("div", { style: { display: "grid", gap: "16px", paddingBottom: "48px" } },
+      section("message-circle", "AI 對話",
+        "你輸入的問題、最近的對話與目前的行程，會送到 Google Gemini 產生回答。請不要輸入證件號碼、付款資料等敏感內容。",
+        "我們的伺服器不保存問答內容，系統紀錄也只記錄字數，不記錄你輸入的文字。",
+        "未登入時，對話只存在你的瀏覽器。登入後，對話會跟著行程存到你的帳號，只有你的帳號可以讀取。",
+        "在行程規劃頁按「清除對話」，或刪除該行程，就會一併刪除對話。"),
+      section("user-round", "會員資料",
+        "用 Google 登入時，我們會取得你的名稱、Email 與大頭貼。",
+        "你的行程、收藏、偏好與行李清單存在 Google Firebase。網站管理員可以看到帳號列表與使用次數。"),
+      section("gauge", "使用次數",
+        "為了計算每日 AI 次數，訪客的 IP 會先加密雜湊再儲存，不保存原始 IP。使用次數紀錄預設保留 30 天。"),
+      section("map", "地圖與天氣",
+        "地圖圖磚與天氣資料由你的瀏覽器直接向 OpenStreetMap 與 Open-Meteo 取得，他們會看到你的 IP。",
+        "查詢地點座標時，由我們的伺服器代為查詢 OpenStreetMap，並保存查詢的地點名稱與結果，不記錄是誰查的。"),
+      section("trash-2", "刪除與匯出",
+        "到「會員中心」可以匯出你的資料、清除雲端資料，或刪除帳號。刪除會立即生效，無法復原。",
+        "網站備份中可能還有刪除前的資料，備份最多保留 30 天。"),
+      h("p", null, h("a", { class: "btn", href: "#/account" }, icon("user-round"), "前往會員中心")),
+    )));
+}

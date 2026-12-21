@@ -19,8 +19,8 @@ const dateTime = (ms) => (ms ? new Intl.DateTimeFormat("zh-TW", { dateStyle: "me
 
 /* ================= 帳號管理 ================= */
 
-/** @param {{ me: { uid: string } }} opts */
-export function UsersPanel({ me }) {
+/** @param {{ me: { uid: string }, isOwner: boolean }} opts：isOwner＝系統管理員（ADMIN_EMAILS），才能指派管理員與刪除帳號 */
+export function UsersPanel({ me, isOwner }) {
   const el = h("div", { class: "admin-users" });
   let list = null;
   let error = null;
@@ -72,7 +72,7 @@ export function UsersPanel({ me }) {
 
   function row(u) {
     const self = u.uid === me.uid;
-    const locked = busy.has(u.uid);
+    const locked = busy.has(u.uid) || (!isOwner && u.isAdmin && !self);
     const avatar = u.picture
       ? h("img", { class: "admin-user-avatar", src: u.picture, alt: "", referrerpolicy: "no-referrer" })
       : h("span", { class: "admin-user-avatar initial" }, (u.name || u.email || "?").slice(0, 1).toUpperCase());
@@ -81,9 +81,9 @@ export function UsersPanel({ me }) {
       h("option", { value: "vip", selected: u.tier === "vip" }, "VIP 會員"));
     const adminBtn = u.adminSource === "env"
       ? h("span", { class: "xs muted", title: "設定在伺服器的 ADMIN_EMAILS，只能從 .env 修改" }, icon("lock"), " 系統管理員")
-      : u.isAdmin
+      : u.isAdmin && isOwner
         ? h("button", { class: "btn btn-sm", type: "button", disabled: locked || self, title: self ? "不能取消自己的管理員身分" : "", onClick: () => toggleAdmin(u, false) }, icon("shield-minus"), "取消管理員")
-        : h("button", { class: "btn btn-sm", type: "button", disabled: locked || u.disabled || !u.emailVerified, title: !u.emailVerified ? "Email 未經 Google 驗證" : "", onClick: () => toggleAdmin(u, true) }, icon("shield-plus"), "設為管理員");
+        : !isOwner ? null : h("button", { class: "btn btn-sm", type: "button", disabled: locked || u.disabled || !u.emailVerified, title: !u.emailVerified ? "Email 未經 Google 驗證" : "", onClick: () => toggleAdmin(u, true) }, icon("shield-plus"), "設為管理員");
     const protectedAcc = self || u.isAdmin;
     const why = self ? "不能對自己的帳號執行" : u.isAdmin ? "請先取消管理員身分" : "";
     return h("tr", { class: u.disabled ? "is-disabled" : "" },
@@ -101,7 +101,7 @@ export function UsersPanel({ me }) {
         u.disabled
           ? h("button", { class: "btn btn-sm", type: "button", disabled: locked, onClick: () => update(u, { disabled: false }, `已啟用 ${u.email}`) }, icon("circle-check"), "啟用")
           : h("button", { class: "btn btn-sm", type: "button", disabled: locked || protectedAcc, title: why, onClick: () => disable(u) }, icon("ban"), "停用"),
-        h("button", { class: "btn btn-sm btn-ghost danger-text", type: "button", disabled: locked || protectedAcc, title: why, onClick: () => remove(u) }, icon("trash-2"), "刪除"),
+        !isOwner ? null : h("button", { class: "btn btn-sm btn-ghost danger-text", type: "button", disabled: locked || protectedAcc, title: why, onClick: () => remove(u) }, icon("trash-2"), "刪除"),
       )),
     );
   }
@@ -125,7 +125,7 @@ export function UsersPanel({ me }) {
   async function toggleAdmin(u, on) {
     const ok = await confirmDialog({
       title: on ? "設為管理員" : "取消管理員",
-      message: on ? `確定要讓 ${u.email} 成為管理員嗎？管理員可以修改景點、首頁精選與所有帳號。` : `確定要取消 ${u.email} 的管理員身分嗎？`,
+      message: on ? `確定要讓 ${u.email} 成為管理員嗎？管理員可以修改景點、首頁精選、會員等級與停用一般帳號（不能指派管理員、刪除帳號或調整等級權限）。` : `確定要取消 ${u.email} 的管理員身分嗎？`,
       confirmText: on ? "設為管理員" : "取消管理員",
       danger: !on,
     });

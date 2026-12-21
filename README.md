@@ -44,12 +44,12 @@
 - 🗑️ **回收桶**：刪除＝移到 `destinationsTrash`（含向量），可隨時還原，不會直接刪除資料
 - ✨ **一鍵匯入**：選國家（例如台灣）與數量，自動找出資料庫裡還沒有的熱門景點，勾選後一次新增。資料來自官方 API，不抓網頁：景點清單與座標取自 Wikidata（CC0），介紹取自中文維基百科導言並在末尾註明出處（CC BY-SA 4.0），城市由 OpenStreetMap 反查，照片取自 Wikimedia Commons（含作者與授權）。重複判斷：同一個 Wikidata 項目、名稱相同或只差通稱（墾丁＝墾丁國家公園）、座標相距 300 公尺內，回收桶裡的也算。最佳季節、預算、美食、小提醒沒有可靠來源，一律留空，景點管理會標示「待補資料」。搜尋約 20–40 秒，同一國家 6 小時內再搜尋會使用快取
 - 📍 座標與照片不能手動輸入：按「查詢」從 OpenStreetMap、Wikimedia Commons 取得，預覽確認後才套用（含作者與授權）
-- 👥 **帳號管理**：列出所有登入過的帳號與使用狀況（行程數、收藏數、今日 AI 次數、加入／最後登入時間），可以調整等級、停用／啟用、刪除帳號（需輸入對方 Email 確認），以及指派其他管理員
-- 📈 **系統狀態**：線上部署的版本（commit）、運作時間、記憶體、維護模式與代理設定檢查，緊急修復後用來確認新版本已上線
+- 👥 **帳號管理**：列出所有登入過的帳號與使用狀況（行程數、收藏數、今日 AI 次數、加入／最後登入時間），可以調整等級、停用／啟用、刪除帳號（需輸入對方 Email 確認），以及指派其他管理員（刪除與指派只限系統管理員）
+- 📈 **系統狀態**：線上部署的版本（commit）、運作時間、記憶體、維護模式與代理設定檢查，緊急修復後用來確認新版本已上線；另有今日全站 AI 用量、回應時間、錯誤數與管理操作紀錄
 - 🎚️ **等級權限**：設定訪客、一般會員、VIP 每天可用幾次 AI，以及能不能使用行程規劃、旅遊問答、匯出 PDF、分享行程
 - 🔒 只有管理員可以進入（`ADMIN_EMAILS` 名單中、經 Google 驗證的 Email，或在後台被指派的帳號）；權限在後端檢查，一般會員呼叫管理 API 會得到 403
 
-**設定管理員**：在 `.env` 加上 `ADMIN_EMAILS=你的Gmail`（多個用逗號分隔），重新啟動伺服器，用該 Gmail 登入後，帳號選單會出現「管理後台」。之後可以在「帳號管理」把其他帳號設為管理員。`ADMIN_EMAILS` 中的管理員在後台會顯示「系統管理員」，不能從後台取消。
+**設定管理員**：在 `.env` 加上 `ADMIN_EMAILS=你的Gmail`（多個用逗號分隔），重新啟動伺服器，用該 Gmail 登入後，帳號選單會出現「管理後台」。之後可以在「帳號管理」把其他帳號設為管理員。`ADMIN_EMAILS` 中的管理員在後台會顯示「系統管理員」，不能從後台取消。只有系統管理員可以指派管理員、刪除帳號、修改等級權限和查看操作紀錄，詳見 [docs/IAM.md](docs/IAM.md)。
 
 ### 會員等級
 | 等級 | 誰 | 預設每日 AI 次數 | 預設功能 |
@@ -62,7 +62,8 @@
 - AI 次數與 AI 功能開關由後端檢查（超過次數回 429、功能關閉回 403，不會呼叫 Gemini）；匯出 PDF、分享是在網頁上停用按鈕與列印
 - 停用帳號會同步停用 Firebase 登入帳號並強制登出，原本的登入憑證立即失效；資料保留，可以再啟用
 - 不能停用、刪除、取消自己的管理員身分；管理員要先取消管理員身分才能停用或刪除
-- 所有帳號管理操作都會寫入 log（誰、對哪個帳號、做了什麼）
+- 另有全站每日額度（請求數、輸入與輸出 token），所有人合計，用完後 AI 暫停到隔天。VIP 與管理員也受這個額度限制
+- 所有管理操作都寫入 `auditLogs`（誰、對哪個帳號、做了什麼），保留 365 天
 
 ## 架構
 
@@ -70,16 +71,18 @@
 使用者 ──► 前端 (public/)
               │  POST /api/chat (SSE 串流)
               ▼
-        Express 後端 (src/server.ts)
+        Express 後端 (src/app.ts)
               │
    ┌──────────┼──────────────────────┐
    ▼          ▼                      ▼
 1. Embedding  2. 向量檢索             3. 生成回答
  Gemini API    Firestore findNearest    Gemini API (串流)
  (失敗時改用關鍵字 BM25)
-              │                      │
-              └──── 4. 對話紀錄寫回 Firestore (chats/)
 ```
+
+伺服器不保存問答內容，log 也只記錄字數。會員的對話跟著行程存在自己的帳號，刪除行程或帳號時一併刪除；網站的 `#/privacy` 有給使用者看的說明。
+
+前端可以留在同一個伺服器，也可以用 `npm run build:static` 建置後放到 Cloudflare Pages，見 [docs/CICD.md](docs/CICD.md#前後端分離cloudflare-pages)。
 
 | 項目 | 技術 |
 |---|---|
@@ -97,7 +100,16 @@
 ```
 .
 ├── src/
-│   ├── server.ts        # Express 伺服器與 API 路由
+│   ├── server.ts        # 啟動伺服器與背景工作
+│   ├── app.ts           # Express 應用程式與 API 路由
+│   ├── requests.ts      # 請求內容驗證（zod）
+│   ├── openapi.ts       # OpenAPI 規格
+│   ├── security.ts      # 安全標頭（CSP）與 CORS
+│   ├── aiBudget.ts      # 全站 AI 額度與 token 上限
+│   ├── genai.ts         # Gemini 用戶端（AI_MOCK=1 時改用假回應）
+│   ├── metrics.ts、alerts.ts  # 監控數據與 Webhook 告警
+│   ├── audit.ts、retention.ts # 操作紀錄與過期資料清理
+│   ├── catalogPublish.ts # 景點變更後重建 Cloudflare Pages
 │   ├── llm.ts           # 旅遊問答：組 prompt、串流回覆
 │   ├── plan.ts          # AI 行程：結構化 JSON 行程、驗證、只用資料庫座標
 │   ├── geocode.ts       # OpenStreetMap Nominatim 定位（限速 1 次/秒、Firestore 快取）
@@ -120,6 +132,9 @@
 │   ├── enrich.ts        # 取得景點座標（Nominatim）與授權照片（Wikimedia）
 │   ├── migrate-v2.ts    # 資料庫 migration（先備份再合併更新）
 │   ├── rollback.ts      # 從備份還原
+│   ├── build-static.ts  # 建置 Cloudflare Pages 用的靜態網站
+│   ├── backup.ts、restore.ts  # 完整備份與還原
+│   ├── purge-legacy-chats.ts  # 刪除舊版留下的問答紀錄
 │   └── list-models.ts   # 列出可用的 Gemini 模型
 ├── data/
 │   └── destinations.json  # 景點資料的 JSON 備份（npm run export 從 Firestore 匯出）
@@ -132,7 +147,7 @@
 │       ├── lib/         # 篩選、推薦、格式化、行程計算、分享、markdown
 │       ├── components/  # 卡片、地圖、時間軸、AI 聊天、預算、清單、天氣…
 │       └── pages/       # 首頁、探索、詳情、規劃、我的行程、收藏、測驗、比較、分享
-├── tests/               # 單元測試；tests/e2e/ 瀏覽器測試
+├── tests/               # 單元測試；integration/ 模擬器、e2e/ 瀏覽器、eval/ RAG 品質、load/ k6
 ├── firebase.json        # Firebase CLI 設定（含模擬器）
 ├── firestore.indexes.json  # 向量索引定義
 ├── firestore.rules      # Firestore 安全規則（前端禁止直接存取）
@@ -252,6 +267,16 @@ npm start
 | `npm run test:accounts` | 帳號管理測試：等級、功能開關、每日次數、指派管理員、停用、刪除與保護規則，結束後刪除測試帳號並還原等級設定（伺服器需以 `ADMIN_EMAILS=e2e-admin@example.com` 啟動，執行約 1 分鐘） |
 | `npm run test:admin` | 管理後台測試：權限、新增、編輯、精選、回收桶與還原，結束後刪除測試資料（伺服器需以 `ADMIN_EMAILS=e2e-admin@example.com` 啟動） |
 | `npm run test:sync` | 雲端同步測試：臨時測試帳號登入 → 資料搬移 → 同步 → 登出 → 還原，結束後刪除測試帳號（需先啟動伺服器並啟用 Authentication） |
+| `npm run test:integration` | API 與備份的整合測試（Firebase 模擬器＋假 AI，不碰正式資料；需要 Java 25） |
+| `npm run emulators`、`npm run dev:mock` | 啟動模擬器；再開另一個終端機，用模擬器與假 AI 執行網站 |
+| `npm run test:load` | k6 負載測試（模擬器＋假 AI；需要 Java 25 與 [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/)） |
+| `npm run eval:rag` | RAG 檢索品質：34 題的 Recall@4 與 MRR（唯讀） |
+| `npm run eval:answers` | 回答品質與幻覺（會呼叫 Gemini，預設 8 題） |
+| `npm run openapi` | 重新產生 `docs/openapi.json` |
+| `npm run build:static` | 建置靜態前端到 `dist/` |
+| `npm run backup` | 完整備份（所有集合與登入帳號） |
+| `npm run restore -- 檔案` | 預覽還原；加 `--apply --project 專案ID` 才會寫入 |
+| `npm run purge:chats` | 統計舊版問答紀錄；加 `-- --apply` 永久刪除 |
 | `npm run models` | 列出可用的 Gemini 模型 |
 
 > 瀏覽器測試預設使用本機的 Microsoft Edge；設定 `BROWSER_CHANNEL=chrome` 可改用 Chrome。截圖存在 `logs/screenshots/`。
@@ -263,6 +288,8 @@ npm start
 - **緊急維護**：可以一鍵退回舊版本（Render 或 GitHub Actions「緊急操作」）、hotfix 分支快速修復、用 `MAINTENANCE_MODE` 開啟維護頁，或在後台「等級權限」立即關閉 AI。後台「系統狀態」會顯示線上版本與記憶體用量。
 
 👉 一次性設定與各種緊急狀況的處理步驟：**[docs/CICD.md](docs/CICD.md)**
+
+其他文件：[權限與金鑰](docs/IAM.md)、[API 規格](docs/openapi.json)、[多租戶設計](docs/SAAS.md)、[Workers 評估](docs/WORKERS.md)
 
 ## 資料庫 Migration
 
@@ -295,11 +322,12 @@ npm run migrate                # 備份 → 合併更新
 
 ## 使用本機 Firestore 模擬器（不想連雲端時）
 
-```bash
-firebase emulators:start --only firestore
-```
+需要 Java 25。開兩個終端機：
 
-在 `.env` 加上 `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080`，再執行 `npm run seed` 與 `npm run dev`。模擬器 UI 在 <http://localhost:4000>。
+```bash
+npm run emulators   # 終端機 1：Firestore 與登入模擬器
+npm run dev:mock    # 終端機 2：網站（假 AI，不需要任何金鑰）
+```
 
 ## 環境變數
 
@@ -316,6 +344,14 @@ firebase emulators:start --only firestore
 | `AI_MAX_CONCURRENCY`／`AI_MAX_QUEUE`／`AI_QUEUE_WAIT_MS` | AI 同時處理數、排隊上限、最久等待；超過回「目前使用人數較多」（503） | `3`／`10`／`20000` |
 | `MEMORY_REJECT_MB`／`MEMORY_WARN_MB` | 記憶體超過多少 MB 暫停接受新的 AI 請求／寫警告 log | `450`／`400` |
 | `AI_RATE_PER_MIN` | 每個 IP 每分鐘最多幾次 AI 請求 | `20` |
+| `AI_DAILY_REQUESTS`／`AI_DAILY_INPUT_TOKENS`／`AI_DAILY_OUTPUT_TOKENS` | 全站每天的 AI 請求數、輸入與輸出 token 上限 | `500`／`3000000`／`1000000` |
+| `AI_MAX_INPUT_TOKENS_CHAT`／`AI_MAX_OUTPUT_TOKENS_CHAT` | 單次問答的 token 上限 | `12000`／`4096` |
+| `AI_MAX_INPUT_TOKENS_PLAN`／`AI_MAX_OUTPUT_TOKENS_PLAN` | 單次行程規劃的 token 上限 | `40000`／`24576` |
+| `USAGE_RETENTION_DAYS`／`AUDIT_RETENTION_DAYS` | 使用次數、操作紀錄保留天數 | `30`／`365` |
+| `LOG_USER_CONTENT` | `1` 時 log 記錄使用者輸入（只限本機除錯） | 關閉 |
+| `CORS_ORIGINS` | 允許跨網域呼叫 API 的前端網址，逗號分隔 | 不允許 |
+| `PAGES_DEPLOY_HOOK_URL` | 景點變更後觸發 Cloudflare Pages 重建 | — |
+| `ALERT_WEBHOOK_URL` | Discord／Slack 告警 | 只寫 log |
 | `RAG_TOP_K` | 每次檢索幾筆景點 | `4` |
 | `PORT` | 伺服器埠號 | `3000` |
 | `LOG_LEVEL` | `trace` / `debug` / `info` / `warn` / `error` | `info` |
@@ -330,6 +366,8 @@ firebase emulators:start --only firestore
 | `MAINTENANCE_MESSAGE` | 維護頁面顯示的說明 | 「網站維護中，請稍後再回來。」 |
 
 ## API
+
+完整規格：`/api/openapi.json`，或 [docs/openapi.json](docs/openapi.json)。
 
 | 方法 | 路徑 | 說明 |
 |---|---|---|
@@ -395,11 +433,11 @@ curl -X POST http://localhost:3000/api/destinations \
 
 請求：
 ```json
-{ "sessionId": "可省略", "message": "秋天想去日本賞楓", "history": [] }
+{ "message": "秋天想去日本賞楓", "history": [] }
 ```
 
 串流事件依序為：
-- `sources`：檢索到的景點清單與 `sessionId`
+- `sources`：檢索到的景點清單
 - `delta`：回答文字片段（多次）
 - `done`：結束，附上 token 用量
 - `error`：發生錯誤時
@@ -414,11 +452,12 @@ Firestore 是文件資料庫：「集合（collection）」相當於資料表，
 | `destinationsTrash` | 管理後台刪除的景點（可還原） | 景點代碼 | 管理後台 |
 | `users` | 一位會員 | Firebase Auth 的 uid | 會員 API（登入後） |
 | `users/{uid}/trips` | 會員的一個行程 | 行程 id | 會員 API |
-| `chats` | 一個 AI 問答對話 | sessionId | `POST /api/chat` |
-| `chats/{sessionId}/messages` | 對話中的一問一答 | 自動產生 | `POST /api/chat` |
 | `geocache` | 一個地點的定位結果快取 | 查詢字串的 SHA-1 | `POST /api/geocode`、`/api/reverse-geocode` |
 | `settings` | 網站設定；`settings/tiers` 是等級權限 | 設定名稱 | 管理後台 |
-| `usage` | 一個人一天的 AI 使用次數 | `日期_u_uid` 或 `日期_g_IP雜湊` | `/api/plan`、`/api/chat` |
+| `usage` | 一個人一天的 AI 使用次數；`日期_global` 是全站合計 | `日期_u_uid`、`日期_g_IP雜湊`、`日期_global` | `/api/plan`、`/api/chat` |
+| `auditLogs` | 一次管理操作 | 自動產生 | 管理 API |
+
+`chats` 是舊版的問答紀錄，現在不再寫入，用 `npm run purge:chats` 清除。
 
 ```
 destinations/{id}
@@ -449,11 +488,6 @@ users/{uid}
     checklist[{id,text,done}]
     messages[{id,role,content,sources,mode,at}]   # 規劃頁的 AI 對話（最多保留 60 則）
 
-chats/{sessionId}
-  updatedAt
-  messages/{autoId}
-    question, answer, sources[], model, stopReason, usage, createdAt
-
 geocache/{sha1}
   query, area, result, createdAt
 
@@ -474,7 +508,7 @@ usage/{YYYY-MM-DD}_{key}
 
 記錄的內容包括：
 - **HTTP 請求**：method、路徑、狀態碼、耗時、`x-request-id`（回應 header 也會帶，方便追查）
-- **RAG**：查詢文字、檢索耗時、命中的景點與距離
+- **RAG**：查詢字數、檢索耗時、命中的景點與距離
 - **Gemini**：耗時、模型版本、token 用量、結束原因（被安全機制擋下時會記 warn）
 - **錯誤**：完整 stack trace
 
@@ -522,5 +556,5 @@ git push -u origin main
 ## 費用說明
 
 - Embedding 使用 Gemini API（`gemini-embedding-001`），在免費額度內不收費；使用者問題的向量有快取，同樣的問題不會重複呼叫。
-- Gemini API 有免費額度，超過後依 token 計費；每次對話的用量記錄在 log 與 Firestore 的 `usage` 欄位。
+- Gemini API 有免費額度，超過後依 token 計費；每次的用量記錄在 log，全站每日合計在 Firestore 的 `usage/日期_global`。達到 `AI_DAILY_*` 上限後會停止呼叫 Gemini。
 - Firestore 有免費額度，小型專案通常足夠。

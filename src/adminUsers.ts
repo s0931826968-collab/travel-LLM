@@ -3,6 +3,7 @@
  *  - 列出所有帳號（Firebase Auth＋Firestore users 文件）與使用狀況
  *  - 修改等級（一般／VIP）、指派或取消管理員、停用／啟用、刪除帳號
  *  - 調整各等級的每日 AI 次數與功能開關
+ * 分權：指派管理員、刪除帳號、調整等級權限只有系統管理員（ADMIN_EMAILS）可以做，見 auth.ts 的 AdminRole。
  * 安全規則：不能對自己停用、刪除或取消管理員；ADMIN_EMAILS 裡的管理員不能被取消、停用或刪除；
  * 管理員要先取消管理員身分才能停用或刪除。
  */
@@ -11,24 +12,23 @@ import { getAuth, type UserRecord } from "firebase-admin/auth";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { z } from "zod";
 import { PoliciesSchema, forgetMeta, getPolicies, isEnvAdmin, savePolicies, usageByUidToday } from "./access.js";
-import { userOf } from "./auth.js";
+import { audit as writeAudit } from "./audit.js";
+import { OWNER_ONLY, isOwner, requireOwner, userOf } from "./auth.js";
 import { COLLECTIONS } from "./config.js";
 import { db } from "./firebase.js";
-import { childLogger } from "./logger.js";
 import { deleteAccount } from "./users.js";
 
-const log = childLogger("admin-users");
 const users = () => db.collection(COLLECTIONS.users);
 const millis = (v: unknown) => (v instanceof Timestamp ? v.toMillis() : null);
 
-const UpdateBody = z
+export const UpdateBody = z
   .object({
     tier: z.enum(["normal", "vip"]).optional(),
     isAdmin: z.boolean().optional(),
     disabled: z.boolean().optional(),
   })
   .refine((b) => Object.keys(b).length > 0, "沒有要修改的欄位");
-const DeleteBody = z.object({ confirmEmail: z.string().trim().min(1, "請輸入要刪除的帳號 Email 以確認") });
+export const DeleteBody = z.object({ confirmEmail: z.string().trim().min(1, "請輸入要刪除的帳號 Email 以確認") });
 
 async function allAuthUsers(): Promise<UserRecord[]> {
   const out: UserRecord[] = [];
@@ -44,7 +44,7 @@ async function allAuthUsers(): Promise<UserRecord[]> {
 export function createUsersRouter() {
   const router = Router();
   const audit = (res: Response, action: string, detail: Record<string, unknown>) =>
-    log.info({ action, by: userOf(res).uid, ...detail }, "Admin account action");
+    writeAudit(userOf(res).uid, action, detail);
 
   router.get("/users", async (_req, res, next) => {
     try {
@@ -90,12 +90,14 @@ export function createUsersRouter() {
     const uid = String(req.params.uid);
     const me = userOf(res);
     const body = parsed.data;
+    if (body.isAdmin !== undefined && !isOwner(res)) return res.status(403).json({ error: OWNER_ONLY });
     try {
       const target = await getAuth().getUser(uid).catch(() => null);
       if (!target) return res.status(404).json({ error: "找不到這個帳號" });
       const envAdmin = isEnvAdmin(target.email);
       const doc = (await users().doc(uid).get()).data() ?? {};
       const wasAdmin = envAdmin || doc.isAdmin === true;
+      if (wasAdmin && uid !== me.uid && !isOwner(res)) return res.status(403).json({ error: "只有系統管理員可以修改其他管理員的帳號" });
 
       if (uid === me.uid && (body.isAdmin === false || body.disabled === true)) {
         return res.status(400).json({ error: "不能取消自己的管理員身分或停用自己的帳號" });
@@ -121,14 +123,14 @@ export function createUsersRouter() {
         if (body.disabled) await getAuth().revokeRefreshTokens(uid);
       }
       forgetMeta(uid);
-      audit(res, "update-user", { uid, email: target.email, ...body });
+      await audit(res, "update-user", { uid, ...body });
       res.json({ ok: true });
     } catch (err) {
       next(err);
     }
   });
 
-  router.delete("/users/:uid", async (req, res, next) => {
+  router.delete("/users/:uid", requireOwner, async (req, res, next) => {
     const parsed = DeleteBody.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0]?.message ?? "資料格式錯誤" });
     const uid = String(req.params.uid);
@@ -144,7 +146,7 @@ export function createUsersRouter() {
       if (isEnvAdmin(target.email) || doc.isAdmin === true) return res.status(400).json({ error: "請先取消管理員身分，再刪除這個帳號" });
       await deleteAccount(uid);
       forgetMeta(uid);
-      audit(res, "delete-user", { uid, email: target.email });
+      await audit(res, "delete-user", { uid });
       res.json({ ok: true });
     } catch (err) {
       next(err);
@@ -159,12 +161,12 @@ export function createUsersRouter() {
     }
   });
 
-  router.put("/tiers", async (req, res, next) => {
+  router.put("/tiers", requireOwner, async (req, res, next) => {
     const parsed = PoliciesSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: "等級設定格式錯誤", issues: parsed.error.issues.slice(0, 5) });
     try {
       await savePolicies(parsed.data, userOf(res).uid);
-      audit(res, "update-tiers", { policies: parsed.data });
+      await audit(res, "update-tiers", { policies: parsed.data });
       res.json({ ok: true });
     } catch (err) {
       next(err);
