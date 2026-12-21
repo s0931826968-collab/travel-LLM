@@ -12,6 +12,7 @@ import { z } from "zod";
 import { COLLECTIONS, config } from "./config.js";
 import { db } from "./firebase.js";
 import { childLogger } from "./logger.js";
+import { count } from "./metrics.js";
 
 const log = childLogger("access");
 
@@ -85,6 +86,9 @@ export const isEnvAdmin = (email: string | null | undefined) => Boolean(email &&
 /** 以台灣時間計算「今天」 */
 export const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei" }).format(new Date());
 
+/** 保留 N 天後過期的時間（src/retention.ts 每天刪除過期資料） */
+export const retentionDate = (days: number) => new Date(Date.now() + days * 86_400_000);
+
 /** 計數用的識別：會員用 uid；訪客用 IP 加鹽雜湊（不保存原始 IP） */
 export function usageKey(uid: string | null, ip: string | undefined) {
   if (uid) return `u_${uid}`;
@@ -104,9 +108,28 @@ export async function consume(key: string, limit: number | null, uid: string | n
   return db.runTransaction(async (tx) => {
     const count = (await tx.get(ref)).data()?.count ?? 0;
     if (limit != null && count >= limit) return { ok: false as const, used: count };
-    tx.set(ref, { count: count + 1, key, uid, day: today(), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    tx.set(ref, { count: count + 1, key, uid, day: today(), updatedAt: FieldValue.serverTimestamp(), expireAt: retentionDate(config.usageRetentionDays) }, { merge: true });
     return { ok: true as const, used: count + 1 };
   });
+}
+
+/** 退回一次（AI 沒有真的執行時：全站額度不足、伺服器忙碌、Gemini 回錯誤） */
+export async function refund(key: string) {
+  const ref = usageRef(key);
+  await db.runTransaction(async (tx) => {
+    const used = (await tx.get(ref)).data()?.count ?? 0;
+    if (used > 0) tx.update(ref, { count: used - 1 });
+  });
+}
+
+/** 刪除帳號時一併刪除該會員的使用紀錄 */
+export async function deleteUsageOf(uid: string) {
+  const snap = await db.collection(COLLECTIONS.usage).where("uid", "==", uid).get();
+  for (let i = 0; i < snap.docs.length; i += 400) {
+    const batch = db.batch();
+    for (const d of snap.docs.slice(i, i + 400)) batch.delete(d.ref);
+    await batch.commit();
+  }
 }
 
 /** 後台列表用：今天每位會員的使用次數 */
@@ -121,5 +144,6 @@ export async function usageByUidToday(): Promise<Map<string, number>> {
 }
 
 export function logDenied(reason: string, detail: Record<string, unknown>) {
+  if (reason === "quota") count("aiQuota");
   log.info({ reason, ...detail }, "Access denied");
 }

@@ -65,11 +65,18 @@ export async function optionalUser(req: Request, res: Response, next: NextFuncti
 export const userOf = (res: Response) => res.locals.user as AuthUser;
 export const maybeUserOf = (res: Response) => res.locals.user as AuthUser | undefined;
 
-/** 管理員：Email 必須經 Google 驗證，且在 ADMIN_EMAILS 名單中，或由後台指派 */
-export async function isAdmin(u: AuthUser | undefined) {
-  if (!u?.email || !u.emailVerified) return false;
-  return isEnvAdmin(u.email) || (await getMeta(u.uid)).isAdmin;
+/**
+ * 管理員角色（Email 都必須經 Google 驗證）：
+ *  - owner：ADMIN_EMAILS 名單中的系統管理員，可以指派管理員、刪除帳號、調整等級權限、看稽核紀錄
+ *  - admin：由後台指派，只能管理景點、會員等級與停用一般帳號
+ */
+export type AdminRole = "owner" | "admin";
+export async function adminRole(u: AuthUser | undefined): Promise<AdminRole | null> {
+  if (!u?.email || !u.emailVerified) return null;
+  if (isEnvAdmin(u.email)) return "owner";
+  return (await getMeta(u.uid)).isAdmin ? "admin" : null;
 }
+export const isAdmin = async (u: AuthUser | undefined) => (await adminRole(u)) !== null;
 
 /** 目前使用者的等級（沒登入＝訪客） */
 export async function tierOf(u: AuthUser | undefined): Promise<Tier> {
@@ -80,12 +87,24 @@ export async function tierOf(u: AuthUser | undefined): Promise<Tier> {
 export function requireAdmin(req: Request, res: Response, next: NextFunction) {
   requireUser(req, res, () => {
     const u = userOf(res);
-    isAdmin(u)
-      .then((ok) => {
-        if (ok) return next();
-        log.warn({ uid: u.uid, email: u.email }, "Admin access denied");
+    adminRole(u)
+      .then((role) => {
+        if (role) {
+          res.locals.adminRole = role;
+          return next();
+        }
+        log.warn({ uid: u.uid }, "Admin access denied");
         res.status(403).json({ error: "你沒有管理權限" });
       })
       .catch(next);
   });
+}
+
+export const isOwner = (res: Response) => (res.locals.adminRole as AdminRole | undefined) === "owner";
+export const OWNER_ONLY = "只有系統管理員（ADMIN_EMAILS）可以執行這個操作";
+/** 高風險操作：只允許系統管理員（要接在 requireAdmin 後面） */
+export function requireOwner(_req: Request, res: Response, next: NextFunction) {
+  if (isOwner(res)) return next();
+  log.warn({ uid: userOf(res).uid }, "Owner access denied");
+  res.status(403).json({ error: OWNER_ONLY });
 }

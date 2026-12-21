@@ -7,16 +7,10 @@
   <meta name="theme-color" content="#0f766e" />
   <title>旅途小幫手｜AI 智慧旅遊規劃</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  <script>
-    // 在載入 CSS 前套用深色模式，避免閃爍
-    (function () {
-      try {
-        var t = JSON.parse(localStorage.getItem("travel.v1") || "{}").theme;
-        if (!t) t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-        document.documentElement.dataset.theme = t;
-      } catch (e) {}
-    })();
-  </script>
+  <!-- 前後端分離部署時由 scripts/build-static.ts 填入；空白代表 API 在同一個網址 -->
+  <meta name="api-base" content="" />
+  <meta name="static-catalog" content="" />
+  <script src="/js/theme.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;800&display=swap" />
@@ -104,7 +98,7 @@
         景點照片來自 <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a>，作者與授權標示於各照片。
         地圖資料 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 貢獻者。
         天氣資料來自 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>。
-        未登入時，收藏與行程只存在你的瀏覽器；用 Google 登入後會同步到雲端。
+        未登入時，收藏與行程只存在你的瀏覽器；用 Google 登入後會同步到雲端。<a href="#/privacy">隱私說明</a>
       </p>
     </div>
   </footer>

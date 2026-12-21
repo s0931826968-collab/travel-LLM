@@ -38,3 +38,10 @@ services:
         sync: false
       - key: ADMIN_EMAILS
         sync: false
+      # 以下選填，用途見 docs/CICD.md「相關環境變數」
+      - key: CORS_ORIGINS
+        sync: false
+      - key: PAGES_DEPLOY_HOOK_URL
+        sync: false
+      - key: ALERT_WEBHOOK_URL
+        sync: false

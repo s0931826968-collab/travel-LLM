@@ -1,20 +1,21 @@
-import { ApiError, GoogleGenAI } from "@google/genai";
+import { ApiError } from "@google/genai";
 import { z } from "zod";
+import { estimateTokens, type AiUsage } from "./aiBudget.js";
 import { config } from "./config.js";
 import { withRetry } from "./errors.js";
+import { ai } from "./genai.js";
 import { childLogger } from "./logger.js";
 import { toDocumentText, type PublicDestination, type RetrievedDoc } from "./rag.js";
 
 const log = childLogger("plan");
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
 /* ------------------------------------------------------------------ */
 /* 行程資料結構                                                         */
 /* ------------------------------------------------------------------ */
 
 export const ActivitySchema = z.object({
-  id: z.string().optional(),
-  placeId: z.string().nullable().default(null),
+  id: z.string().max(100).optional(),
+  placeId: z.string().max(100).nullable().default(null),
   kind: z.enum(["sight", "food", "hotel", "shopping", "transport", "other"]).default("sight"),
   time: z.string().regex(/^\d{1,2}:\d{2}$/).nullable().default(null),
   name: z.string().min(1).max(80),
@@ -28,29 +29,29 @@ export const ActivitySchema = z.object({
   latitude: z.number().min(-90).max(90).nullable().default(null),
   longitude: z.number().min(-180).max(180).nullable().default(null),
   /** 座標來源；AI 不得提供座標，只能來自資料庫或地理編碼服務 */
-  geoSource: z.string().nullable().default(null),
-  imageUrl: z.string().nullable().default(null),
+  geoSource: z.string().max(300).nullable().default(null),
+  imageUrl: z.string().max(2000).nullable().default(null),
   note: z.string().max(500).default(""),
 });
 
 export const DaySchema = z.object({
   day: z.number().int().min(1),
   title: z.string().max(60).default(""),
-  activities: z.array(ActivitySchema).default([]),
+  activities: z.array(ActivitySchema).max(40).default([]),
 });
 
 export const PlanSchema = z.object({
-  destination: z.string().min(1),
-  destinationId: z.string().nullable().default(null),
+  destination: z.string().min(1).max(200),
+  destinationId: z.string().max(100).nullable().default(null),
   duration: z.number().int().min(1).max(30),
   travelers: z.number().int().min(1).max(50).default(1),
-  startDate: z.string().nullable().default(null),
+  startDate: z.string().max(20).nullable().default(null),
   currency: z.literal("TWD").default("TWD"),
   /** 全團預估總預算（TWD），AI 估算 */
   estimatedBudget: z.number().min(0).nullable().default(null),
   summary: z.string().max(1000).default(""),
   tips: z.array(z.string().max(200)).max(10).default([]),
-  days: z.array(DaySchema).min(1),
+  days: z.array(DaySchema).min(1).max(60),
 });
 export type Plan = z.infer<typeof PlanSchema>;
 
@@ -122,6 +123,14 @@ export interface PlanResult {
   text: string | null;
   model: string;
   ms: number;
+  usage: AiUsage;
+}
+
+const TOO_LONG = "這份行程太長，超過單次產生的上限。請減少天數，或拆成兩段旅程分開規劃。";
+/** 行程太大、超過單次輸入上限（在扣除使用次數之前檢查） */
+export function planInputTooLarge(req: PlanRequest): boolean {
+  // 6,000：系統提示、JSON Schema 與檢索資料的保留空間
+  return estimateTokens(buildPrompt(req, [])) + 6_000 > config.aiMaxInputTokensPlan;
 }
 
 function buildPrompt(req: PlanRequest, docs: RetrievedDoc[]): string {
@@ -241,14 +250,19 @@ export async function generatePlan(
   docs: RetrievedDoc[],
   known: Map<string, PublicDestination>,
   signal?: AbortSignal,
+  onUsage?: (usage: AiUsage) => void,
 ): Promise<PlanResult> {
   const start = Date.now();
+  const prompt = buildPrompt(req, docs);
+  // 不是串流，逾時的話不知道實際用量，先以上限計；正常完成後改成實際值
+  onUsage?.({ inputTokens: estimateTokens(prompt), outputTokens: config.aiMaxOutputTokensPlan, thinkingTokens: 0 });
   const call = () =>
     ai.models.generateContent({
       model: config.geminiModel,
-      contents: [{ role: "user", parts: [{ text: buildPrompt(req, docs) }] }],
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
       config: {
         systemInstruction: SYSTEM,
+        maxOutputTokens: config.aiMaxOutputTokensPlan,
         responseMimeType: "application/json",
         responseJsonSchema: RESPONSE_SCHEMA,
         abortSignal: signal,
@@ -260,16 +274,28 @@ export async function generatePlan(
     onRetry: (err, attempt, waitMs) => log.warn({ err: (err as Error).message, attempt, waitMs }, "Gemini busy, retrying plan"),
   });
   const text = response.text ?? "";
+  const meta = response.usageMetadata;
+  const usage: AiUsage = {
+    inputTokens: meta?.promptTokenCount ?? estimateTokens(prompt),
+    outputTokens: meta?.candidatesTokenCount ?? estimateTokens(text),
+    thinkingTokens: meta?.thoughtsTokenCount ?? 0,
+  };
+  onUsage?.(usage);
+  // 達到單次輸出上限時 JSON 會被截斷，直接告訴使用者原因，不要顯示半截 JSON
+  if (response.candidates?.[0]?.finishReason === "MAX_TOKENS") {
+    log.warn({ usage }, "Plan hit the output token limit");
+    return { plan: null, text: TOO_LONG, model: response.modelVersion ?? config.geminiModel, ms: Date.now() - start, usage };
+  }
   let plan: Plan | null = null;
   try {
     plan = normalizePlan(JSON.parse(text), known, req);
   } catch (err) {
-    log.warn({ err, preview: text.slice(0, 200) }, "Plan JSON parse failed");
+    log.warn({ err: (err as Error).name, chars: text.length, ...(config.logUserContent ? { preview: text.slice(0, 200) } : {}) }, "Plan JSON parse failed");
   }
   if (plan) plan = carryOverGeo(plan, req.currentPlan);
-  const result = { plan, text: plan ? null : text, model: response.modelVersion ?? config.geminiModel, ms: Date.now() - start };
+  const result = { plan, text: plan ? null : text, model: response.modelVersion ?? config.geminiModel, ms: Date.now() - start, usage };
   log.info(
-    { ms: result.ms, ok: Boolean(plan), days: plan?.days.length, usage: response.usageMetadata, instruction: req.instruction },
+    { ms: result.ms, ok: Boolean(plan), days: plan?.days.length, usage, edit: Boolean(req.currentPlan) },
     "Plan generated",
   );
   return result;

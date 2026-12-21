@@ -1,6 +1,8 @@
 # 緊急操作（GitHub → Actions → 緊急操作 → Run workflow）。用法見 docs/CICD.md
 #  - deploy-latest：立刻部署 main 最新版本（CI 卡住或 Render 沒有自動部署時用）
 #  - rollback：把網站退回指定的 commit（新版本出問題、來不及修時用）
+# 安全規則：使用者輸入一律經由 env 傳入，再用 "$VAR" 讀取，不能把輸入運算式直接寫在 run 裡，
+# 否則輸入內容會被當成 shell 指令執行（script injection），可以偷走 Deploy Hook。tests/workflows.test.ts 會檢查。
 # 需要 GitHub Secrets：RENDER_DEPLOY_HOOK_URL；Variables：SITE_URL（選填，用來確認上線）
 name: 緊急操作
 
@@ -35,22 +37,33 @@ jobs:
     name: ${{ inputs.action }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
     env:
-      HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
       SITE_URL: ${{ vars.SITE_URL }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
         with:
           ref: main
           fetch-depth: 0
+          persist-credentials: false
 
       - name: 確認設定
+        env:
+          # Deploy Hook 只給需要的步驟；npm ci 等步驟拿不到
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          ACTION: ${{ inputs.action }}
+          REASON: ${{ inputs.reason }}
+          ACTOR: ${{ github.actor }}
         run: |
           if [ -z "$HOOK" ]; then echo "::error::請先在 GitHub Secrets 設定 RENDER_DEPLOY_HOOK_URL（見 docs/CICD.md）"; exit 1; fi
+          # 原因只當純文字：去掉換行、控制字元與反引號，限制長度，避免偽造摘要內容
+          reason=$(printf '%s' "$REASON" | tr -d '\000-\037\177`' | cut -c1-500)
           {
-            echo "## 緊急操作：${{ inputs.action }}"
-            echo "- 執行者：${{ github.actor }}"
-            echo "- 原因：${{ inputs.reason }}"
+            printf '## 緊急操作：%s\n' "$ACTION"
+            printf -- '- 執行者：%s\n' "$ACTOR"
+            printf -- '- 原因：`%s`\n' "$reason"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: 決定要部署的版本
@@ -59,17 +72,20 @@ jobs:
           ACTION: ${{ inputs.action }}
           INPUT_COMMIT: ${{ inputs.commit }}
         run: |
-          if [ "$ACTION" = "rollback" ]; then
-            if ! echo "$INPUT_COMMIT" | grep -Eq '^[0-9a-f]{7,40}$'; then echo "::error::rollback 需要填 commit（7–40 碼英數）"; exit 1; fi
-            sha=$(git rev-parse --verify "$INPUT_COMMIT^{commit}" 2>/dev/null) || { echo "::error::找不到 commit $INPUT_COMMIT"; exit 1; }
-            git merge-base --is-ancestor "$sha" origin/main || { echo "::error::$INPUT_COMMIT 不在 main 的歷史裡，不能退回"; exit 1; }
-          else
-            sha=$(git rev-parse origin/main)
-          fi
+          case "$ACTION" in
+            rollback)
+              # 用整個字串比對（grep 是逐行比對，多行輸入可以矇混過關）
+              if ! [[ "$INPUT_COMMIT" =~ ^[0-9a-f]{7,40}$ ]]; then echo "::error::rollback 需要填 commit（7–40 碼小寫英數）"; exit 1; fi
+              sha=$(git rev-parse --verify "$INPUT_COMMIT^{commit}" 2>/dev/null) || { echo "::error::找不到這個 commit"; exit 1; }
+              git merge-base --is-ancestor "$sha" origin/main || { echo "::error::這個 commit 不在 main 的歷史裡，不能退回"; exit 1; }
+              ;;
+            deploy-latest) sha=$(git rev-parse origin/main) ;;
+            *) echo "::error::不支援的操作"; exit 1 ;;
+          esac
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
-          echo "- 目標版本：\`${sha:0:7}\` $(git log -1 --format=%s "$sha")" >> "$GITHUB_STEP_SUMMARY"
+          printf -- '- 目標版本：`%s`\n' "${sha:0:7}" >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         if: inputs.action == 'deploy-latest' && !inputs.skip_checks
         with:
           node-version-file: .node-version
@@ -80,6 +96,7 @@ jobs:
 
       - name: 觸發 Render 部署
         env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
           ACTION: ${{ inputs.action }}
           SHA: ${{ steps.target.outputs.sha }}
         run: |

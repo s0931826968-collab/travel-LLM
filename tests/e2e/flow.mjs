@@ -12,7 +12,8 @@ const page = await ctx.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("console", (m) => m.type() === "error" && !/favicon|tile/.test(m.text()) && errors.push(m.text()));
-const ok = (cond, msg) => console.log(cond ? "PASS" : "FAIL", msg);
+let failed = 0;
+const ok = (cond, msg) => { if (!cond) failed++; console.log(cond ? "PASS" : "FAIL", msg); };
 
 // 1. 收藏 + 持久化
 await page.goto(BASE + "#/explore", { waitUntil: "networkidle" });
@@ -25,8 +26,9 @@ ok(await page.locator(".fav-group .dest-card").count() === 1, "收藏頁顯示 1
 
 // 2. 篩選
 await page.goto(BASE + "#/explore?countries=台灣", { waitUntil: "networkidle" });
-const n = await page.locator(".dest-card").count();
-ok(n === 5, `篩選台灣 → ${n} 筆`);
+const n = Number((await page.locator("text=/找到 \\d+ 個目的地/").innerText()).match(/\d+/)[0]);
+const taiwan = await page.evaluate(async () => (await (await fetch("/api/destinations")).json()).filter((d) => d.country === "台灣").length);
+ok(taiwan > 0 && n === taiwan, `篩選台灣 → ${n} 筆`);
 // 選了國家後，洲別／區域只留下所屬的選項並標示「已選國家所屬」；洲別分頁數字＝點下去實際筆數
 await page.goto(BASE + "#/explore?countries=中國", { waitUntil: "networkidle" });
 const facet = (title) => page.evaluate((t) => [...[...document.querySelectorAll(".filter-group")].find((g) => g.querySelector("h3")?.textContent === t).querySelectorAll(".chip")].map((c) => c.textContent.replace(/\s+/g, "") + (c.classList.contains("implied") ? "*" : "")), title);
@@ -136,3 +138,4 @@ await page.screenshot({ path: `${OUT}/e2e-mobile-timeline.png` });
 
 console.log("\nERRORS:", errors.length ? "\n" + [...new Set(errors)].join("\n") : "none");
 await browser.close();
+if (failed || errors.length) process.exitCode = 1;

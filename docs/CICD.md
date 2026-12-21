@@ -13,7 +13,7 @@
 你推程式到 GitHub
       │
       ▼
-GitHub Actions「CI」：lint → 型別檢查 → 單元測試 → 啟動測試（約 2 分鐘）
+GitHub Actions「CI」：lint、型別檢查、單元測試、靜態建置、啟動測試＋Firebase 模擬器整合測試
       │ 全部通過（只有 main 分支會部署）
       ▼
 Render 自動建置並部署（render.yaml：autoDeployTrigger: checksPass）
@@ -26,10 +26,15 @@ Render 自動建置並部署（render.yaml：autoDeployTrigger: checksPass）
 |---|---|
 | `.github/workflows/ci.yml` | CI：推到 `main`、`hotfix/*` 分支或開 Pull Request 時執行 |
 | `.github/workflows/emergency.yml` | 手動執行的「緊急操作」：立刻部署最新版、退回舊版本 |
+| `.github/workflows/security.yml` | 資安掃描：CodeQL、套件漏洞、金鑰外洩。Pull Request 與每週一執行 |
+| `.github/dependabot.yml` | 每週自動開套件更新的 Pull Request |
+| `.github/rulesets/main.json` | main 分支保護規則，匯入 GitHub 後生效 |
 | `render.yaml` | Render 的服務設定：建置與啟動指令、健康檢查、環境變數 |
 | `.node-version` | Node.js 版本（CI 和 Render 共用） |
 
 **為什麼沒有「自動確認上線」的流程：** Render 設定成「commit 的所有 GitHub 檢查都通過才部署」，如果再加一個「等 Render 部署完成」的檢查，兩邊會互相等待，Render 永遠不會部署。所以上線確認放在「緊急操作」裡（它用 Deploy Hook 直接部署，不受檢查影響），平常則看後台「系統狀態」。
+
+資安掃描也刻意不在推送到 main 時執行，避免突然公布的套件漏洞擋住緊急修復。
 
 **CI 不需要任何密鑰。** 測試不會連到 Firebase 或 Gemini，所以 GitHub 上不用放金鑰。
 
@@ -76,13 +81,23 @@ Firebase Console → Authentication → 設定 → **授權網域** → 新增 `
 
 Deploy Hook 網址等於部署權限，只能放在 Secrets，不要貼到任何地方。如果外洩，到 Render 按 **Regenerate**，再更新 GitHub Secret。
 
-### 4. （建議）保護 main 分支
+### 4. 保護 main 分支
 
-GitHub repo → **Settings → Branches → Add rule**，Branch name 填 `main`：
+**先把 workflow 推上去，並讓一個 Pull Request 跑過一次檢查，再匯入規則。**
 
-- 勾選 **Require status checks to pass before merging**，選擇 `檢查（lint・型別・單元測試・啟動）`。
+1. GitHub repo → **Settings → Rules → Rulesets → New ruleset → Import a ruleset**。
+2. 選 `.github/rulesets/main.json`，按 **Create**。
 
-這樣沒通過測試的程式不能合併到 main。真的很緊急時，可以用下面的「緊急操作」繞過。
+生效後，所有修改都要開 Pull Request，並通過這四項檢查才能合併；也不能刪除或強制推送 main。一個人開發時可以自己合併，不需要別人核准。
+
+| 必要檢查 | 來源 |
+|---|---|
+| `檢查（lint・型別・單元測試・啟動）` | ci.yml |
+| `整合測試（Firebase 模擬器）` | ci.yml |
+| `套件漏洞` | security.yml |
+| `金鑰外洩` | security.yml |
+
+另外到 **Settings → Advanced Security** 開啟 Dependabot alerts、Secret scanning 與 Push protection。
 
 ### 5. 確認代理設定（部署後做一次）
 
@@ -106,11 +121,7 @@ git push -u origin feature/某功能
 # 到 GitHub 開 Pull Request → CI 綠燈 → Merge → 自動部署
 ```
 
-也可以直接推到 main，CI 通過後一樣會自動部署：
-
-```bash
-git push origin main
-```
+匯入分支保護規則後，不能再直接推送到 main。
 
 部署進度可以在三個地方看：
 
@@ -188,8 +199,9 @@ git push -u origin hotfix/簡短描述
 ```bash
 git checkout main
 git pull
+git checkout -b hotfix/revert
 git revert <壞掉的 commit>     # 產生一個「反向」的 commit，不會改寫歷史
-git push origin main           # CI 通過後自動部署
+git push -u origin hotfix/revert   # 開 Pull Request，合併後自動部署
 ```
 
 **手邊沒有電腦時：**
@@ -200,7 +212,7 @@ git push origin main           # CI 通過後自動部署
 
 **CI 本身壞掉（例如 GitHub 故障），但修復一定要上線：**
 
-1. 先照上面把修復合併到 main。
+1. 先照上面把修復合併到 main。檢查無法執行而不能合併時，到 Settings → Rules 把規則暫時改成 **Disabled**，合併後立刻改回 **Active**。
 2. GitHub → **Actions → 緊急操作 → Run workflow**：
    - action：`deploy-latest`
    - reason：寫清楚原因
@@ -227,6 +239,8 @@ git push origin main           # CI 通過後自動部署
 1. 管理後台 → **等級權限**。
 2. 把訪客（或所有等級）的「AI 行程規劃」「AI 旅遊問答」取消勾選，或把每日次數改成很小的數字。
 3. 按 **儲存設定**，30 秒內全站生效。被擋下的請求不會呼叫 Gemini，所以不會產生費用。
+
+網站本身已有全站每日額度，用完會自動暫停到隔天（見 `AI_DAILY_*`）。
 
 情況更嚴重時：
 
@@ -295,13 +309,99 @@ Render 免費方案只有 **512 MB 記憶體**，超過會被強制重啟，使�
 
 ---
 
+## 前後端分離（Cloudflare Pages）
+
+選用。前端與景點目錄放到 Cloudflare 的 CDN，API 留在 Render。Render 休眠時，使用者仍可立刻瀏覽景點；AI 與登入同步要等它醒來。原本的 Render 網址照常可用，隨時可以切回去。
+
+1. **先部署後端。** 這個版本要先在 Render 上線。
+2. Cloudflare → **Workers & Pages → Create → Pages → Connect to Git**，選這個 repo：
+
+   | 設定 | 值 |
+   |---|---|
+   | Production branch | `main` |
+   | Build command | `npm run build:static` |
+   | Build output directory | `dist` |
+   | 環境變數 `API_BASE` | Render 網址，結尾不加 `/` |
+   | 環境變數 `NODE_VERSION` | `24` |
+
+3. Render → Environment：`CORS_ORIGINS` 填 Pages 網址，例如 `https://travel-llm.pages.dev`。
+4. Firebase Console → Authentication → 設定 → **授權網域**，加入 Pages 網域（不含 `https://`）。
+5. 打開 Pages 網址，測試瀏覽景點、Google 登入、AI 問答。
+6. Cloudflare Pages → Settings → **Deploy hooks** 建立 `main` 的 hook，填到 Render 的 `PAGES_DEPLOY_HOOK_URL`。之後在後台修改景點，5 分鐘後會自動重建目錄。
+
+注意：
+
+- Pages 會在 commit 上回報檢查結果。Pages 建置失敗時，Render 也會因為 `checksPass` 而不部署，請先修好 Pages。
+- 預覽部署的網址不在 `CORS_ORIGINS` 中，所以只能看靜態頁面，不能登入或使用 AI。這是刻意的。
+- 目錄先顯示 CDN 的版本，再在背景向 API 更新，所以剛改的景點不會一直顯示舊資料。
+- 訪客的行程與收藏存在瀏覽器，依網址分開。換到新網址後，沒登入的人看不到舊網址的資料；登入會員不受影響。
+
+---
+
+## 監控與告警
+
+| 看哪裡 | 內容 |
+|---|---|
+| 後台「系統狀態」 | 今日 AI 額度、最近 5 分鐘的錯誤與回應時間、記憶體、設定警告 |
+| `/api/health` | 程式是否在執行（Render 使用） |
+| `/api/ready` | 資料庫是否連得上，失敗回 503（結果快取 30 秒） |
+
+**設定告警：** 在 Discord 或 Slack 建立 Incoming Webhook，網址填到 Render 的 `ALERT_WEBHOOK_URL`。這些情況會通知，同一種 30 分鐘內只通知一次：
+
+- 全站 AI 額度用掉 80%、用完
+- 最近 5 分鐘伺服器錯誤偏多
+- 記憶體超過 `MEMORY_WARN_MB`
+- 未處理的程式錯誤
+
+**網站整個停掉時，它無法自己發通知。** 請另外用外部的監控服務檢查 `/api/ready`。免費方案下，頻繁檢查會讓服務不休眠並持續消耗免費時數，間隔請依方案決定。
+
+---
+
+## 備份與還原
+
+```bash
+npm run backup      # 所有集合與登入帳號，存到 backups/full-時間.jsonl.gz
+```
+
+- 備份含會員個人資料。請設定 `BACKUP_PASSPHRASE` 加密，密碼另外保存；忘記就無法還原。
+- 建議每週一次，並在每次 migration 或大量修改前執行。每份另外複製到電腦以外的地方，30 天後刪除，和隱私說明一致。
+- 本機的備份會自動刪除超過 30 天的檔案，但至少保留最新 3 份。
+
+```bash
+npm run restore -- backups/full-XXXX.jsonl.gz.enc                               # 預覽
+npm run restore -- 檔案 --only destinations,settings                            # 只看部分集合
+npm run restore -- 檔案 --apply --project 專案ID                                # 實際寫入
+npm run restore -- 檔案 --apply --project 專案ID --auth                         # 一併補回登入帳號
+```
+
+- 還原前先開維護模式（C），並再備份一次目前的資料。
+- 還原會覆寫備份中的文件，不會刪除備份之後新增的文件。
+- 備份後才刪除帳號的會員，資料會跟著還原回來，還原後要再刪除一次。
+- 每季在模擬器演練一次：`npm run emulators` 後，設定 `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080`、`FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099`、`FIREBASE_PROJECT_ID=demo-travel` 再執行還原，確認輸出的「目標」是模擬器。
+
+### 清除舊的問答紀錄
+
+舊版把每次問答存在 `chats`，新版不再寫入。新版上線後執行：
+
+```bash
+npm run purge:chats               # 只統計
+npm run purge:chats -- --apply    # 永久刪除
+```
+
+---
+
 ## 相關環境變數
+
+AI 額度、保留天數等完整清單見 README 的「環境變數」。
 
 | 變數 | 用途 | 預設 |
 |---|---|---|
 | `TRUST_PROXY` | 部署在代理後面時要設，才能拿到訪客真正的 IP（數字＝信任幾層代理） | 不設定（本機） |
 | `MAINTENANCE_MODE` | `1` 開啟維護模式 | 關閉 |
 | `MAINTENANCE_MESSAGE` | 維護頁面的說明文字 | 「網站維護中，請稍後再回來。」 |
+| `CORS_ORIGINS` | 允許呼叫 API 的前端網址 | 不允許跨網域 |
+| `PAGES_DEPLOY_HOOK_URL` | 景點變更後重建 Cloudflare Pages | — |
+| `ALERT_WEBHOOK_URL` | Discord／Slack 告警 | 只寫 log |
 | `RENDER_GIT_COMMIT` | Render 自動提供，健康檢查與「系統狀態」用來顯示版本 | — |
 
 ## 本機重現 CI
@@ -312,6 +412,8 @@ Render 免費方案只有 **512 MB 記憶體**，超過會被強制重啟，使�
 npm run lint
 npm run typecheck
 npm test
+npm run build:static
+npm run test:integration   # 需要 Java 25
 ```
 
 需要真實 Firebase 或瀏覽器的端對端測試（`test:admin`、`test:accounts`、`test:import` 等）不在 CI 裡跑，因為它們需要金鑰，而且會寫入資料庫。重大修改時請在本機另外跑，方法見 README 的測試章節。

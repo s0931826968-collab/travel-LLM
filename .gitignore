@@ -5,3 +5,5 @@ logs/
 serviceAccountKey*.json
 .cache/
 backups/
+dist/
+*-debug.log

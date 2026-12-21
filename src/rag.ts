@@ -1,57 +1,19 @@
 import { FieldValue } from "firebase-admin/firestore";
 import { z } from "zod";
 import { COLLECTIONS, config } from "./config.js";
+import { DestinationSchema, type Destination, type PublicDestination } from "./destinationSchema.js";
 import { embed } from "./embeddings.js";
 import { buildBm25, type Bm25Index } from "./keywordSearch.js";
 import { db } from "./firebase.js";
 import { childLogger } from "./logger.js";
+import { count } from "./metrics.js";
 import { AUDIENCES, CATEGORIES, CONTINENTS, REGIONS, labelOf, placeOf } from "../shared/taxonomy.js";
 
 const log = childLogger("rag");
+export { DestinationSchema, type Destination, type PublicDestination } from "./destinationSchema.js";
 
-export const DestinationSchema = z.object({
-  name: z.string().min(1),
-  country: z.string().min(1),
-  city: z.string().min(1),
-  tags: z.array(z.string()).default([]),
-  bestSeason: z.string().default(""),
-  budget: z.string().default(""),
-  description: z.string().min(1),
-  tips: z.array(z.string()).default([]),
-  // ---- v2 欄位（皆為選填，舊資料缺少時使用預設值） ----
-  /** 適合前往的月份 1–12 */
-  months: z.array(z.number().int().min(1).max(12)).default([]),
-  /** 建議停留天數 */
-  days: z.object({ min: z.number().int().min(1), max: z.number().int().min(1) }).nullable().default(null),
-  /** 適合族群 id，見 shared/taxonomy.js */
-  audiences: z.array(z.string()).default([]),
-  /** 旅遊主題 id，見 shared/taxonomy.js */
-  categories: z.array(z.string()).default([]),
-  /** 必吃美食（僅收錄資料中明確提到的） */
-  foods: z.array(z.string()).default([]),
-  /** 座標，來源必須是可信的地理資料（例如 OpenStreetMap） */
-  location: z
-    .object({
-      lat: z.number(),
-      lng: z.number(),
-      displayName: z.string().optional(),
-      source: z.string(),
-      sourceUrl: z.string().optional(),
-    })
-    .nullable()
-    .default(null),
-  /** 代表照片，需記錄作者與授權 */
-  image: z
-    .object({ url: z.string(), credit: z.string(), license: z.string(), sourceUrl: z.string() })
-    .nullable()
-    .default(null),
-  // ---- v4 欄位：首頁精選（由管理後台設定） ----
-  /** 是否放在首頁「精選目的地」 */
-  featured: z.boolean().default(false),
-  /** 精選排序，數字小的在前 */
-  featuredOrder: z.number().int().nullable().default(null),
-});
-export type Destination = z.infer<typeof DestinationSchema>;
+/** log 預設只記錄問題長度，不記錄使用者輸入的內容（LOG_USER_CONTENT=1 才記錄，除錯用） */
+const queryInfo = (query: string) => (config.logUserContent ? { query } : { queryChars: query.length });
 
 /** 前端 / API 不需要的內部欄位 */
 const PUBLIC_FIELDS = Object.keys(DestinationSchema.shape);
@@ -198,9 +160,10 @@ export async function retrieve(query: string, topK = config.ragTopK): Promise<Re
     const docs = await vectorRetrieve(query, topK);
     return { docs, mode: "vector" };
   } catch (err) {
-    log.warn({ err: (err as Error).message, query }, "Vector retrieve failed, falling back to keyword search");
+    count("retrievalFallback");
+    log.warn({ err: (err as Error).message, ...queryInfo(query) }, "Vector retrieve failed, falling back to keyword search");
     const docs = await keywordRetrieve(query, topK);
-    log.info({ query, ms: Date.now() - start, hits: docs.map((d) => d.name) }, "Keyword retrieve");
+    log.info({ ...queryInfo(query), ms: Date.now() - start, hits: docs.map((d) => d.name) }, "Keyword retrieve");
     return { docs, mode: "keyword" };
   }
 }
@@ -246,7 +209,7 @@ async function vectorRetrieve(query: string, topK: number): Promise<RetrievedDoc
 
   log.info(
     {
-      query,
+      ...queryInfo(query),
       scope,
       ms: Date.now() - start,
       hits: ranked.map((x) => ({ id: x.d.id, name: x.d.name, distance: x.d.distance.toFixed(3), score: x.score.toFixed(3) })),
@@ -261,13 +224,17 @@ let bm25: { at: number; index: Bm25Index<PublicDestination> } | null = null;
 async function keywordIndex(): Promise<Bm25Index<PublicDestination>> {
   if (bm25 && Date.now() - bm25.at < 5 * 60_000) return bm25.index;
   const list = await listDestinations();
-  bm25 = { at: Date.now(), index: buildBm25(list, (d) => toDocumentText(d)) };
+  bm25 = { at: Date.now(), index: buildKeywordIndex(list) };
   return bm25.index;
 }
 
 /** 關鍵字檢索：BM25 分數正規化到 0–1，再加上同樣的地區範圍與關鍵字加權 */
 export async function keywordRetrieve(query: string, topK = config.ragTopK): Promise<RetrievedDoc[]> {
-  const index = await keywordIndex();
+  return rankKeyword(await keywordIndex(), query, topK);
+}
+
+export const buildKeywordIndex = (list: PublicDestination[]) => buildBm25(list, (d) => toDocumentText(d));
+export function rankKeyword(index: Bm25Index<PublicDestination>, query: string, topK = config.ragTopK): RetrievedDoc[] {
   const scope = scopeCountries(query);
   const scored = index.score(query).filter((x) => !scope || scope.includes(x.item.country));
   const max = Math.max(...scored.map((x) => x.score), 0) || 1;
@@ -278,8 +245,6 @@ export async function keywordRetrieve(query: string, topK = config.ragTopK): Pro
     .slice(0, topK)
     .map((x) => ({ ...x.d, distance: 1 - Math.min(x.score, 1) }));
 }
-
-export type PublicDestination = Destination & { id: string };
 
 /** 列出所有景點（不含向量） */
 export async function listDestinations(): Promise<PublicDestination[]> {

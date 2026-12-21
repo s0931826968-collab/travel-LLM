@@ -76,7 +76,7 @@ export async function geocode(query: string, near?: { lat: number; lng: number }
   });
 
   await cache().doc(key).set({ query: q, area, result, createdAt: FieldValue.serverTimestamp() });
-  log.info({ q, area, found: Boolean(result) }, "Geocoded");
+  log.info({ found: Boolean(result) }, "Geocoded");
   return result;
 }
 
@@ -115,6 +115,6 @@ export async function reverseGeocode(lat: number, lng: number): Promise<ReverseR
   });
 
   await cache().doc(key).set({ reverse: { lat, lng }, result, createdAt: FieldValue.serverTimestamp() });
-  log.info({ lat, lng, found: Boolean(result) }, "Reverse geocoded");
+  log.info({ found: Boolean(result) }, "Reverse geocoded");
   return result;
 }

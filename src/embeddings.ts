@@ -1,5 +1,6 @@
-import { ApiError, GoogleGenAI } from "@google/genai";
+import { ApiError } from "@google/genai";
 import { config } from "./config.js";
+import { ai } from "./genai.js";
 import { childLogger } from "./logger.js";
 
 const log = childLogger("embeddings");
@@ -16,7 +17,6 @@ const log = childLogger("embeddings");
 export const EMBEDDING_DIM = 384;
 export type EmbedTask = "query" | "document";
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 const TASK_TYPE: Record<EmbedTask, string> = { query: "RETRIEVAL_QUERY", document: "RETRIEVAL_DOCUMENT" };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
