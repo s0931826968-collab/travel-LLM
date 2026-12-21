@@ -8,7 +8,7 @@ import { childLogger } from "./logger.js";
 const log = childLogger("audit");
 
 export async function audit(by: string, action: string, detail: Record<string, unknown> = {}) {
-  log.info({ action, by, ...detail }, "Admin action");
+  log.info({ action, by, detail: JSON.stringify(detail) }, "Admin action");
   try {
     await db.collection(COLLECTIONS.auditLogs).add({ action, by, detail: JSON.parse(JSON.stringify(detail)), at: FieldValue.serverTimestamp(), expireAt: retentionDate(config.auditRetentionDays) });
   } catch (err) {

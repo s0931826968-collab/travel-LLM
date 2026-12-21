@@ -75,7 +75,8 @@ app.use(express.static("public"));
 // 前端用的第三方套件與共用模組（從 node_modules 提供，不依賴 CDN）
 app.use("/shared", express.static("shared"));
 app.use("/vendor/leaflet", express.static("node_modules/leaflet/dist", { maxAge: "1d" }));
-app.use("/vendor/sortablejs", express.static("node_modules/sortablejs", { maxAge: "1d" }));
+// 這個套件的檔案在最外層，只公開需要的那一個
+app.use("/vendor/sortablejs/Sortable.min.js", (_req, res) => res.sendFile("Sortable.min.js", { root: "node_modules/sortablejs", maxAge: "1d" }));
 app.use("/vendor/lucide", express.static("node_modules/lucide/dist/umd", { maxAge: "1d" }));
 
 // AI 每個 IP 每分鐘上限（預設 20；壓力測試時可用 AI_RATE_PER_MIN 調高）

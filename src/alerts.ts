@@ -17,7 +17,9 @@ export function notify(key: string, text: string) {
   log.warn({ key }, `ALERT ${text}`);
   if (!config.alertWebhookUrl) return;
   const message = `【旅途小幫手】${text}`;
-  const body = /discord(app)?\.com/.test(config.alertWebhookUrl) ? { content: message } : { text: message };
+  const host = URL.canParse(config.alertWebhookUrl) ? new URL(config.alertWebhookUrl).hostname : "";
+  const isDiscord = ["discord.com", "discordapp.com"].some((d) => host === d || host.endsWith(`.${d}`));
+  const body = isDiscord ? { content: message } : { text: message };
   fetch(config.alertWebhookUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(10_000) })
     .then((r) => { if (!r.ok) log.error({ status: r.status }, "Alert webhook rejected"); })
     // 錯誤訊息可能含 webhook 網址（等同密鑰），只記錄種類

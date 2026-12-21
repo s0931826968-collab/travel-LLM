@@ -15,7 +15,7 @@ await Promise.all(Object.entries(sizes).map(async ([sname, vp]) => {
   page.on("console", (m) => m.type() === "error" && problems.push(`[${sname}] console: ${m.text()}`));
   page.on("pageerror", (e) => problems.push(`[${sname}] pageerror ${page.url()}: ${e.message}`));
   // 地圖縮放或換頁時會取消還沒載完的圖磚，不算錯誤
-  page.on("requestfailed", (r) => !(r.url().includes("tile.openstreetmap.org") && r.failure()?.errorText === "net::ERR_ABORTED") && problems.push(`[${sname}] reqfail ${r.url()} ${r.failure()?.errorText}`));
+  page.on("requestfailed", (r) => !(new URL(r.url()).hostname.endsWith(".tile.openstreetmap.org") && r.failure()?.errorText === "net::ERR_ABORTED") && problems.push(`[${sname}] reqfail ${r.url()} ${r.failure()?.errorText}`));
   page.on("response", (r) => r.status() >= 400 && problems.push(`[${sname}] HTTP ${r.status()} ${r.url()}`));
   for (const r of routes) {
     await page.goto(BASE + r, { waitUntil: "networkidle" });
