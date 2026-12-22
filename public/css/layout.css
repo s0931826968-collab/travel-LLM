@@ -109,6 +109,10 @@ body:not(.route-home) .navbar {
 /* ========== Bottom nav (mobile) ========== */
 .bottom-nav { display: none; }
 @media (max-width: 767px) {
+  body {
+    --bottom-nav-space: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom));
+    padding-bottom: var(--bottom-nav-space);
+  }
   .bottom-nav {
     position: fixed;
     left: 0;
@@ -117,7 +121,7 @@ body:not(.route-home) .navbar {
     z-index: 100;
     display: grid;
     grid-template-columns: repeat(5, 1fr);
-    height: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom));
+    height: var(--bottom-nav-space);
     padding-bottom: env(safe-area-inset-bottom);
     background: var(--glass);
     backdrop-filter: blur(12px);
@@ -135,9 +139,6 @@ body:not(.route-home) .navbar {
   }
   .bottom-nav a svg { width: 22px; height: 22px; }
   .bottom-nav a[aria-current="page"] { color: var(--color-primary); }
-  body { padding-bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom)); }
-  body.route-planner { padding-bottom: 0; }
-  body.route-planner .bottom-nav { display: none; }
 }
 
 /* ========== Main ========== */

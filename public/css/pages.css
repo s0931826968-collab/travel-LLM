@@ -365,7 +365,7 @@
    ========================================================= */
 .route-planner main { min-height: 0; }
 .planner {
-  height: calc(100dvh - var(--nav-h));
+  height: calc(100dvh - var(--nav-h) - var(--bottom-nav-space, 0px));
   display: flex;
   flex-direction: column;
 }
@@ -541,7 +541,7 @@
 .mode-switch { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--color-surface-2); }
 .mode-switch button { border: 0; background: transparent; min-height: 30px; padding: 0 10px; border-radius: 8px; font-size: var(--fs-xs); font-weight: 600; color: var(--color-text); display: inline-flex; align-items: center; gap: 4px; }
 .mode-switch button[aria-pressed="true"] { background: var(--color-surface); color: var(--color-primary); box-shadow: var(--shadow-sm); }
-@media (max-width: 1023px) {
+@media (min-width: 768px) and (max-width: 1023px) {
   .chat-input { padding-bottom: calc(var(--sp-3) + env(safe-area-inset-bottom)); }
 }
 
