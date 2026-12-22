@@ -129,6 +129,10 @@ await page.screenshot({ path: `${OUT}/e2e-dark-home.png`, fullPage: false });
 // 10. 手機版規劃頁分頁
 await page.setViewportSize({ width: 390, height: 844 });
 await page.goto(BASE + "#/planner?trip=" + tripId, { waitUntil: "networkidle" });
+const bottomNav = await page.locator(".bottom-nav").boundingBox();
+const chatInput = await page.locator(".chat-input").boundingBox();
+ok(bottomNav && bottomNav.y + bottomNav.height === page.viewportSize().height, "手機版規劃頁顯示底部導覽");
+ok(bottomNav && chatInput && chatInput.y + chatInput.height <= bottomNav.y + 1, "聊天輸入區未被底部導覽遮住");
 await page.locator(".planner-mobile-tabs").getByRole("tab", { name: "旅遊地圖" }).click();
 await page.waitForTimeout(600);
 ok(await page.locator(".col-map").isVisible(), "手機版切到地圖");
