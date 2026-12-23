@@ -79,6 +79,13 @@ body:not(.route-home) .navbar {
   .nav-links { display: none; }
   .nav-burger { display: inline-grid; }
 }
+/* 登入後右側有四個按鈕：360px 寬的手機要省下間距才放得下，更窄時只留圖示 */
+@media (max-width: 767px) {
+  .nav-inner { gap: 0; }
+}
+@media (max-width: 359px) {
+  .nav-inner .brand > span:last-child { display: none; }
+}
 
 /* Mobile drawer */
 .drawer {

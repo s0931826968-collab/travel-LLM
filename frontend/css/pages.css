@@ -777,12 +777,19 @@
 
 /* 管理後台 */
 .admin { display: grid; gap: var(--sp-4); }
-.admin > * { min-width: 0; }
+.admin > *, .admin-featured > *, .admin-import > * { min-width: 0; }
 .admin-tabs { justify-self: start; }
+/* 手機與平板放不下一整排：改成圖示在上的格子，每個分頁都看得到，也不會把頁面撐寬 */
+@media (max-width: 1023px) {
+  .admin-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); justify-self: stretch; }
+  .admin-tabs .tab { position: relative; flex-direction: column; gap: 2px; min-height: 52px; padding: 6px 2px; font-size: var(--fs-xs); }
+  .admin-tabs .admin-count { position: absolute; top: 3px; left: calc(50% + 7px); margin: 0; }
+}
 .admin-count { margin-left: 6px; padding: 0 7px; border-radius: 999px; background: var(--color-surface-2); font-size: var(--fs-xs); font-weight: 700; }
 .admin-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-4); }
 .admin-toolbar .input[type="search"] { flex: 1 1 260px; max-width: 420px; }
-.admin-toolbar .select { width: auto; }
+.admin-toolbar .select { width: auto; max-width: 100%; }
+.admin-inline { display: inline-flex; align-items: center; gap: var(--sp-2); }
 .admin-toolbar .btn-primary { margin-left: auto; }
 .admin-table-wrap { overflow-x: auto; }
 .admin-table { width: 100%; border-collapse: collapse; font-size: var(--fs-small); }
@@ -827,6 +834,7 @@
   .admin-grid, .admin-source-row { grid-template-columns: 1fr; }
   .admin-toolbar .input[type="search"] { flex-basis: 100%; max-width: none; }
   .admin-toolbar .btn-primary { margin-left: auto; }
+  .admin-save-bar { flex-wrap: wrap; }
   /* 手機版：表格改成一筆一張卡片 */
   .admin-dest-table thead { display: none; }
   .admin-dest-table, .admin-dest-table tbody, .admin-dest-table td { display: block; }
@@ -927,6 +935,12 @@
   .admin-users-table, .admin-users-table tbody, .admin-users-table td { display: block; }
   .admin-users-table tr { display: grid; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--color-border); }
   .admin-users-table td { border: 0; padding: 0 4px; }
+  /* 三個等級並排在手機寬度內 */
+  .tier-table th, .tier-table td { padding: 10px 4px; }
+  .tier-table th, .tier-table th[scope="row"] { min-width: 0; white-space: normal; }
+  .tier-table th[scope="row"] { width: 32%; }
+  .tier-table .checkbox { gap: 4px; white-space: nowrap; }
+  .tier-quota .input-sm { width: 100%; }
 }
 
 /* ---------- 管理後台：一鍵匯入 ---------- */
@@ -963,4 +977,11 @@
 .admin-system-table { width: 100%; border-collapse: collapse; }
 .admin-system-table th, .admin-system-table td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--color-border); vertical-align: top; }
 .admin-system-table th { width: 140px; font-weight: 600; color: var(--color-muted); }
+.admin-system-table td { overflow-wrap: anywhere; }
 .admin-system-table code { word-break: break-all; }
+@media (max-width: 767px) {
+  /* 手機版：項目名稱放在內容上方 */
+  .admin-system-table, .admin-system-table tbody, .admin-system-table tr, .admin-system-table th, .admin-system-table td { display: block; width: auto; }
+  .admin-system-table th { padding: 10px 0 0; border: 0; font-size: var(--fs-xs); }
+  .admin-system-table td { padding: 2px 0 10px; }
+}
