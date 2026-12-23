@@ -12,6 +12,7 @@ import { reserve, type AiKind, type AiUsage } from "./aiBudget.js";
 import { adminRole, isAdmin, maybeUserOf, optionalUser, requireUser, tierOf, userOf, type AuthUser } from "./auth.js";
 import { scheduleCatalogPublish } from "./catalogPublish.js";
 import { aiErrorMessage } from "./errors.js";
+import { wikiImages } from "./sources.js";
 import { geocode, reverseGeocode } from "./geocode.js";
 import { streamAnswer } from "./llm.js";
 import { logger } from "./logger.js";
@@ -21,7 +22,7 @@ import { openApiDocument } from "./openapi.js";
 import { BusyError, createLimiter } from "./concurrency.js";
 import { generatePlan, planInputTooLarge } from "./plan.js";
 import { rateLimit } from "./rateLimit.js";
-import { ChatRequest, GeocodeRequest, ImportRequest, PlanRequestSchema, ReverseRequest } from "./requests.js";
+import { ChatRequest, PhotoRequest, GeocodeRequest, ImportRequest, PlanRequestSchema, ReverseRequest } from "./requests.js";
 import { corsMiddleware, securityMiddleware } from "./security.js";
 import { ProfileSchema, StateSchema, TripSchema, deleteAccount, deleteTrip, deleteUserData, importLocal, loadUser, saveState, saveTrip, updateProfile, type AccountInfo } from "./users.js";
 import { getDestination, listDestinations, retrieve, type PublicDestination } from "./rag.js";
@@ -317,6 +318,18 @@ app.post("/api/chat", aiLimiter, optionalUser, async (req, res) => {
 });
 
 
+
+const photoLimiter = rateLimit({ windowMs: 60_000, max: 20 });
+app.post("/api/place-photos", photoLimiter, async (req, res) => {
+  const parsed = PhotoRequest.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "地點名稱格式錯誤" });
+  try {
+    const photos = await wikiImages([...new Set(parsed.data.names)], "zh", true);
+    return res.json(Object.fromEntries(photos));
+  } catch {
+    return res.status(502).json({ error: "暫時無法取得照片" });
+  }
+});
 
 /** 地點名稱 → 座標（OpenStreetMap Nominatim，含快取與限流） */
 app.post("/api/geocode", geoLimiter, async (req, res) => {

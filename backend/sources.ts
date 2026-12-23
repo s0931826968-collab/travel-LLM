@@ -6,9 +6,9 @@
 const UA = "travel-rag-demo/1.0 (educational project)";
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export async function getJson(url: string, tries = 4): Promise<any> {
+export async function getJson(url: string, tries = 4, signal?: AbortSignal): Promise<any> {
   for (let i = 0; ; i++) {
-    const res = await fetch(url, { headers: { "User-Agent": UA, "Api-User-Agent": UA, Accept: "application/json" } });
+    const res = await fetch(url, { signal, headers: { "User-Agent": UA, "Api-User-Agent": UA, Accept: "application/json" } });
     if (res.ok) return res.json();
     if (res.status === 429 && i < tries) {
       const wait = Number(res.headers.get("retry-after") ?? 0) * 1000 || 5000 * (i + 1);
@@ -51,6 +51,7 @@ export interface SourcedLocation {
   sourceUrl: string;
 }
 export interface SourcedImage {
+  location?: { lat: number; lng: number };
   url: string;
   credit: string;
   license: string;
@@ -71,23 +72,32 @@ export async function geocodeStrict(q: string): Promise<SourcedLocation | null> 
 }
 
 /** 一次查詢所有條目的代表圖（減少請求數，避免被限流） */
-export async function wikiImages(titles: string[], lang = "zh"): Promise<Map<string, SourcedImage | null>> {
-  const page = await getJson(
-    `https://${lang}.wikipedia.org/w/api.php?action=query&format=json&redirects=1&converttitles=1&prop=pageimages&piprop=name&pilicense=free&titles=${encodeURIComponent(titles.join("|"))}`,
+export async function wikiImages(titles: string[], lang = "zh", thumbnails = false): Promise<Map<string, SourcedImage | null>> {
+  const signal = thumbnails ? AbortSignal.timeout(9000) : undefined;
+  const query = (url: string) => getJson(url, thumbnails ? 0 : 4, signal);
+  const page = await query(
+    `https://${lang}.wikipedia.org/w/api.php?action=query&format=json&redirects=1&converttitles=1&prop=pageimages${thumbnails ? "%7Cpageprops%7Ccoordinates&ppprop=disambiguation" : ""}&piprop=name&pilicense=free&titles=${encodeURIComponent(titles.join("|"))}`,
   );
   // 標題可能經過正規化或重新導向，建立「原始標題 → 最終標題」對照
   const alias = new Map<string, string>();
   for (const n of [...(page.query?.normalized ?? []), ...(page.query?.converted ?? []), ...(page.query?.redirects ?? [])]) alias.set(n.from, n.to);
-  const resolve = (t: string) => { let x = t; while (alias.has(x)) x = alias.get(x)!; return x; };
+  const resolve = (t: string) => { let x = t; for (let i = 0; i < alias.size && alias.has(x); i++) x = alias.get(x)!; return x; };
   const fileByTitle = new Map<string, string>();
-  for (const p of Object.values<any>(page.query?.pages ?? {})) if (p.pageimage) fileByTitle.set(p.title, p.pageimage);
+  const locations = new Map<string, { lat: number; lng: number }>();
+  for (const p of Object.values<any>(page.query?.pages ?? {})) {
+    if (!p.pageimage) continue;
+    if (thumbnails && (p.pageprops?.disambiguation != null || !/\.(jpe?g|webp)$/i.test(p.pageimage))) continue;
+    fileByTitle.set(p.title, p.pageimage);
+    const point = p.coordinates?.[0];
+    if (thumbnails && point) locations.set(p.title, { lat: point.lat, lng: point.lon });
+  }
 
   const files = [...new Set(fileByTitle.values())];
   const infoByFile = new Map<string, any>();
   if (files.length) {
     await sleep(1000);
-    const info = await getJson(
-      `https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=1280&titles=${encodeURIComponent(files.map((f) => "File:" + f).join("|"))}`,
+    const info = await query(
+      `https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=${thumbnails ? 250 : 1280}&titles=${encodeURIComponent(files.map((f) => "File:" + f).join("|"))}`,
     );
     const fnorm = new Map<string, string>();
     for (const n of info.query?.normalized ?? []) fnorm.set(n.to, n.from);
@@ -109,7 +119,8 @@ export async function wikiImages(titles: string[], lang = "zh"): Promise<Map<str
   for (const t of titles) {
     const file = fileByTitle.get(resolve(t));
     const img = file ? infoByFile.get(file) ?? infoByFile.get(file.replace(/_/g, " ")) : null;
-    result.set(t, img ?? null);
+    const location = locations.get(resolve(t));
+    result.set(t, img && location ? { ...img, location } : img ?? null);
   }
   return result;
 }

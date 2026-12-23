@@ -31,3 +31,7 @@ export const GeocodeRequest = z.object({
 });
 export const ReverseRequest = z.object({ lat: Lat, lng: Lng });
 export const ImportRequest = z.object({ state: StateSchema, trips: z.array(TripSchema).max(200) });
+
+export const PhotoRequest = z.object({
+  names: z.array(z.string().trim().min(2).max(80).regex(/^[^|#:<>{}\[\]\n\r]+$/)).min(1).max(12),
+});
