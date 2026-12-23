@@ -51,7 +51,7 @@ async function loadCatalog(): Promise<{ list: PublicDestination[]; from: string 
 const { list, from } = await loadCatalog();
 await rm(OUT, { recursive: true, force: true });
 await cp("frontend", OUT, { recursive: true });
-await cp("shared/taxonomy.js", `${OUT}/shared/taxonomy.js`);
+for (const f of ["taxonomy.js", "dishes.js"]) await cp(`shared/${f}`, `${OUT}/shared/${f}`);
 for (const [src, dst] of assets) await cp(`node_modules/${src}`, `${OUT}/vendor/${dst}`, { recursive: true });
 
 await mkdir(`${OUT}/catalog`, { recursive: true });

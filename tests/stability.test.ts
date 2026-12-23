@@ -85,12 +85,12 @@ test("只重新規劃一天：其他天完全不變", () => {
   assert.equal(replaceDay(null, current, 2, new Map()), null);
 });
 
-test("只重新規劃一天：提示只附上那一天的細節，其他天只列名稱", () => {
+test("只重新規劃一天：提示要求換掉原本的地點，也不和其他天重複", () => {
   const base = { request: "重新規劃 Day 2", instruction: "換景點", currentPlan: current };
   const one = buildPrompt({ ...base, regenerateDay: 2 }, []);
   assert.match(one, /Day 1：清水寺\nDay 3：金閣寺/);
-  assert.match(one, /嵐山說明/);
-  assert.doesNotMatch(one, /清水寺說明/);
+  assert.match(one, /不要再安排）：\n嵐山\n/);
+  assert.doesNotMatch(one, /嵐山說明|清水寺說明/);
   assert.match(buildPrompt(base, []), /清水寺說明/, "一般修改仍附上整份行程");
 });
 

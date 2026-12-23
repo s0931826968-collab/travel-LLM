@@ -89,8 +89,8 @@ export function ImportPanel({ onImported }) {
       h("p", { class: "small muted", style: { marginBottom: "12px" } },
         "從 Wikidata 與維基百科找出該國熱門、而且資料庫裡還沒有的景點。名稱、介紹、座標、照片都來自這些公開資料並註明出處；最佳季節、預算、美食、小提醒等沒有可靠來源的欄位會留空，新增後可在「景點管理」補上。"),
       h("div", { class: "admin-toolbar" },
-        h("label", { class: "small" }, "國家"), countrySel,
-        h("label", { class: "small" }, "數量"), countSel,
+        h("label", { class: "small admin-inline" }, "國家", countrySel),
+        h("label", { class: "small admin-inline" }, "數量", countSel),
         h("button", { class: "btn btn-primary", type: "button", disabled: busy, onClick: () => search(false) },
           searching && !rows.length ? [icon("loader-circle", "spin"), "搜尋中…"] : [icon("sparkles"), `搜尋 ${count} 個景點`])),
     );

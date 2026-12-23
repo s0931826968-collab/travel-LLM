@@ -5,6 +5,7 @@ import { config } from "./config.js";
 import { withRetry } from "./errors.js";
 import { ai } from "./genai.js";
 import { childLogger } from "./logger.js";
+import { DISHES, isDish } from "../shared/dishes.js";
 import { toDocumentText, type PublicDestination, type RetrievedDoc } from "./rag.js";
 
 const log = childLogger("plan");
@@ -20,6 +21,8 @@ export const ActivitySchema = z.object({
   time: z.string().regex(/^\d{1,2}:\d{2}$/).nullable().default(null),
   name: z.string().min(1).max(80),
   description: z.string().max(400).default(""),
+  /** 餐廳的代表料理（shared/dishes.js 其中之一），用來顯示料理示意圖 */
+  dish: z.string().max(40).nullable().default(null),
   durationMinutes: z.number().int().min(0).max(1440).nullable().default(null),
   /** 每人預估費用（TWD），AI 估算 */
   estimatedCost: z.number().min(0).max(1_000_000).nullable().default(null),
@@ -86,12 +89,13 @@ const RESPONSE_SCHEMA = {
                 time: { type: "string", description: "抵達時間 HH:MM" },
                 name: { type: "string", description: "真實存在的地點名稱（用當地常用名稱，方便地圖查詢）" },
                 description: { type: "string", description: "一句話介紹" },
+                dish: { type: ["string", "null"], description: `kind 是 food 時，從這份清單選一個最符合的代表料理，沒有符合的填 null；其他類型填 null。清單：${Object.keys(DISHES).join("、")}` },
                 durationMinutes: { type: "integer", description: "建議停留分鐘數" },
                 estimatedCost: { type: ["integer", "null"], description: "每人預估費用（新台幣），免費填 0，不確定填 null" },
                 transport: { type: ["string", "null"], description: "前往下一站的交通方式，最後一站填 null" },
                 transportMinutes: { type: ["integer", "null"], description: "前往下一站約需分鐘數，不確定填 null" },
               },
-              required: ["kind", "time", "name", "description", "durationMinutes", "estimatedCost", "transport", "transportMinutes", "placeId"],
+              required: ["kind", "time", "name", "description", "dish", "durationMinutes", "estimatedCost", "transport", "transportMinutes", "placeId"],
             },
           },
         },
@@ -109,6 +113,9 @@ const SYSTEM = `你是「旅途小幫手」的行程規劃引擎，只輸出符�
 3. 費用與交通時間都是估算：不確定就填 null，不要捏造精確票價。
 4. destinationId 與 placeId 只能填 <documents> 裡出現的 id，否則填 null。
 5. 修改既有行程時，只改使用者要求的部分，其他天與活動盡量保持原樣（名稱、時間、順序）。`;
+
+/** 重新規劃一天：和「修改行程盡量保持原樣」相反，要換成不同的安排 */
+const DAY_SYSTEM = SYSTEM.replace(/\n5\. [^\n]*/, "\n5. 這次是重新規劃其中一天：景點與餐廳都要換成不同的地點，不能只改標題、時間或介紹。使用者另有要求時以使用者為準。");
 
 export interface PlanRequest {
   request: string;
@@ -153,7 +160,7 @@ export function buildPrompt(req: PlanRequest, docs: RetrievedDoc[]): string {
 
   const target = req.regenerateDay ? req.currentPlan?.days[req.regenerateDay - 1] : undefined;
   if (req.currentPlan && req.instruction && target) {
-    const { days } = stripForPrompt({ ...req.currentPlan, days: [target] });
+    const names = target.activities.map((a) => a.name).join("、");
     const others = req.currentPlan.days.flatMap((d, i) => (d === target ? [] : [`Day ${i + 1}：${d.activities.map((a) => a.name).join("、")}`]));
     return `<documents>\n${docText}\n</documents>
 
@@ -161,8 +168,8 @@ export function buildPrompt(req: PlanRequest, docs: RetrievedDoc[]): string {
 其他天已安排的地點（不要重複，也不要輸出）：
 ${others.join("\n") || "（無）"}
 
-目前的 Day ${req.regenerateDay}（JSON）：
-${JSON.stringify(days[0])}
+Day ${req.regenerateDay} 原本的地點（使用者想換掉，不要再安排）：
+${names || "（無）"}
 
 修改要求：${req.instruction}
 ${conditions ? `使用者條件：\n${conditions}\n` : ""}
@@ -234,6 +241,7 @@ export function normalizePlan(raw: unknown, known: Map<string, PublicDestination
       a.longitude = null;
       a.geoSource = null;
       a.imageUrl = null;
+      if (a.kind !== "food" || !isDish(a.dish)) a.dish = null;
       if (a.placeId && !known.has(a.placeId)) a.placeId = null;
       // 只有活動就是該景點本身時才套用資料庫座標與照片；
       // 例如「聖誕老人村」掛在「羅瓦涅米」底下時，不能用城市中心的座標代替，改由前端定位
@@ -291,7 +299,7 @@ export async function generatePlan(
       model: config.geminiModel,
       contents: [{ role: "user", parts: [{ text: prompt }] }],
       config: {
-        systemInstruction: SYSTEM,
+        systemInstruction: req.regenerateDay ? DAY_SYSTEM : SYSTEM,
         maxOutputTokens: config.aiMaxOutputTokensPlan,
         responseMimeType: "application/json",
         responseJsonSchema: req.regenerateDay ? dayResponseSchema() : RESPONSE_SCHEMA,

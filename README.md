@@ -320,6 +320,7 @@ npm run migrate                # 備份 → 合併更新
 | 地圖圖磚 | © OpenStreetMap 貢獻者（ODbL） | 地圖右下角顯示署名；遵守 [圖磚使用政策](https://operations.osmfoundation.org/policies/tiles/)，僅適合小流量使用 |
 | 景點座標 | OpenStreetMap Nominatim | 伺服器端限速每秒 1 次、結果快取在 Firestore `geocache`，使用一般性的 User-Agent |
 | 景點照片 | Wikimedia Commons | 每張照片都存有作者、授權與來源連結，並顯示在畫面上 |
+| 餐廳的料理示意圖 | Wikimedia Commons | 餐廳沒有授權照片時，顯示代表料理的照片並標示「示意圖」；照片清單在 `shared/dishes.js`，每張都人工看過 |
 | 天氣 | Open-Meteo | 免費、不需金鑰；只提供 16 天內的預報 |
 | 費用、交通時間 | Gemini 估算 | 一律標示「AI 估算」，僅供參考 |
 

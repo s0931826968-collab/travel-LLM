@@ -193,6 +193,7 @@ export function Timeline(container, o) {
         name: f.name.value.trim(),
         kind: f.kind.value,
         description: f.description.value.trim(),
+        dish: f.name.value.trim() === a.name ? a.dish ?? null : null, // 換了店名就重新判斷
         durationMinutes: num(f.duration),
         estimatedCost: num(f.cost),
         transport: f.transport.value.trim() || null,

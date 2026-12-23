@@ -72,11 +72,14 @@ export async function geocodeStrict(q: string): Promise<SourcedLocation | null> 
 }
 
 /** 一次查詢所有條目的代表圖（減少請求數，避免被限流） */
-export async function wikiImages(titles: string[], lang = "zh", thumbnails = false): Promise<Map<string, SourcedImage | null>> {
+export async function wikiImages(titles: string[], lang = "zh", thumbnails = false, knownFiles: Record<string, string> = {}): Promise<Map<string, SourcedImage | null>> {
   const signal = thumbnails ? AbortSignal.timeout(9000) : undefined;
   const query = (url: string) => getJson(url, thumbnails ? 0 : 4, signal);
-  const page = await query(
-    `https://${lang}.wikipedia.org/w/api.php?action=query&format=json&redirects=1&converttitles=1&prop=pageimages${thumbnails ? "%7Cpageprops%7Ccoordinates&ppprop=disambiguation" : ""}&piprop=name&pilicense=free&titles=${encodeURIComponent(titles.join("|"))}`,
+  // knownFiles：已指定 Commons 檔名的標題（料理示意圖），不必查條目
+  const known = titles.filter((t) => Object.hasOwn(knownFiles, t));
+  const lookups = titles.filter((t) => !known.includes(t));
+  const page = !lookups.length ? {} : await query(
+    `https://${lang}.wikipedia.org/w/api.php?action=query&format=json&redirects=1&converttitles=1&prop=pageimages${thumbnails ? "%7Cpageprops%7Ccoordinates&ppprop=disambiguation" : ""}&piprop=name&pilicense=free&titles=${encodeURIComponent(lookups.join("|"))}`,
   );
   // 標題可能經過正規化或重新導向，建立「原始標題 → 最終標題」對照
   const alias = new Map<string, string>();
@@ -92,10 +95,12 @@ export async function wikiImages(titles: string[], lang = "zh", thumbnails = fal
     if (thumbnails && point) locations.set(p.title, { lat: point.lat, lng: point.lon });
   }
 
+  for (const t of known) fileByTitle.set(t, knownFiles[t]);
+
   const files = [...new Set(fileByTitle.values())];
   const infoByFile = new Map<string, any>();
   if (files.length) {
-    await sleep(1000);
+    if (lookups.length) await sleep(1000);
     const info = await query(
       `https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=${thumbnails ? 250 : 1280}&titles=${encodeURIComponent(files.map((f) => "File:" + f).join("|"))}`,
     );
@@ -117,7 +122,7 @@ export async function wikiImages(titles: string[], lang = "zh", thumbnails = fal
   }
   const result = new Map<string, SourcedImage | null>();
   for (const t of titles) {
-    const file = fileByTitle.get(resolve(t));
+    const file = fileByTitle.get(known.includes(t) ? t : resolve(t));
     const img = file ? infoByFile.get(file) ?? infoByFile.get(file.replace(/_/g, " ")) : null;
     const location = locations.get(resolve(t));
     result.set(t, img && location ? { ...img, location } : img ?? null);

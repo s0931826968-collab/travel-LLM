@@ -1,6 +1,8 @@
 import { h, icon } from "../core/dom.js";
 import { api } from "../core/api.js";
 import { haversineKm } from "../lib/format.js";
+import { isSamePlace } from "../lib/trip.js";
+import { dishOf, isDish } from "../../../shared/dishes.js";
 
 // 每個時間軸共用查詢結果，重新排序或定位時不重複請求。
 export function createActivityPhotos(lookup = api.placePhotos) {
@@ -32,33 +34,41 @@ export function createActivityPhotos(lookup = api.placePhotos) {
   return function thumbnail(activity, fallback, destinations = []) {
     const box = h("div", { class: "thumb" }, icon(fallback));
     const name = activity.name.trim();
-    const local = destinations.find((d) => activity.placeId ? d.id === activity.placeId : d.name === name)?.image;
+    const local = destinations.find((d) => (activity.placeId ? d.id === activity.placeId : true) && isSamePlace(name, d))?.image;
 
-    function show(photo) {
-      if (!photo?.url || !box.isConnected) return;
+    /** 顯示照片；dish 有值時是料理示意圖。回傳 false 代表這張不能用 */
+    function show(photo, dish = null) {
+      if (!photo?.url || !box.isConnected) return false;
       if (photo.location && activity.latitude != null && activity.longitude != null &&
-          haversineKm(photo.location, { lat: activity.latitude, lng: activity.longitude }) > 10) return;
+          haversineKm(photo.location, { lat: activity.latitude, lng: activity.longitude }) > 10) return false;
       const image = new Image();
-      image.alt = name;
+      const label = dish ? `${dish}示意圖（不是${name}的照片）` : name;
+      image.alt = label;
       image.referrerPolicy = "no-referrer";
       image.onload = () => {
         if (!box.isConnected) return;
-        const title = [name, photo.credit, photo.license].filter(Boolean).join(" · ");
+        const title = [label, photo.credit, photo.license].filter(Boolean).join(" · ");
         const link = /^https:\/\//.test(photo.sourceUrl ?? "");
         box.replaceChildren(link ? h("a", {
           href: photo.sourceUrl, target: "_blank", rel: "noopener noreferrer", title,
           "aria-label": title + "，查看照片來源與授權",
         }, image) : image);
+        if (dish) box.append(h("span", { class: "thumb-note", "aria-hidden": "true" }, "示意圖"));
       };
       // 圖片下載成功才替換，失敗時原本的 SVG 仍在。
       image.src = photo.url;
+      return true;
     }
 
     if (activity.imageUrl || local?.url) {
       const photo = !activity.imageUrl || local?.url === activity.imageUrl ? local : { url: activity.imageUrl };
       queueMicrotask(() => show(photo));
     } else {
-      find(name)?.then(show);
+      // 先用這個地點本身的照片；餐廳通常沒有，改用代表料理的示意圖（兩個一起查，只送一次請求）
+      const dish = dishOf(activity);
+      const exact = isDish(name) ? null : find(name);
+      const sample = dish ? find(dish) : null;
+      Promise.resolve(exact).then(async (photo) => show(photo) || (sample && show(await sample, dish)));
     }
     return box;
   };

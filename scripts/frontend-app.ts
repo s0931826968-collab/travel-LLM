@@ -19,7 +19,7 @@ export function createFrontend(apiOrigin: string) {
     res.send(html.replace('name="api-base" content=""', `name="api-base" content="${apiOrigin}"`));
   });
   app.use(express.static("frontend", { index: false }));
-  app.get("/shared/taxonomy.js", (_req, res) => res.sendFile(resolve("shared/taxonomy.js")));
+  for (const f of ["taxonomy.js", "dishes.js"]) app.use(`/shared/${f}`, express.static(resolve("shared", f)));
   for (const [src, dst] of assets) {
     const file = resolve("node_modules", src);
     if (dst.endsWith("/images")) app.use("/vendor/" + dst, express.static(file));

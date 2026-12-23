@@ -12,6 +12,7 @@ import { reserve, type AiKind, type AiUsage } from "./aiBudget.js";
 import { adminRole, isAdmin, maybeUserOf, optionalUser, requireUser, tierOf, userOf, type AuthUser } from "./auth.js";
 import { scheduleCatalogPublish } from "./catalogPublish.js";
 import { aiErrorMessage } from "./errors.js";
+import { DISHES } from "../shared/dishes.js";
 import { wikiImages } from "./sources.js";
 import { geocode, reverseGeocode } from "./geocode.js";
 import { streamAnswer } from "./llm.js";
@@ -341,7 +342,7 @@ app.post("/api/place-photos", photoLimiter, async (req, res) => {
   const parsed = PhotoRequest.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "地點名稱格式錯誤" });
   try {
-    const photos = await wikiImages([...new Set(parsed.data.names)], "zh", true);
+    const photos = await wikiImages([...new Set(parsed.data.names)], "zh", true, DISHES);
     return res.json(Object.fromEntries(photos));
   } catch {
     return res.status(502).json({ error: "暫時無法取得照片" });
