@@ -191,7 +191,7 @@ export async function render(page) {
     return h("section", { class: "card card-pad account-danger" },
       h("div", { class: "account-section-head" }, h("h2", null, icon("shield-alert"), "帳號管理")),
       h("div", { class: "account-danger-row" },
-        h("div", null, h("b", null, "清除雲端資料"), h("p", { class: "small muted" }, "刪除雲端的收藏、清單、行程與偏好，保留會員帳號。")),
+        h("div", null, h("b", null, "清除雲端資料"), h("p", { class: "small muted" }, "刪除雲端的收藏、清單、行程與偏好，已分享的連結也會失效；保留會員帳號。")),
         h("button", { class: "btn btn-sm btn-danger", type: "button", onClick: clearData }, icon("trash-2"), "清除資料"),
       ),
       h("div", { class: "account-danger-row" },
@@ -202,7 +202,7 @@ export async function render(page) {
   }
 
   async function clearData() {
-    const ok = await confirmDialog({ title: "清除雲端資料", message: "會永久刪除你在雲端的收藏、收藏清單、行程、預算與行李清單，無法復原。建議先匯出備份。確定要清除嗎？", confirmText: "永久清除", danger: true });
+    const ok = await confirmDialog({ title: "清除雲端資料", message: "會永久刪除你在雲端的收藏、收藏清單、行程、預算與行李清單，已分享的行程連結也會失效，無法復原。建議先匯出備份。確定要清除嗎？", confirmText: "永久清除", danger: true });
     if (!ok) return;
     try {
       await deleteCloudData();
@@ -214,7 +214,7 @@ export async function render(page) {
   }
 
   async function removeAccount() {
-    const ok = await confirmDialog({ title: "刪除帳號", message: `會永久刪除 ${user.email ?? "這個帳號"} 的會員資料與所有雲端資料，無法復原。建議先匯出備份。確定要刪除嗎？`, confirmText: "永久刪除帳號", danger: true });
+    const ok = await confirmDialog({ title: "刪除帳號", message: `會永久刪除 ${user.email ?? "這個帳號"} 的會員資料與所有雲端資料，已分享的行程連結也會失效，無法復原。建議先匯出備份。確定要刪除嗎？`, confirmText: "永久刪除帳號", danger: true });
     if (!ok) return;
     try {
       await deleteAccount();

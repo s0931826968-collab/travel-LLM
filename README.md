@@ -22,7 +22,7 @@
 - 💰 **預算管理**：設定總預算、記錄實際支出、依類別的圓餅圖、AI 估算與實際花費對照、AI 省錢建議
 - 🧳 **行李清單**：依目的地與季節建議項目，可勾選
 - ☁️ **天氣**：Open-Meteo 16 天預報（超過範圍時清楚說明）
-- 📤 **輸出**：自動儲存、複製行程、列印／另存 PDF、分享連結（行程壓縮在網址中，不經過伺服器，不含預算支出、清單與對話）
+- 📤 **輸出**：自動儲存、複製行程、列印／另存 PDF、分享短網址（`#/s/代碼`，不含預算支出、清單與對話；伺服器連不上時改用不需要伺服器的長網址）
 
 ### 其他
 - 🌙 深色模式、RWD（桌機三欄／平板／手機分頁＋底部導覽）、鍵盤操作與螢幕閱讀器標示
@@ -59,7 +59,7 @@
 | VIP 會員 | 管理員在後台升級的帳號 | 不限 | 全部 |
 
 - 「每日 AI 次數」是行程規劃＋旅遊問答合計，以台灣時間每天 0 點重新計算；管理員不受限制（但仍會記錄次數）
-- AI 次數與 AI 功能開關由後端檢查（超過次數回 429、功能關閉回 403，不會呼叫 Gemini）；匯出 PDF、分享是在網頁上停用按鈕與列印
+- AI 次數與 AI 功能開關由後端檢查（超過次數回 429、功能關閉回 403，不會呼叫 Gemini）；分享行程也由後端檢查；匯出 PDF 是在網頁上停用按鈕與列印
 - 停用帳號會同步停用 Firebase 登入帳號並強制登出，原本的登入憑證立即失效；資料保留，可以再啟用
 - 不能停用、刪除、取消自己的管理員身分；管理員要先取消管理員身分才能停用或刪除
 - 另有全站每日額度（請求數、輸入與輸出 token），所有人合計，用完後 AI 暫停到隔天。VIP 與管理員也受這個額度限制
@@ -117,6 +117,7 @@
 │   ├── seedData.ts      # 讀取景點 JSON（匯入／備份用）
 │   ├── auth.ts          # 驗證 Firebase ID Token（Google 登入）
 │   ├── users.ts         # 會員資料：收藏、行程、第一次登入的資料合併
+│   ├── shares.ts        # 分享行程的短網址
 │   ├── embeddings.ts    # Gemini Embedding（逾時、重試、查詢快取）
 │   ├── keywordSearch.ts # 關鍵字檢索 BM25（Embedding 失敗時的備援）
 │   ├── shutdown.ts      # 部署或重啟時，等 AI 請求完成並結算後才關閉
@@ -356,6 +357,7 @@ npm run dev:frontend # 終端機 3：前端
 | `AI_MAX_INPUT_TOKENS_CHAT`／`AI_MAX_OUTPUT_TOKENS_CHAT` | 單次問答的 token 上限 | `12000`／`4096` |
 | `AI_MAX_INPUT_TOKENS_PLAN`／`AI_MAX_OUTPUT_TOKENS_PLAN` | 單次行程規劃的 token 上限 | `40000`／`24576` |
 | `USAGE_RETENTION_DAYS`／`AUDIT_RETENTION_DAYS` | 使用次數、操作紀錄保留天數 | `30`／`365` |
+| `SHARE_RETENTION_DAYS` | 分享連結的有效天數（從最後一次分享起算） | `365` |
 | `LOG_USER_CONTENT` | `1` 時 log 記錄使用者輸入（只限本機除錯） | 關閉 |
 | `CORS_ORIGINS` | 允許跨網域呼叫 API 的前端網址，逗號分隔 | 不允許 |
 | `PAGES_DEPLOY_HOOK_URL` | 景點變更後觸發 Cloudflare Pages 重建 | — |
@@ -388,6 +390,8 @@ npm run dev:frontend # 終端機 3：前端
 | `POST` | `/api/reverse-geocode` | 座標 → 地名（在行程地圖上點選地點時使用；OpenStreetMap Nominatim） |
 | `GET` | `/api/config` | 前端設定（Firebase 網頁設定，不含密鑰） |
 | `GET` | `/api/access` | 目前的等級、權限與今日 AI 使用次數（可帶也可不帶登入 token） |
+| `POST` | `/api/shares` | 建立分享行程的短網址，回傳 `{ id }`；同一個人分享同樣的內容會得到同一個代碼 |
+| `GET` | `/api/shares/:id` | 讀取分享的行程（不用登入） |
 | `GET` | `/api/me` 🔐 | 取得會員的所有資料（第一次呼叫時建立會員文件） |
 | `POST` | `/api/me/import` 🔐 | 第一次登入：合併瀏覽器中的訪客資料 |
 | `PUT` | `/api/me/state` 🔐 | 更新收藏、收藏清單、最近瀏覽、偏好、比較清單 |
@@ -468,6 +472,7 @@ Firestore 是文件資料庫：「集合（collection）」相當於資料表，
 | `settings` | 網站設定；`settings/tiers` 是等級權限 | 設定名稱 | 管理後台 |
 | `usage` | 一個人一天的 AI 使用次數；`日期_global` 是全站合計 | `日期_u_uid`、`日期_g_IP雜湊`、`日期_global` | `/api/plan`、`/api/chat` |
 | `auditLogs` | 一次管理操作 | 自動產生 | 管理 API |
+| `shares` | 一份分享出去的行程 | 短網址的代碼（10 個字，猜不到） | `POST /api/shares` |
 
 `chats` 是舊版的問答紀錄，現在不再寫入，用 `npm run purge:chats` 清除。
 
@@ -508,6 +513,9 @@ settings/tiers
 
 usage/{YYYY-MM-DD}_{key}
   count, key, uid(訪客為 null), day, updatedAt
+
+shares/{代碼}
+  uid, trip{name,startDate,travelers,plan}, sharedAt, expireAt   # 分享當下的行程；清除雲端資料或刪除帳號時一併刪除
 ```
 
 ## Log 功能

@@ -8,7 +8,7 @@ import { CreateBody, FeaturedBody, ImportBody, LookupBody, AutoLookupBody, SaveB
 import { DeleteBody, UpdateBody } from "./adminUsers.js";
 import { PoliciesSchema } from "./access.js";
 import { DestinationSchema } from "../shared/destinationSchema.js";
-import { ChatRequest, PhotoRequest, GeocodeRequest, ImportRequest, PlanRequestSchema, ReverseRequest } from "./requests.js";
+import { ChatRequest, PhotoRequest, GeocodeRequest, ImportRequest, PlanRequestSchema, ReverseRequest, ShareRequest } from "./requests.js";
 import { ProfileSchema, StateSchema, TripSchema } from "./users.js";
 
 type Auth = "public" | "optional" | "user" | "admin" | "owner";
@@ -39,6 +39,8 @@ export const OPERATIONS: Op[] = [
   { method: "post", path: "/api/place-photos", summary: "批次查詢地點實景縮圖與授權", auth: "public", body: PhotoRequest, errors: [400, 429, 502] },
   { method: "post", path: "/api/geocode", summary: "地點名稱 → 座標", auth: "public", body: GeocodeRequest, errors: [400, 429, 502] },
   { method: "post", path: "/api/reverse-geocode", summary: "座標 → 地名", auth: "public", body: ReverseRequest, errors: [400, 429, 502] },
+  { method: "post", path: "/api/shares", summary: "建立分享行程的短網址；同一個人分享同樣的內容會得到同一個代碼", auth: "optional", body: ShareRequest, errors: [400, 403, 429], ok: { status: 201, schema: z.object({ id: z.string() }) } },
+  { method: "get", path: "/api/shares/{id}", summary: "讀取分享的行程", auth: "public", errors: [404, 429], ok: { schema: ShareRequest } },
   { method: "get", path: "/api/me", summary: "會員的所有資料", auth: "user" },
   { method: "delete", path: "/api/me", summary: "刪除雲端資料，保留帳號", auth: "user" },
   { method: "post", path: "/api/me/import", summary: "第一次登入時合併瀏覽器中的資料", auth: "user", body: ImportRequest, errors: [400] },

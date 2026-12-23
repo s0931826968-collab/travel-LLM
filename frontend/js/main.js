@@ -20,7 +20,8 @@ route("quiz", "/quiz", () => import("./pages/quiz.js"));
 route("compare", "/compare", () => import("./pages/compare.js"));
 route("account", "/account", () => import("./pages/account.js"));
 route("admin", "/admin", () => import("./pages/admin.js"));
-route("share", "/share/:code", () => import("./pages/share.js"));
+route("share", "/s/:id", () => import("./pages/share.js"));
+route("share", "/share/:code", () => import("./pages/share.js")); // 長網址（見 lib/share.js）
 route("privacy", "/privacy", () => import("./pages/privacy.js"));
 route("notfound", "/404", () => import("./pages/notfound.js"));
 

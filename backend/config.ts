@@ -40,6 +40,8 @@ export const config = {
   /** 資料保留天數（backend/retention.ts 每天刪除過期資料） */
   usageRetentionDays: num("USAGE_RETENTION_DAYS", 30),
   auditRetentionDays: num("AUDIT_RETENTION_DAYS", 365),
+  /** 分享連結的有效天數（從最後一次分享起算） */
+  shareRetentionDays: num("SHARE_RETENTION_DAYS", 365),
   /** 除錯用：設為 1 時 log 才會記錄使用者輸入的內容（預設只記錄長度） */
   logUserContent: /^(1|true)$/i.test(process.env.LOG_USER_CONTENT ?? ""),
   /** 前後端分離時，允許呼叫 API 的前端網址（逗號分隔，例如 https://travel.pages.dev） */
@@ -109,4 +111,6 @@ export const COLLECTIONS = {
   usage: "usage",
   /** 管理操作稽核紀錄 */
   auditLogs: "auditLogs",
+  /** 分享出去的行程（短網址） */
+  shares: "shares",
 } as const;

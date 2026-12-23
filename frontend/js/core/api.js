@@ -146,6 +146,9 @@ export const api = {
     }
   },
   placePhotos: (names) => request("/api/place-photos", json("POST", { names })),
+  /** 分享行程：建立短網址的代碼／用代碼讀取行程（不用登入） */
+  createShare: async (trip, signal) => request("/api/shares", { ...json("POST", trip), signal, headers: await optionalAuthHeaders() }),
+  share: (id) => request(`/api/shares/${encodeURIComponent(id)}`),
   geocode(query, near) {
     return request("/api/geocode", { method: "POST", body: JSON.stringify({ query, near }) }).then((r) => r.result);
   },

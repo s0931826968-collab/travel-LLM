@@ -7,6 +7,7 @@ import { toast } from "../core/toast.js";
 import { BudgetCalculator } from "../components/budget.js";
 import { AIChat } from "../components/chat.js";
 import { Checklist } from "../components/checklist.js";
+import { shareTrip } from "../components/shareTrip.js";
 import { emptyState } from "../components/states.js";
 import { Timeline } from "../components/timeline.js";
 import { TravelMap, mapLegend } from "../components/travelMap.js";
@@ -14,7 +15,6 @@ import { WeatherWidget } from "../components/weather.js";
 import { FEATURE_LABELS, allow } from "../components/featureGate.js";
 import { can, lockedReason, onAccess } from "../core/access.js";
 import { addDays, haversineKm, money, shortDate, toISODate } from "../lib/format.js";
-import { shareOrCopy, shareUrl } from "../lib/share.js";
 import { activityCount, activityFromDestination, allActivities, emptyPlan, newActivity, projectTrip } from "../lib/trip.js";
 
 const MAX_HISTORY = 50;
@@ -321,7 +321,7 @@ export async function render(page, _params, query) {
         btn("save", "儲存行程", () => save({ silent: false }), { disabled: !plan && !trip.messages.length }),
         btn("files", "複製行程", duplicate, { disabled: !plan }),
         btn(can("pdf") ? "printer" : "lock", can("pdf") ? "匯出 PDF／列印" : lockedReason(`「${FEATURE_LABELS.pdf}」`), exportPdf, { disabled: !plan, cls: can("pdf") ? "" : "locked" }),
-        btn(can("share") ? "share-2" : "lock", can("share") ? "分享行程" : lockedReason(`「${FEATURE_LABELS.share}」`), share, { disabled: !plan, cls: can("share") ? "" : "locked" }),
+        btn(can("share") ? "share-2" : "lock", can("share") ? "分享行程" : lockedReason(`「${FEATURE_LABELS.share}」`), () => shareTrip(trip), { disabled: !plan, cls: can("share") ? "" : "locked" }),
         btn("panel-left-close", cols.classList.contains("no-chat") ? "顯示 AI 助理" : "收合 AI 助理", () => toggleCol("no-chat"), { cls: "collapse-btn", pressed: String(cols.classList.contains("no-chat")) }),
         btn("panel-right-close", cols.classList.contains("no-map") ? "顯示地圖" : "收合地圖", () => toggleCol("no-map"), { cls: "collapse-btn", pressed: String(cols.classList.contains("no-map")) }),
       ),
@@ -452,17 +452,6 @@ export async function render(page, _params, query) {
     if (!allow("pdf")) return;
     toast("在列印視窗中選擇「另存為 PDF」即可匯出", { type: "info" });
     setTimeout(() => window.print(), 300);
-  }
-  async function share() {
-    if (!allow("share")) return;
-    try {
-      const url = await shareUrl(trip);
-      const r = await shareOrCopy({ title: trip.name, text: `${trip.name}｜旅途小幫手`, url });
-      if (r === "copied") toast("已複製分享連結（連結只包含行程內容，不含預算與清單）");
-      else if (r === "failed") toast("無法分享，請稍後再試", { type: "error" });
-    } catch {
-      toast("產生分享連結失敗", { type: "error" });
-    }
   }
 
   const onKey = (e) => {

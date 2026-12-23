@@ -55,6 +55,18 @@ export function onAuthChange(fn) {
   return () => listeners.delete(fn);
 }
 
+/** 等到登入狀態確認完成（剛打開網頁時，登入元件還在載入） */
+export function authReady() {
+  if (user !== undefined) return Promise.resolve();
+  return new Promise((resolve) => {
+    const fn = () => {
+      listeners.delete(fn);
+      resolve();
+    };
+    listeners.add(fn);
+  });
+}
+
 export async function signIn() {
   if (!enabled) throw new Error("登入功能尚未設定");
   const provider = new fb.GoogleAuthProvider();

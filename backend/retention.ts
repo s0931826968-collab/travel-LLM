@@ -1,4 +1,4 @@
-/** 資料保留期限：每天刪除已過期的使用次數與稽核紀錄（只刪有 expireAt 且已到期的文件） */
+/** 資料保留期限：每天刪除已過期的使用次數、稽核紀錄與分享連結（只刪有 expireAt 且已到期的文件） */
 import { COLLECTIONS } from "./config.js";
 import { db } from "./firebase.js";
 import { childLogger } from "./logger.js";
@@ -7,7 +7,7 @@ const log = childLogger("retention");
 
 export async function purgeExpired(now = new Date()): Promise<number> {
   let deleted = 0;
-  for (const name of [COLLECTIONS.usage, COLLECTIONS.auditLogs]) {
+  for (const name of [COLLECTIONS.usage, COLLECTIONS.auditLogs, COLLECTIONS.shares]) {
     for (;;) {
       const snap = await db.collection(name).where("expireAt", "<", now).limit(300).get();
       if (snap.empty) break;

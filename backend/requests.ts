@@ -36,6 +36,18 @@ export const GeocodeRequest = z.object({
 export const ReverseRequest = z.object({ lat: Lat, lng: Lng });
 export const ImportRequest = z.object({ state: StateSchema, trips: z.array(TripSchema).max(200) });
 
+/** 分享的行程：只有這些欄位會存到伺服器，其他欄位（預算、清單、對話）一律捨棄 */
+export const ShareRequest = z
+  .object({
+    name: z.string().min(1).max(80),
+    startDate: z.string().max(10).nullable().default(null),
+    travelers: z.number().int().min(1).max(50).default(2),
+    plan: PlanSchema,
+  })
+  // Firestore 單一文件上限 1 MB，中文一個字佔 3 bytes
+  .refine((t) => JSON.stringify(t).length < 300_000, "行程內容太長");
+export type SharedTrip = z.infer<typeof ShareRequest>;
+
 export const PhotoRequest = z.object({
   names: z.array(z.string().trim().min(2).max(80).regex(/^[^|#:<>{}\[\]\n\r]+$/)).min(1).max(12),
 });

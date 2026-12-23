@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { decodeTrip, encodeTrip } from "../frontend/js/lib/share.js";
+import { decodeTrip, encodeTrip, longShareUrl, shortShareUrl } from "../frontend/js/lib/share.js";
 
 test("分享連結只包含行程，不含支出、清單與對話", async () => {
   const trip = {
@@ -20,4 +20,15 @@ test("分享連結只包含行程，不含支出、清單與對話", async () =>
 
 test("壞掉的分享連結會丟出錯誤", async () => {
   await assert.rejects(decodeTrip("not-a-valid-code"));
+});
+
+test("短網址只有代碼；長網址把整份行程放在網址裡，可以解回來", async () => {
+  globalThis.location = { origin: "https://travel.example.com", pathname: "/" };
+  try {
+    assert.equal(shortShareUrl("Ab3xK9mQ2T"), "https://travel.example.com/#/s/Ab3xK9mQ2T");
+    const long = await longShareUrl({ name: "測試", travelers: 2, plan: { destination: "沖繩", days: [] } });
+    assert.equal((await decodeTrip(long.split("#/share/")[1])).name, "測試");
+  } finally {
+    delete globalThis.location;
+  }
 });

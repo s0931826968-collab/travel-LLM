@@ -5,10 +5,9 @@ import { store } from "../core/store.js";
 import { toast } from "../core/toast.js";
 import { emptyState } from "../components/states.js";
 import { countdownText, daysUntil, money, shortDate } from "../lib/format.js";
-import { shareOrCopy, shareUrl } from "../lib/share.js";
 import { activityCount, projectTrip } from "../lib/trip.js";
 import { SyncBanner } from "../components/account.js";
-import { allow } from "../components/featureGate.js";
+import { shareTrip } from "../components/shareTrip.js";
 
 export async function render(page) {
   const dests = await api.destinations().catch(() => []);
@@ -77,7 +76,7 @@ export async function render(page) {
               h("div", { class: "actions", style: { gridTemplateColumns: "1fr auto auto auto" } },
                 h("a", { class: "btn btn-sm btn-primary", href: `#/planner?trip=${t.id}` }, icon("pencil"), "編輯行程"),
                 h("button", { class: "icon-btn sm", type: "button", "aria-label": `複製 ${t.name}`, title: "複製", onClick: () => { const c = store.duplicateTrip(t.id); if (c) toast(`已複製為「${c.name}」`); } }, icon("files")),
-                h("button", { class: "icon-btn sm", type: "button", "aria-label": `分享 ${t.name}`, title: "分享", disabled: !t.plan, onClick: () => share(t) }, icon("share-2")),
+                h("button", { class: "icon-btn sm", type: "button", "aria-label": `分享 ${t.name}`, title: "分享", disabled: !t.plan, onClick: () => shareTrip(t) }, icon("share-2")),
                 h("button", { class: "icon-btn sm", type: "button", "aria-label": `刪除 ${t.name}`, title: "刪除", onClick: () => remove(t) }, icon("trash-2")),
               ),
             ),
@@ -85,14 +84,6 @@ export async function render(page) {
         }),
       ),
     );
-  }
-
-  async function share(t) {
-    if (!allow("share")) return;
-    const url = await shareUrl(t);
-    const r = await shareOrCopy({ title: t.name, text: t.name, url });
-    if (r === "copied") toast("已複製分享連結（不含預算與清單）");
-    else if (r === "failed") toast("無法分享", { type: "error" });
   }
 
   async function remove(t) {

@@ -149,6 +149,40 @@ test("會員資料只有本人能讀取；清除資料保留等級；刪除帳�
   await assert.rejects(getAuth().getUser(a.uid));
 });
 
+test("分享行程：短網址不用登入就能看，只含行程；清除資料或刪除帳號後失效", async () => {
+  const u = await login("share@example.com");
+  const plan = { destination: "京都", duration: 1, days: [{ day: 1, activities: [{ id: "a1", name: "清水寺", note: "早點去" }] }] };
+  const body = { name: "京都一日", startDate: null, travelers: 2, plan, budget: { total: 99999 }, messages: [{ role: "user", content: "祕密" }] };
+  const share = (token?: string, extra = {}) => s.call("POST", "/api/shares", { token, body: { ...body, ...extra } });
+
+  assert.equal((await share()).data.code, "feature_disabled", "預設訪客不能分享");
+  assert.equal((await share(u.token, { plan: null })).status, 400);
+  const r = await share(u.token);
+  assert.equal(r.status, 201);
+  assert.equal((await share(u.token)).data.id, r.data.id, "同樣的內容是同一個網址");
+  assert.notEqual((await share(u.token, { name: "改過的行程" })).data.id, r.data.id);
+
+  const open = await s.call("GET", `/api/shares/${r.data.id}`);
+  assert.equal(open.status, 200);
+  assert.deepEqual(Object.keys(open.data).sort(), ["name", "plan", "startDate", "travelers"]);
+  assert.equal(open.data.plan.days[0].activities[0].note, "早點去");
+  assert.doesNotMatch(open.text, new RegExp(`${u.uid}|祕密|99999`));
+  for (const id of ["2222222222", "bad-id", "%2e%2e%2fusers"]) assert.equal((await s.call("GET", `/api/shares/${id}`)).status, 404);
+
+  await db.doc(`shares/${r.data.id}`).update({ expireAt: new Date(Date.now() - 1000) });
+  assert.equal((await s.call("GET", `/api/shares/${r.data.id}`)).status, 404, "過期就不能看");
+  assert.equal((await share(u.token)).data.id, r.data.id);
+  assert.equal((await s.call("GET", `/api/shares/${r.data.id}`)).status, 200, "再分享一次就恢復");
+
+  const mine = () => db.collection("shares").where("uid", "==", u.uid).get().then((q) => q.size);
+  assert.equal(await mine(), 2);
+  await s.call("DELETE", "/api/me", { token: u.token });
+  assert.equal(await mine(), 0);
+  await share(u.token);
+  await s.call("DELETE", "/api/me/account", { token: u.token });
+  assert.equal(await mine(), 0);
+});
+
 test("管理員分權與稽核紀錄", async () => {
   const [owner, admin, user] = await Promise.all([login(OWNER_EMAIL), login("admin@example.com"), login("user@example.com")]);
   const put = (token: string, uid: string, body: unknown) => s.call("PUT", `/api/admin/users/${uid}`, { token, body });
@@ -184,6 +218,7 @@ test("保留期限：只刪除已過期的紀錄", async () => {
   await db.doc("usage/old").set({ expireAt: new Date(Date.now() - 1000) });
   await db.doc("usage/new").set({ expireAt: new Date(Date.now() + 86_400_000) });
   await db.doc("usage/legacy").set({ count: 1 });
-  assert.equal(await purgeExpired(), 1);
+  await db.doc("shares/old").set({ expireAt: new Date(Date.now() - 1000) });
+  assert.equal(await purgeExpired(), 2);
   assert.deepEqual((await db.collection("usage").get()).docs.map((d) => d.id).sort(), ["legacy", "new"]);
 });
