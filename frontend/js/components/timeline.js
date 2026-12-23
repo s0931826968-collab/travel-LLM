@@ -108,6 +108,7 @@ export function Timeline(container, o) {
     const geo =
       a.latitude != null
         ? h("button", { class: "icon-btn sm", type: "button", title: "在地圖上查看", "aria-label": `在地圖上查看 ${a.name}`, onClick: () => o.onFocus?.(a.id) }, icon("locate-fixed"))
+        : readOnly ? null
         : h("span", { class: "xs muted", title: a.geoSource === "not_found" ? "地圖服務找不到這個地點" : "正在或尚未定位" }, icon("map-pin"), a.geoSource === "not_found" ? " 無法定位" : " 定位中");
     return h(
       "li",
