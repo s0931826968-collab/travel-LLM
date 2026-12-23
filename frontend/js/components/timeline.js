@@ -1,4 +1,5 @@
-import { h, icon, img, mount, refreshIcons } from "../core/dom.js";
+import { h, icon, mount, refreshIcons } from "../core/dom.js";
+import { createActivityPhotos } from "./activityPhoto.js";
 import { openModal } from "../core/modal.js";
 import { addDays, minutes, money, shortDate } from "../lib/format.js";
 import { KIND, activityFromDestination, dayColor, newActivity } from "../lib/trip.js";
@@ -20,6 +21,7 @@ import { KIND, activityFromDestination, dayColor, newActivity } from "../lib/tri
 export function Timeline(container, o) {
   const readOnly = Boolean(o.readOnly || !o.mutate);
   let sortables = [];
+  const thumbnail = createActivityPhotos();
 
   function render() {
     sortables.forEach((s) => s.destroy());
@@ -114,7 +116,7 @@ export function Timeline(container, o) {
         "article",
         { class: "act", id: `act-${a.id}`, tabindex: "-1" },
         readOnly ? h("span") : h("button", { class: "handle", type: "button", "aria-label": `拖曳調整 ${a.name} 的順序`, title: "拖曳調整順序（也可在編輯中移動）" }, icon("grip-vertical")),
-        h("div", { class: "thumb" }, a.imageUrl ? img({ src: a.imageUrl, alt: a.name, fallbackIcon: kind.icon }) : icon(kind.icon)),
+        thumbnail(a, kind.icon, o.getDestinations?.() ?? []),
         h(
           "div",
           { style: { minWidth: 0 } },

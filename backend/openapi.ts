@@ -8,7 +8,7 @@ import { CreateBody, FeaturedBody, ImportBody, LookupBody, AutoLookupBody, SaveB
 import { DeleteBody, UpdateBody } from "./adminUsers.js";
 import { PoliciesSchema } from "./access.js";
 import { DestinationSchema } from "../shared/destinationSchema.js";
-import { ChatRequest, GeocodeRequest, ImportRequest, PlanRequestSchema, ReverseRequest } from "./requests.js";
+import { ChatRequest, PhotoRequest, GeocodeRequest, ImportRequest, PlanRequestSchema, ReverseRequest } from "./requests.js";
 import { ProfileSchema, StateSchema, TripSchema } from "./users.js";
 
 type Auth = "public" | "optional" | "user" | "admin" | "owner";
@@ -36,6 +36,7 @@ export const OPERATIONS: Op[] = [
   { method: "get", path: "/api/access", summary: "目前的等級、可用功能與今日 AI 次數", auth: "optional" },
   { method: "post", path: "/api/plan", summary: "產生或修改行程（消耗 1 次 AI 次數）", auth: "optional", body: PlanRequestSchema, errors: [...AI_ERRORS, 502] },
   { method: "post", path: "/api/chat", summary: "旅遊問答（消耗 1 次 AI 次數）；伺服器不保存問答內容", auth: "optional", body: ChatRequest, errors: AI_ERRORS, ok: { type: "text/event-stream", description: "SSE 事件依序為 sources → delta（多次）→ done；失敗時送 error" } },
+  { method: "post", path: "/api/place-photos", summary: "批次查詢地點實景縮圖與授權", auth: "public", body: PhotoRequest, errors: [400, 429, 502] },
   { method: "post", path: "/api/geocode", summary: "地點名稱 → 座標", auth: "public", body: GeocodeRequest, errors: [400, 429, 502] },
   { method: "post", path: "/api/reverse-geocode", summary: "座標 → 地名", auth: "public", body: ReverseRequest, errors: [400, 429, 502] },
   { method: "get", path: "/api/me", summary: "會員的所有資料", auth: "user" },

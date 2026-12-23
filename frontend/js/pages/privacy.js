@@ -18,6 +18,8 @@ export function render(page) {
         "你的行程、收藏、偏好與行李清單存在 Google Firebase。網站管理員可以看到帳號列表與使用次數。"),
       section("gauge", "使用次數",
         "為了計算每日 AI 次數，訪客的 IP 會先加密雜湊再儲存，不保存原始 IP。使用次數紀錄預設保留 30 天。"),
+      section("camera", "行程照片",
+        "缺少照片時，伺服器會用地點名稱向維基百科查詢代表圖。瀏覽器載入縮圖時，Wikimedia 會收到你的 IP。點選照片可以查看作者及授權。"),
       section("map", "地圖與天氣",
         "地圖圖磚與天氣資料由你的瀏覽器直接向 OpenStreetMap 與 Open-Meteo 取得，他們會看到你的 IP。",
         "查詢地點座標時，由我們的伺服器代為查詢 OpenStreetMap，並保存查詢的地點名稱與結果，不記錄是誰查的。"),

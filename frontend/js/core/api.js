@@ -145,6 +145,7 @@ export const api = {
       aiUsed();
     }
   },
+  placePhotos: (names) => request("/api/place-photos", json("POST", { names })),
   geocode(query, near) {
     return request("/api/geocode", { method: "POST", body: JSON.stringify({ query, near }) }).then((r) => r.result);
   },
