@@ -36,9 +36,11 @@ function createMock(): Client {
   const delay = () => new Promise((r) => setTimeout(r, Number(process.env.AI_MOCK_DELAY_MS || 20)));
   const usageMetadata = { promptTokenCount: 1000, candidatesTokenCount: 200, thoughtsTokenCount: 50 };
   const models = {
-    async generateContent() {
+    async generateContent(req: { config?: { responseJsonSchema?: { properties?: Record<string, unknown> } } }) {
       await delay();
-      return { text: JSON.stringify(MOCK_PLAN), modelVersion: "mock", usageMetadata, candidates: [{ finishReason: "STOP" }] };
+      // 只重新規劃一天時，格式是「一天」而不是整份行程
+      const oneDay = Boolean(req.config?.responseJsonSchema?.properties?.activities);
+      return { text: JSON.stringify(oneDay ? MOCK_PLAN.days[0] : MOCK_PLAN), modelVersion: "mock", usageMetadata, candidates: [{ finishReason: "STOP" }] };
     },
     async generateContentStream() {
       await delay();

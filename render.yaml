@@ -11,8 +11,9 @@ services:
     # GitHub 上的 CI（lint、型別、單元測試、啟動測試）全部通過才部署
     autoDeployTrigger: checksPass
     buildCommand: npm ci
-    # 單一 Node 程序（不開多個 worker）；JS heap 上限 256 MB，見 package.json 的 start
-    startCommand: npm start
+    # 單一 Node 程序（不開多個 worker）；JS heap 上限 256 MB。內容和 package.json 的 start 相同，
+    # 但不能寫 npm start：npm 不會把關閉訊號（SIGTERM）傳給 Node，部署時進行中的 AI 回答會被切斷
+    startCommand: node --max-old-space-size=256 --import tsx backend/server.ts
     # 新版本這個網址回 200 才會切換流量；失敗時舊版本繼續服務（零停機）
     healthCheckPath: /api/health
     envVars:

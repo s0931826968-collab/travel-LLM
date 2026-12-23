@@ -22,10 +22,12 @@ import { openApiDocument } from "./openapi.js";
 import { BusyError, createLimiter } from "./concurrency.js";
 import { generatePlan, planInputTooLarge } from "./plan.js";
 import { rateLimit } from "./rateLimit.js";
+import { RESTARTING_MESSAGE, aiDrain } from "./shutdown.js";
+import { createStaleCache } from "./staleCache.js";
 import { ChatRequest, PhotoRequest, GeocodeRequest, ImportRequest, PlanRequestSchema, ReverseRequest } from "./requests.js";
 import { corsMiddleware, securityMiddleware } from "./security.js";
 import { ProfileSchema, StateSchema, TripSchema, deleteAccount, deleteTrip, deleteUserData, importLocal, loadUser, saveState, saveTrip, updateProfile, type AccountInfo } from "./users.js";
-import { getDestination, listDestinations, retrieve, type PublicDestination } from "./rag.js";
+import { getDestination, listDestinations, retrievalQuery, retrieve, type PublicDestination } from "./rag.js";
 
 export const app = express();
 app.disable("x-powered-by");
@@ -93,7 +95,16 @@ interface AiRun {
  * 執行一次 AI 請求，依序檢查：等級功能開關 → 個人每日次數 → 全站每日額度 → 同時處理名額。
  * 任何一關沒過，或 Gemini 沒有實際執行，都會退回已扣的次數與額度。
  */
-async function runAi(kind: AiKind, req: Request, res: Response, work: (run: AiRun) => Promise<void>) {
+function runAi(kind: AiKind, req: Request, res: Response, work: (run: AiRun) => Promise<void>): Promise<void> {
+  if (aiDrain.isDraining()) {
+    res.setHeader("Retry-After", "60");
+    res.status(503).json({ error: RESTARTING_MESSAGE, code: "busy" });
+    return Promise.resolve();
+  }
+  return aiDrain.track(executeAi(kind, req, res, work));
+}
+
+async function executeAi(kind: AiKind, req: Request, res: Response, work: (run: AiRun) => Promise<void>) {
   const u = maybeUserOf(res);
   const [tier, policies, admin] = await Promise.all([tierOf(u), getPolicies(), isAdmin(u)]);
   const policy = policies[tier];
@@ -150,14 +161,13 @@ async function runAi(kind: AiKind, req: Request, res: Response, work: (run: AiRu
   }
 }
 
-/** 景點清單快取 60 秒，減少 Firestore 讀取 */
-let destCache: { at: number; data: PublicDestination[] } | null = null;
-async function allDestinations(): Promise<PublicDestination[]> {
-  if (destCache && Date.now() - destCache.at < 60_000) return destCache.data;
-  const data = await listDestinations();
-  destCache = { at: Date.now(), data };
-  return data;
-}
+/** 景點清單快取 60 秒，減少 Firestore 讀取；資料庫暫時失敗時沿用上一份 */
+const destCache = createStaleCache<PublicDestination[]>({
+  load: listDestinations,
+  ttlMs: 60_000,
+  onStale: (err) => logger.warn({ err: (err as Error).message }, "Catalog refresh failed, serving the previous copy"),
+});
+const allDestinations = destCache.get;
 
 /** 啟動後先連上資料庫並載入常用資料，第一位使用者不用等（失敗不影響啟動，之後的請求會再試） */
 export async function warmUp() {
@@ -233,12 +243,16 @@ app.post("/api/plan", aiLimiter, optionalUser, async (req, res) => {
     res.status(413).json({ error: "行程內容太長，AI 一次處理不了。請減少天數或活動數量後再試。", code: "input_too_large" });
     return;
   }
+  if (body.regenerateDay && !(body.instruction && body.currentPlan?.days[body.regenerateDay - 1])) {
+    res.status(400).json({ error: "找不到要重新規劃的那一天" });
+    return;
+  }
   await runAi("plan", req, res, async (run) => {
     try {
       const query = [body.currentPlan?.destination, body.request, body.instruction].filter(Boolean).join(" ");
       const [{ docs }, all] = await Promise.all([retrieve(query), allDestinations()]);
       const known = new Map(all.map((d) => [d.id, d]));
-      const result = await generatePlan(body, docs, known, AbortSignal.timeout(90_000), (usage) => (run.usage = usage));
+      const result = await generatePlan(body, docs, known, AbortSignal.any([AbortSignal.timeout(90_000), aiDrain.signal]), (usage) => (run.usage = usage));
       count("aiOk");
       res.json({
         plan: result.plan,
@@ -250,7 +264,8 @@ app.post("/api/plan", aiLimiter, optionalUser, async (req, res) => {
       if (err instanceof ApiError) run.usage = null; // Gemini 直接回錯誤，沒有計費
       count("aiFailed");
       req.log.error({ err }, "Plan failed");
-      res.status(502).json({ error: aiErrorMessage(err) });
+      const restarting = aiDrain.signal.aborted;
+      res.status(restarting ? 503 : 502).json({ error: restarting ? RESTARTING_MESSAGE : aiErrorMessage(err) });
     }
   });
 });
@@ -266,7 +281,7 @@ app.post("/api/chat", aiLimiter, optionalUser, async (req, res) => {
     res.status(400).json({ error: "資料格式錯誤", issues: parsed.error.issues.slice(0, 5) });
     return;
   }
-  const { message, history } = parsed.data;
+  const { message, history, trip } = parsed.data;
   // 排隊等待期間使用者就可能離開，所以在取得名額之前就開始監聽
   const clientGone = new AbortController();
   res.on("close", () => clientGone.abort());
@@ -278,12 +293,13 @@ app.post("/api/chat", aiLimiter, optionalUser, async (req, res) => {
     res.setHeader("Connection", "keep-alive");
     res.flushHeaders();
     // 逾時 90 秒，或使用者關掉頁面時，中止 Gemini 請求
-    const signal = AbortSignal.any([AbortSignal.timeout(90_000), clientGone.signal]);
+    const signal = AbortSignal.any([AbortSignal.timeout(90_000), clientGone.signal, aiDrain.signal]);
     const send = (event: string, data: unknown) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
     let produced = false;
     try {
-      // 1) Retrieve：向量檢索相關景點
-      const { docs, mode } = await retrieve(message);
+      // 1) Retrieve：只用問題檢索（必要時加上行程目的地），整份行程只給 Gemini 參考，不參與檢索
+      const places = trip ? await allDestinations().catch(() => []) : [];
+      const { docs, mode } = await retrieve(retrievalQuery(message, trip?.destination, places));
       send("sources", {
         degraded: mode === "keyword",
         sources: docs.map(({ id, name, city, country }) => ({ id, name, city, country })),
@@ -299,6 +315,7 @@ app.post("/api/chat", aiLimiter, optionalUser, async (req, res) => {
         },
         signal,
         (usage) => (run.usage = usage),
+        trip,
       );
       count("aiOk");
       send("done", { stopReason: result.stopReason, usage: result.usage });
@@ -310,7 +327,7 @@ app.post("/api/chat", aiLimiter, optionalUser, async (req, res) => {
       }
       count("aiFailed");
       req.log.error({ err }, "Chat failed");
-      send("error", { error: aiErrorMessage(err) });
+      send("error", { error: aiDrain.signal.aborted ? RESTARTING_MESSAGE : aiErrorMessage(err) });
     } finally {
       res.end();
     }
@@ -386,7 +403,7 @@ app.get("/api/access", userLimiter, optionalUser, async (req, res, next) => {
 });
 
 /** 管理後台：景點新刪改查、首頁精選（只有 ADMIN_EMAILS 名單中的帳號可以使用） */
-app.use("/api/admin", adminLimiter, createAdminRouter({ onChange: () => { destCache = null; scheduleCatalogPublish(); } }));
+app.use("/api/admin", adminLimiter, createAdminRouter({ onChange: () => { destCache.invalidate(); scheduleCatalogPublish(); } }));
 
 app.use("/api/me", userLimiter, requireUser);
 
