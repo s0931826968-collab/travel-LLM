@@ -3,7 +3,7 @@ import { chromium } from "playwright-core";
 import fs from "node:fs";
 const OUT = process.argv[2] ?? "logs/screenshots";
 fs.mkdirSync(OUT, { recursive: true });
-const BASE = process.env.BASE_URL ?? "http://localhost:3000/";
+const BASE = process.env.BASE_URL ?? "http://localhost:5173/";
 // 預設使用本機已安裝的 Edge；可用 BROWSER_CHANNEL=chrome 改用 Chrome
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL ?? "msedge", headless: true });
 const sizes = { desktop: { width: 1440, height: 900 }, tablet: { width: 820, height: 1180 }, mobile: { width: 390, height: 844 } };

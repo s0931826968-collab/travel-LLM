@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ApiError } from "@google/genai";
-import { buildBm25, tokenize } from "../src/keywordSearch.js";
-import { BusyError, createLimiter } from "../src/concurrency.js";
-import { isTransient, withRetry } from "../src/errors.js";
+import { buildBm25, tokenize } from "../backend/keywordSearch.js";
+import { BusyError, createLimiter } from "../backend/concurrency.js";
+import { isTransient, withRetry } from "../backend/errors.js";
 
 test("關鍵字檢索：中文二元組分詞，臺＝台", () => {
   assert.deepEqual(tokenize("臺北101"), ["台北", "101"]);

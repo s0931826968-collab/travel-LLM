@@ -3,7 +3,7 @@ import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { getAuth } from "firebase-admin/auth";
 import { FieldValue, GeoPoint, Timestamp } from "firebase-admin/firestore";
-import { db } from "../../src/firebase.js";
+import { db } from "../../backend/firebase.js";
 import { applyRestore, createBackup, pack, planRestore, restoreAuthUsers, unpack } from "../../scripts/lib/fullBackup.js";
 import { clearAll } from "../support/helpers.js";
 

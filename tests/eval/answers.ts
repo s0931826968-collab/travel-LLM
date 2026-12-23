@@ -8,11 +8,11 @@
 import "dotenv/config";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { z } from "zod";
-import { config } from "../../src/config.js";
-import { withRetry } from "../../src/errors.js";
-import { ai } from "../../src/genai.js";
-import { streamAnswer } from "../../src/llm.js";
-import { listDestinations, retrieve, toDocumentText } from "../../src/rag.js";
+import { config } from "../../backend/config.js";
+import { withRetry } from "../../backend/errors.js";
+import { ai } from "../../backend/genai.js";
+import { streamAnswer } from "../../backend/llm.js";
+import { listDestinations, retrieve, toDocumentText } from "../../backend/rag.js";
 import { bracketNames, unknownNames } from "./metrics.js";
 
 // 後面幾題刻意問資料庫沒有的內容，檢查 AI 會不會老實說「不在資料庫」

@@ -28,7 +28,7 @@
 - 🌙 深色模式、RWD（桌機三欄／平板／手機分頁＋底部導覽）、鍵盤操作與螢幕閱讀器標示
 - 🔎 全站搜尋（按 `/` 或 Ctrl+K）
 - 📝 **Log 系統**：終端機彩色 log + `logs/app.log`（JSON）+ `logs/error.log`；每個 API 請求都有 request id、耗時、狀態碼；RAG 命中結果與 Gemini token 用量也會記錄
-- 🔎 **混合檢索**：向量搜尋（Gemini Embedding + Firestore `findNearest`）之外，問題提到洲別、區域或國家時只保留該範圍的景點，並依標籤、主題、族群、預算關鍵字加權重新排序（`src/rag.ts`）
+- 🔎 **混合檢索**：向量搜尋（Gemini Embedding + Firestore `findNearest`）之外，問題提到洲別、區域或國家時只保留該範圍的景點，並依標籤、主題、族群、預算關鍵字加權重新排序（`backend/rag.ts`）
 - 🛡️ **資料真實性**：景點座標與照片只來自資料庫（OpenStreetMap／Wikimedia），而且只有活動就是該景點本身時才套用（不會把城市中心座標當成館內景點的位置），AI 給的費用與交通時間一律標示「AI 估算」；AI 行程中不在資料庫的地點，才用 OpenStreetMap Nominatim 定位，找不到就標示「無法定位」
 
 ### 會員與雲端資料
@@ -68,10 +68,10 @@
 ## 架構
 
 ```
-使用者 ──► 前端 (public/)
+使用者 ──► 前端 (frontend/)
               │  POST /api/chat (SSE 串流)
               ▼
-        Express 後端 (src/app.ts)
+        Express 後端 (backend/app.ts)
               │
    ┌──────────┼──────────────────────┐
    ▼          ▼                      ▼
@@ -82,7 +82,7 @@
 
 伺服器不保存問答內容，log 也只記錄字數。會員的對話跟著行程存在自己的帳號，刪除行程或帳號時一併刪除；網站的 `#/privacy` 有給使用者看的說明。
 
-前端可以留在同一個伺服器，也可以用 `npm run build:static` 建置後放到 Cloudflare Pages，見 [docs/CICD.md](docs/CICD.md#前後端分離cloudflare-pages)。
+前後端共用根目錄的 npm 依賴與 `shared/`。Express 僅提供 API。前端用 `API_BASE=https://你的後端網域 npm run build:static` 建置後，將 `dist/` 部署到 Cloudflare Pages，見 [docs/CICD.md](docs/CICD.md#前後端分離cloudflare-pages)。
 
 | 項目 | 技術 |
 |---|---|
@@ -99,7 +99,7 @@
 
 ```
 .
-├── src/
+├── backend/
 │   ├── server.ts        # 啟動伺服器與背景工作
 │   ├── app.ts           # Express 應用程式與 API 路由
 │   ├── requests.ts      # 請求內容驗證（zod）
@@ -138,7 +138,7 @@
 │   └── list-models.ts   # 列出可用的 Gemini 模型
 ├── data/
 │   └── destinations.json  # 景點資料的 JSON 備份（npm run export 從 Firestore 匯出）
-├── public/
+├── frontend/
 │   ├── index.html
 │   ├── css/             # tokens（設計變數）、base、components、layout、pages、print
 │   └── js/
@@ -238,18 +238,21 @@ Embedding 由 Gemini API 產生，不需要下載模型。之後修改景點請�
 ### 7. 啟動網站
 
 ```bash
-npm run dev      # 開發模式（修改程式自動重啟）
-# 或
-npm start
+npm run dev:backend    # 終端機 1，API 使用 3000 埠
+npm run dev:frontend   # 終端機 2，前端使用 5173 埠
 ```
 
-打開 <http://localhost:3000>。
+打開 <http://localhost:5173>。後端健康檢查為 <http://localhost:3000/api/health>。
+
+前端開發指令從終端機讀取 `API_BASE`（預設 http://localhost:3000）與 `FRONTEND_PORT`，不載入後端的 `.env`。更改前端網址時，請同步更新後端 `.env` 的 `CORS_ORIGINS`。瀏覽器測試使用 `BASE_URL`（前端，結尾加 /）及 `API_BASE`（後端）。
+
+正式環境先設定後端 `CORS_ORIGINS` 為前端網址，再發布前端並確認連線，最後更新 API。若建置時省略 `API_BASE`，靜態主機須反向代理 `/api/*`。
 
 ## 常用指令
 
 | 指令 | 說明 |
 |---|---|
-| `npm run dev` | 開發模式 |
+| `npm run dev` | 啟動開發用 API，等同 `npm run dev:backend` |
 | `npm start` | 啟動伺服器 |
 | `npm run seed` | 把景點 JSON 匯入 Firestore（新專案或從備份還原；加 `-- 檔案.json` 指定檔案） |
 | `npm run export` | 把 Firestore 的景點匯出成 `data/destinations.json`（備份、版本控制） |
@@ -268,7 +271,7 @@ npm start
 | `npm run test:admin` | 管理後台測試：權限、新增、編輯、精選、回收桶與還原，結束後刪除測試資料（伺服器需以 `ADMIN_EMAILS=e2e-admin@example.com` 啟動） |
 | `npm run test:sync` | 雲端同步測試：臨時測試帳號登入 → 資料搬移 → 同步 → 登出 → 還原，結束後刪除測試帳號（需先啟動伺服器並啟用 Authentication） |
 | `npm run test:integration` | API 與備份的整合測試（Firebase 模擬器＋假 AI，不碰正式資料；需要 Java 25） |
-| `npm run emulators`、`npm run dev:mock` | 啟動模擬器；再開另一個終端機，用模擬器與假 AI 執行網站 |
+| `npm run emulators`、`npm run dev:mock` | 啟動模擬器；再開另一個終端機，用模擬器與假 AI 執行 API，前端另行啟動 |
 | `npm run test:load` | k6 負載測試（模擬器＋假 AI；需要 Java 25 與 [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/)） |
 | `npm run eval:rag` | RAG 檢索品質：34 題的 Recall@4 與 MRR（唯讀） |
 | `npm run eval:answers` | 回答品質與幻覺（會呼叫 Gemini，預設 8 題） |
@@ -326,7 +329,8 @@ npm run migrate                # 備份 → 合併更新
 
 ```bash
 npm run emulators   # 終端機 1：Firestore 與登入模擬器
-npm run dev:mock    # 終端機 2：網站（假 AI，不需要任何金鑰）
+npm run dev:mock    # 終端機 2：API（假 AI，不需要任何金鑰）
+npm run dev:frontend # 終端機 3：前端
 ```
 
 ## 環境變數
@@ -362,7 +366,7 @@ npm run dev:mock    # 終端機 2：網站（假 AI，不需要任何金鑰）
 | `ADMIN_EMAILS` | 管理後台的管理員 Gmail，逗號分隔（需經 Google 驗證） | — |
 | `USAGE_SALT` | 訪客 IP 雜湊用的鹽（任意長字串，避免從紀錄反推 IP） | `travel-usage-專案ID` |
 | `TRUST_PROXY` | 部署在 Render 等代理後面時設定（數字＝信任幾層代理），才拿得到訪客真正的 IP；本機不用設 | 不設定 |
-| `MAINTENANCE_MODE` | `1` 開啟緊急維護模式：網站與 API 回 503，只保留 `/api/health` | 關閉 |
+| `MAINTENANCE_MODE` | `1` 開啟緊急維護模式：API 回 503，靜態前端仍可瀏覽，只保留 `/api/health` | 關閉 |
 | `MAINTENANCE_MESSAGE` | 維護頁面顯示的說明 | 「網站維護中，請稍後再回來。」 |
 
 ## API
@@ -547,10 +551,10 @@ git push -u origin main
 ## 自訂與延伸
 
 - **新增景點**：呼叫 `POST /api/destinations`（會自動產生向量）；要自動補座標與照片，在 Firestore 該景點加上 `lookup` 欄位後執行 `npm run enrich`，最後 `npm run export` 更新 JSON 備份。
-- **調整 AI 的語氣與規則**：問答在 `src/llm.ts` 的 `SYSTEM_PROMPT`，行程在 `src/plan.ts` 的 `SYSTEM`。
+- **調整 AI 的語氣與規則**：問答在 `backend/llm.ts` 的 `SYSTEM_PROMPT`，行程在 `backend/plan.ts` 的 `SYSTEM`。
 - **新增主題分類**：修改 `shared/taxonomy.js`（前後端共用）。
-- **設計樣式**：顏色、字級、間距、圓角、陰影都在 `public/css/tokens.css`。
-- **回應逾時**：單次回答超過 90 秒會中止並提示使用者重試；使用者關閉頁面時也會中止請求（`src/server.ts`）。
+- **設計樣式**：顏色、字級、間距、圓角、陰影都在 `frontend/css/tokens.css`。
+- **回應逾時**：單次回答超過 90 秒會中止並提示使用者重試；使用者關閉頁面時也會中止請求（`backend/server.ts`）。
 - **更換 Gemini 模型**：設定 `GEMINI_MODEL`（`npm run models` 可查詢）。預設的 `gemini-3.5-flash-lite` 回應最快（實測第一個字約 0.5 秒）；一般 Flash 模型推理較強，但實測光是第一個字就要 10 秒以上。
 
 ## 費用說明

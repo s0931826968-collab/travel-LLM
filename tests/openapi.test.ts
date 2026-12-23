@@ -1,16 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { OPERATIONS, openApiDocument } from "../src/openapi.js";
+import { OPERATIONS, openApiDocument } from "../backend/openapi.js";
 
 test("OpenAPI：每個路由都有寫進規格，規格裡也沒有不存在的路由", () => {
   const routes = new Set<string>();
   const scan = (file: string, prefix: string, obj: string) => {
     for (const m of readFileSync(file, "utf-8").matchAll(new RegExp(`${obj}\\.(get|post|put|delete)\\("([^"]+)"`, "g"))) routes.add(`${m[1]} ${prefix}${m[2].replace(/:(\w+)/g, "{$1}")}`);
   };
-  scan("src/app.ts", "", "app");
-  scan("src/admin.ts", "/api/admin", "router");
-  scan("src/adminUsers.ts", "/api/admin", "router");
+  scan("backend/app.ts", "", "app");
+  scan("backend/admin.ts", "/api/admin", "router");
+  scan("backend/adminUsers.ts", "/api/admin", "router");
   assert.deepEqual(OPERATIONS.map((o) => `${o.method} ${o.path}`).sort(), [...routes].sort());
 });
 

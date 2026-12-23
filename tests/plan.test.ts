@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { carryOverGeo, normalizePlan } from "../src/plan.js";
-import type { PublicDestination } from "../src/rag.js";
+import { carryOverGeo, normalizePlan } from "../backend/plan.js";
+import type { PublicDestination } from "../backend/rag.js";
 
 const known = new Map<string, PublicDestination>([
   ["jp-okinawa", { id: "jp-okinawa", name: "沖繩", location: { lat: 26.2, lng: 127.7, source: "OpenStreetMap Nominatim" }, image: { url: "https://upload.wikimedia.org/x.jpg", credit: "c", license: "CC BY-SA", sourceUrl: "https://commons.wikimedia.org" } } as unknown as PublicDestination],
@@ -43,7 +43,7 @@ test("normalizePlan：景點內的子景點不套用城市座標，但保留景�
 });
 
 test("isSamePlace：全名或分段名稱才算同一個景點", async () => {
-  const { isSamePlace } = await import("../src/plan.js");
+  const { isSamePlace } = await import("../backend/plan.js");
   const hokkaido = { name: "北海道（札幌・小樽）" } as unknown as PublicDestination;
   assert.equal(isSamePlace("札幌", hokkaido), true);
   assert.equal(isSamePlace("北海道（札幌・小樽）", hokkaido), true);
@@ -69,7 +69,7 @@ test("carryOverGeo：修改行程時保留已定位的座標", () => {
 });
 
 test("混合檢索：地區範圍與關鍵字加權", async () => {
-  const { scopeCountries, keywordBoost } = await import("../src/rag.js");
+  const { scopeCountries, keywordBoost } = await import("../backend/rag.js");
   assert.deepEqual(scopeCountries("北歐看極光")?.sort(), ["挪威", "芬蘭"].sort());
   assert.ok(scopeCountries("想去歐洲")!.includes("葡萄牙"));
   assert.deepEqual(scopeCountries("北美自駕")?.sort(), ["加拿大", "墨西哥", "美國"].sort());

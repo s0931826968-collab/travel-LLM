@@ -4,7 +4,7 @@ import { chromium } from "playwright-core";
 import fs from "node:fs";
 const OUT = process.argv[2] ?? "logs/screenshots";
 fs.mkdirSync(OUT, { recursive: true });
-const BASE = process.env.BASE_URL ?? "http://localhost:3000/";
+const BASE = process.env.BASE_URL ?? "http://localhost:5173/";
 // 預設使用本機已安裝的 Edge；可用 BROWSER_CHANNEL=chrome 改用 Chrome
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL ?? "msedge", headless: true });
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "zh-TW" });
@@ -27,7 +27,7 @@ ok(await page.locator(".fav-group .dest-card").count() === 1, "收藏頁顯示 1
 // 2. 篩選
 await page.goto(BASE + "#/explore?countries=台灣", { waitUntil: "networkidle" });
 const n = Number((await page.locator("text=/找到 \\d+ 個目的地/").innerText()).match(/\d+/)[0]);
-const taiwan = await page.evaluate(async () => (await (await fetch("/api/destinations")).json()).filter((d) => d.country === "台灣").length);
+const taiwan = await page.evaluate(async () => (await (await fetch(document.querySelector('meta[name="api-base"]').content + "/api/destinations")).json()).filter((d) => d.country === "台灣").length);
 ok(taiwan > 0 && n === taiwan, `篩選台灣 → ${n} 筆`);
 // 選了國家後，洲別／區域只留下所屬的選項並標示「已選國家所屬」；洲別分頁數字＝點下去實際筆數
 await page.goto(BASE + "#/explore?countries=中國", { waitUntil: "networkidle" });

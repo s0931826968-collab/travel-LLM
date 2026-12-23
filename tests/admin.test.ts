@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { AdminDestinationSchema } from "../src/admin.js";
+import { AdminDestinationSchema } from "../backend/admin.js";
 
 const valid = { name: "測試", country: "日本", city: "京都府", description: "介紹" };
 

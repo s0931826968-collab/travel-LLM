@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { projectTrip } from "../public/js/lib/trip.js";
+import { projectTrip } from "../frontend/js/lib/trip.js";
 
 const act = (kind, estimatedCost) => ({ kind, estimatedCost, name: kind });
 const plan = (acts) => ({ days: [{ day: 1, activities: acts }] });

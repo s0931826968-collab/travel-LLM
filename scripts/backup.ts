@@ -4,7 +4,7 @@
  * 寫完會重新讀取驗證，並刪除超過 BACKUP_KEEP_DAYS（預設 30）天的 full-* 備份；至少保留最新 3 份。
  */
 import { mkdir, readFile, readdir, stat, unlink, writeFile } from "node:fs/promises";
-import { config } from "../src/config.js";
+import { config } from "../backend/config.js";
 import { createBackup, pack, sha256, unpack } from "./lib/fullBackup.js";
 
 const DIR = "backups";

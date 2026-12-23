@@ -6,7 +6,7 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes, scryptSync }
 import { gunzipSync, gzipSync } from "node:zlib";
 import { getAuth, type UserImportRecord } from "firebase-admin/auth";
 import { DocumentReference, FieldValue, GeoPoint, Timestamp, type DocumentData } from "firebase-admin/firestore";
-import { db } from "../../src/firebase.js";
+import { db } from "../../backend/firebase.js";
 
 const MAGIC = Buffer.from("TRVBK1");
 interface Line {

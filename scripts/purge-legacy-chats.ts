@@ -4,8 +4,8 @@
  * 用法：npm run purge:chats            只統計
  *       npm run purge:chats -- --apply  永久刪除（無法復原）
  */
-import { COLLECTIONS } from "../src/config.js";
-import { db } from "../src/firebase.js";
+import { COLLECTIONS } from "../backend/config.js";
+import { db } from "../backend/firebase.js";
 
 const col = db.collection(COLLECTIONS.chats);
 const refs = await col.listDocuments();

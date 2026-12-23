@@ -2,12 +2,12 @@ import { OWNER_EMAIL } from "../support/env.js";
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { getAuth } from "firebase-admin/auth";
-import { today } from "../../src/access.js";
-import { globalUsageToday, reserve } from "../../src/aiBudget.js";
-import { config } from "../../src/config.js";
-import { db } from "../../src/firebase.js";
-import { upsertDestination } from "../../src/rag.js";
-import { purgeExpired } from "../../src/retention.js";
+import { today } from "../../backend/access.js";
+import { globalUsageToday, reserve } from "../../backend/aiBudget.js";
+import { config } from "../../backend/config.js";
+import { db } from "../../backend/firebase.js";
+import { upsertDestination } from "../../backend/rag.js";
+import { purgeExpired } from "../../backend/retention.js";
 import { clearAll, clearUsage, login, startServer, until } from "../support/helpers.js";
 
 const limits = config as { -readonly [K in keyof typeof config]: (typeof config)[K] };

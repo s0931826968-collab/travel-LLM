@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addDays, daysRange, haversineKm, minutes } from "../public/js/lib/format.js";
-import { activityCount, emptyPlan, estimateByCategory } from "../public/js/lib/trip.js";
+import { addDays, daysRange, haversineKm, minutes } from "../frontend/js/lib/format.js";
+import { activityCount, emptyPlan, estimateByCategory } from "../frontend/js/lib/trip.js";
 
 test("日期加減（跨月）", () => {
   assert.equal(addDays("2026-01-30", 3), "2026-02-02");

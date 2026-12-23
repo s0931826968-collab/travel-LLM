@@ -6,9 +6,10 @@ import { readFileSync } from "node:fs";
 import { cert, initializeApp } from "firebase-admin/app";
 import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import { chromium } from "playwright-core";
-import { db } from "../../src/firebase.js";
+import { db } from "../../backend/firebase.js";
 
-const BASE = process.env.BASE_URL ?? "http://localhost:3000/";
+const API = (process.env.API_BASE || "http://localhost:3000").replace(/\/+$/, "") + "/";
+const BASE = process.env.BASE_URL ?? "http://localhost:5173/";
 const SDK = "https://www.gstatic.com/firebasejs/13.5.1";
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? "e2e-admin@example.com";
 const stamp = Date.now();
@@ -21,14 +22,14 @@ const results: boolean[] = [];
 const ok = (cond: unknown, msg: string) => { results.push(Boolean(cond)); console.log(cond ? "PASS" : "FAIL", msg); };
 const created: string[] = [];
 
-const webKey = (await (await fetch(BASE + "api/config")).json()).firebase.apiKey as string;
+const webKey = (await (await fetch(API + "api/config")).json()).firebase.apiKey as string;
 async function idTokenFor(uid: string) {
   const custom = await auth.createCustomToken(uid);
   const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=${webKey}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: custom, returnSecureToken: true }) });
   return (await r.json()).idToken as string;
 }
 async function call(method: string, path: string, token?: string, body?: unknown) {
-  const res = await fetch(BASE + path.replace(/^\//, ""), { method, headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const res = await fetch(API + path.replace(/^\//, ""), { method, headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
   let data: any = null;
   try { data = await res.json(); } catch { /* 非 JSON */ }
   return { status: res.status, data };

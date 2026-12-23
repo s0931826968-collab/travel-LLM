@@ -5,7 +5,7 @@ export default [
   { ignores: ["dist/**", "tests/load/**", "node_modules/**", "logs/**", "backups/**"] },
   js.configs.recommended,
   {
-    files: ["public/js/**/*.js", "shared/**/*.js"],
+    files: ["frontend/js/**/*.js", "shared/**/*.js"],
     languageOptions: {
       ecmaVersion: 2024,
       sourceType: "module",

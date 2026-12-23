@@ -11,11 +11,11 @@
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import { FieldValue } from "firebase-admin/firestore";
-import { COLLECTIONS, config } from "../src/config.js";
-import { embedMany, embed } from "../src/embeddings.js";
-import { db } from "../src/firebase.js";
-import { logger } from "../src/logger.js";
-import { DestinationSchema, toDocumentText } from "../src/rag.js";
+import { COLLECTIONS, config } from "../backend/config.js";
+import { embedMany, embed } from "../backend/embeddings.js";
+import { db } from "../backend/firebase.js";
+import { logger } from "../backend/logger.js";
+import { DestinationSchema, toDocumentText } from "../backend/rag.js";
 import { backupDestinations } from "./lib/backup.js";
 
 const LEGACY_MODEL = "Xenova/paraphrase-multilingual-MiniLM-L12-v2";

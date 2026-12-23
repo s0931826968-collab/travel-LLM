@@ -1,5 +1,4 @@
-/** Express 應用程式：中介軟體與 API 路由（啟動在 server.ts）。API 規格見 src/openapi.ts、/api/openapi.json */
-import { readFileSync } from "node:fs";
+/** Express 應用程式：中介軟體與 API 路由（啟動在 server.ts）。API 規格見 backend/openapi.ts、/api/openapi.json */
 import { randomUUID } from "node:crypto";
 import { ApiError } from "@google/genai";
 import express, { type NextFunction, type Request, type Response } from "express";
@@ -57,7 +56,7 @@ app.use(["/api/chat", "/api/plan"], express.json({ limit: "300kb" }));
 app.use(express.json({ limit: "1mb" }));
 
 /**
- * 緊急維護模式（環境變數 MAINTENANCE_MODE=1）：網站與 API 一律回 503，只保留健康檢查。
+ * 緊急維護模式（環境變數 MAINTENANCE_MODE=1）：API 一律回 503，只保留健康檢查。
  * 在 Render 改環境變數就能開關，不需要改程式或重新建置。
  */
 if (config.maintenance) {
@@ -65,25 +64,14 @@ if (config.maintenance) {
   app.use((req, res, next) => {
     if (req.path === "/api/health") return next();
     res.setHeader("Retry-After", "600");
-    if (req.path.startsWith("/api/")) return res.status(503).json({ error: message, code: "maintenance" });
-    const safe = message.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-    res.status(503).type("html").send(`<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>維護中｜旅途小幫手</title><style>body{font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#f6f7f9;color:#1f2937}main{text-align:center;padding:24px}h1{font-size:1.5rem}</style></head><body><main><h1>🛠️ 旅途小幫手維護中</h1><p>${safe}</p></main></body></html>`);
+    return res.status(503).json({ error: message, code: "maintenance" });
   });
   logger.warn({ message }, "MAINTENANCE_MODE is on");
 }
 
-app.use(express.static("public"));
-// 前端用的第三方套件與共用模組（從 node_modules 提供，不依賴 CDN）
-app.use("/shared", express.static("shared"));
-app.use("/vendor/leaflet", express.static("node_modules/leaflet/dist", { maxAge: "1d" }));
-// 這個套件的檔案在最外層，只公開需要的那一個（啟動時讀一次，約 45 KB）
-const sortableJs = readFileSync("node_modules/sortablejs/Sortable.min.js", "utf-8");
-app.use("/vendor/sortablejs/Sortable.min.js", (_req, res) => res.set("Cache-Control", "public, max-age=86400").type("js").send(sortableJs));
-app.use("/vendor/lucide", express.static("node_modules/lucide/dist/umd", { maxAge: "1d" }));
-
 // AI 每個 IP 每分鐘上限（預設 20；壓力測試時可用 AI_RATE_PER_MIN 調高）
 const aiLimiter = rateLimit({ windowMs: 60_000, max: config.aiRatePerMin });
-/** AI 同時處理數上限＋記憶體保護（見 src/concurrency.ts） */
+/** AI 同時處理數上限＋記憶體保護（見 backend/concurrency.ts） */
 const aiSlots = createLimiter({
   max: config.aiMaxConcurrency,
   maxQueue: config.aiMaxQueue,

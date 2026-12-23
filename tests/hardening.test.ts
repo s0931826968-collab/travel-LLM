@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { estimateTokens, trimHistory } from "../src/aiBudget.js";
-import { percentile, shouldAlert } from "../src/metrics.js";
-import { planInputTooLarge } from "../src/plan.js";
-import { securityHeaders } from "../src/security.js";
+import { estimateTokens, trimHistory } from "../backend/aiBudget.js";
+import { percentile, shouldAlert } from "../backend/metrics.js";
+import { planInputTooLarge } from "../backend/plan.js";
+import { securityHeaders } from "../backend/security.js";
 
 test("token 估計：中文每字 1、英文約每 3 字元 1", () => {
   assert.equal(estimateTokens("京都賞楓"), 4);
@@ -30,7 +30,7 @@ test("CSP：不允許行內 script，index.html 也沒有行內 script；前後�
   const csp = securityHeaders({ apiOrigin: "https://api.example.com", https: true })["Content-Security-Policy"];
   assert.doesNotMatch(csp.match(/script-src[^;]*/)![0], /unsafe/);
   assert.match(csp, /connect-src 'self' https:\/\/api\.example\.com /);
-  const html = readFileSync("public/index.html", "utf-8");
+  const html = readFileSync("frontend/index.html", "utf-8");
   assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)[^>]*>/);
   assert.doesNotMatch(html, /\son\w+="/);
 });

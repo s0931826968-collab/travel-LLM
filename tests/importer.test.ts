@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { duplicateOf, normName } from "../src/importer.js";
+import { duplicateOf, normName } from "../backend/importer.js";
 
 test("一鍵匯入：名稱正規化（臺→台、去括號與空白）", () => {
   assert.equal(normName("雪山 (台灣)"), "雪山");

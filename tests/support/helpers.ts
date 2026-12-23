@@ -1,7 +1,7 @@
 import type { AddressInfo } from "node:net";
 import { getAuth } from "firebase-admin/auth";
-import { app } from "../../src/app.js";
-import { db } from "../../src/firebase.js";
+import { app } from "../../backend/app.js";
+import { db } from "../../backend/firebase.js";
 
 export async function startServer() {
   const server = app.listen(0);

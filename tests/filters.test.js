@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { activeCount, applyFilters, emptyFilters, facetCounts, filtersFromQuery, filtersToQuery, sortDests } from "../public/js/lib/filters.js";
+import { activeCount, applyFilters, emptyFilters, facetCounts, filtersFromQuery, filtersToQuery, sortDests } from "../frontend/js/lib/filters.js";
 import { DESTS } from "./fixtures.js";
 
 test("篩選條件可以和網址參數互轉", () => {
