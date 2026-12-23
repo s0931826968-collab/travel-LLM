@@ -3,7 +3,7 @@ import { onRouteChange } from "../core/router.js";
 import { store } from "../core/store.js";
 import { initNavSearch, openSearch } from "./searchModal.js";
 
-const ROUTE_TO_NAV = { home: "home", explore: "explore", destination: "explore", planner: "planner", trips: "trips", share: "trips", favorites: "favorites", quiz: "quiz", compare: "compare" };
+const ROUTE_TO_NAV = { home: "home", explore: "explore", destination: "explore", planner: "planner", trips: "trips", share: "trips", favorites: "favorites", quiz: "quiz", compare: "compare", account: "account" };
 
 export function initNavbar() {
   const nav = document.getElementById("navbar");

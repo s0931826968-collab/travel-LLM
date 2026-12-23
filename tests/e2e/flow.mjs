@@ -139,6 +139,9 @@ ok(await page.locator(".col-map").isVisible(), "手機版切到地圖");
 await page.screenshot({ path: `${OUT}/e2e-mobile-map.png` });
 await page.locator(".planner-mobile-tabs").getByRole("tab", { name: "每日行程" }).click();
 await page.screenshot({ path: `${OUT}/e2e-mobile-timeline.png` });
+await page.locator(".bottom-nav").getByRole("link", { name: "會員" }).click();
+await page.waitForSelector(".account-page", { timeout: 5000 }).catch(() => {});
+ok(/會員/.test(await page.locator(".bottom-nav a[aria-current='page']").innerText().catch(() => "")), "手機版底部導覽可進入會員中心，並標示目前頁面");
 
 console.log("\nERRORS:", errors.length ? "\n" + [...new Set(errors)].join("\n") : "none");
 await browser.close();
