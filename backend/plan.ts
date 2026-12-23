@@ -1,4 +1,4 @@
-import { ApiError } from "@google/genai";
+import { ApiError, type ThinkingLevel } from "@google/genai";
 import { z } from "zod";
 import { estimateTokens, type AiUsage } from "./aiBudget.js";
 import { config } from "./config.js";
@@ -54,6 +54,9 @@ export const PlanSchema = z.object({
   days: z.array(DaySchema).min(1).max(60),
 });
 export type Plan = z.infer<typeof PlanSchema>;
+
+/** 只重新規劃一天時，AI 只輸出這一天 */
+const dayResponseSchema = () => RESPONSE_SCHEMA.properties.days.items;
 
 /** 給 Gemini 的 JSON Schema（不含座標與圖片欄位：那些不能由 AI 產生） */
 const RESPONSE_SCHEMA = {
@@ -115,6 +118,8 @@ export interface PlanRequest {
   startDate?: string;
   currentPlan?: Plan;
   instruction?: string;
+  /** 只重新產生第幾天（從 1 開始） */
+  regenerateDay?: number;
 }
 
 export interface PlanResult {
@@ -133,7 +138,7 @@ export function planInputTooLarge(req: PlanRequest): boolean {
   return estimateTokens(buildPrompt(req, [])) + 6_000 > config.aiMaxInputTokensPlan;
 }
 
-function buildPrompt(req: PlanRequest, docs: RetrievedDoc[]): string {
+export function buildPrompt(req: PlanRequest, docs: RetrievedDoc[]): string {
   const docText = docs
     .map((d) => `<document id="${d.id}">\n${toDocumentText(d)}\n</document>`)
     .join("\n");
@@ -145,6 +150,24 @@ function buildPrompt(req: PlanRequest, docs: RetrievedDoc[]): string {
   ]
     .filter(Boolean)
     .join("\n");
+
+  const target = req.regenerateDay ? req.currentPlan?.days[req.regenerateDay - 1] : undefined;
+  if (req.currentPlan && req.instruction && target) {
+    const { days } = stripForPrompt({ ...req.currentPlan, days: [target] });
+    const others = req.currentPlan.days.flatMap((d, i) => (d === target ? [] : [`Day ${i + 1}：${d.activities.map((a) => a.name).join("、")}`]));
+    return `<documents>\n${docText}\n</documents>
+
+目的地：${req.currentPlan.destination}（共 ${req.currentPlan.days.length} 天，${req.currentPlan.travelers} 人）
+其他天已安排的地點（不要重複，也不要輸出）：
+${others.join("\n") || "（無）"}
+
+目前的 Day ${req.regenerateDay}（JSON）：
+${JSON.stringify(days[0])}
+
+修改要求：${req.instruction}
+${conditions ? `使用者條件：\n${conditions}\n` : ""}
+請只輸出重新規劃後的 Day ${req.regenerateDay} 這一天。`;
+  }
 
   if (req.currentPlan && req.instruction) {
     return `<documents>\n${docText}\n</documents>
@@ -226,6 +249,13 @@ export function normalizePlan(raw: unknown, known: Map<string, PublicDestination
   return plan;
 }
 
+/** 把 AI 重新產生的一天放回原行程；其他天與行程資訊完全不變 */
+export function replaceDay(raw: unknown, current: Plan, day: number, known: Map<string, PublicDestination>): Plan | null {
+  const one = normalizePlan({ ...current, days: [{ ...(raw as object), day: 1 }] }, known);
+  if (!one?.days[0].activities.length) return null;
+  return { ...current, days: current.days.map((d, i) => (i === day - 1 ? { ...one.days[0], day } : d)) };
+}
+
 /** 把舊行程中已經查到的座標，帶回 AI 修改後同名的活動 */
 export function carryOverGeo(next: Plan, prev?: Plan): Plan {
   if (!prev) return next;
@@ -264,7 +294,8 @@ export async function generatePlan(
         systemInstruction: SYSTEM,
         maxOutputTokens: config.aiMaxOutputTokensPlan,
         responseMimeType: "application/json",
-        responseJsonSchema: RESPONSE_SCHEMA,
+        responseJsonSchema: req.regenerateDay ? dayResponseSchema() : RESPONSE_SCHEMA,
+        ...(config.geminiPlanThinkingLevel ? { thinkingConfig: { thinkingLevel: config.geminiPlanThinkingLevel as ThinkingLevel } } : {}),
         abortSignal: signal,
       },
     });
@@ -288,14 +319,15 @@ export async function generatePlan(
   }
   let plan: Plan | null = null;
   try {
-    plan = normalizePlan(JSON.parse(text), known, req);
+    const raw = JSON.parse(text);
+    plan = req.regenerateDay && req.currentPlan ? replaceDay(raw, req.currentPlan, req.regenerateDay, known) : normalizePlan(raw, known, req);
   } catch (err) {
     log.warn({ err: (err as Error).name, chars: text.length, ...(config.logUserContent ? { preview: text.slice(0, 200) } : {}) }, "Plan JSON parse failed");
   }
   if (plan) plan = carryOverGeo(plan, req.currentPlan);
   const result = { plan, text: plan ? null : text, model: response.modelVersion ?? config.geminiModel, ms: Date.now() - start, usage };
   log.info(
-    { ms: result.ms, ok: Boolean(plan), days: plan?.days.length, usage, edit: Boolean(req.currentPlan) },
+    { ms: result.ms, ok: Boolean(plan), days: plan?.days.length, usage, edit: Boolean(req.currentPlan), day: req.regenerateDay },
     "Plan generated",
   );
   return result;

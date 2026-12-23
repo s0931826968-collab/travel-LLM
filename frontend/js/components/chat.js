@@ -43,7 +43,7 @@ const timeText = (at) => new Date(at).toLocaleTimeString("zh-TW", { hour: "2-dig
  *   setMessages: (msgs: any[]) => void,
  *   onPlan: (text: string, instruction?: string) => Promise<{content: string, sources?: any[]}>,
  *   hasPlan: () => boolean,
- *   getContext?: () => string,
+ *   getTrip?: () => {destination: string, outline: string}|null,
  *   linkify?: (name: string) => string|null,
  *   history?: () => {title: string, href: string, count: number}[],
  * }} opts
@@ -245,11 +245,10 @@ export function AIChat(container, opts) {
           .filter((x) => x.kind !== "error" && x.content)
           .slice(-11, -1)
           .map((x) => ({ role: x.role, content: x.content.slice(0, 2000) }));
-        const ctx = opts.getContext?.();
-        const message = ctx ? `${text}\n\n（參考：我目前的行程是 ${ctx}）`.slice(0, 2000) : text;
+        const trip = opts.getTrip?.();
         let bubble = null;
         const result = await api.chat(
-          { message, history },
+          { message: text, history, ...(trip ? { trip } : {}) },
           {
             signal: controller.signal,
             onDelta: (full) => {

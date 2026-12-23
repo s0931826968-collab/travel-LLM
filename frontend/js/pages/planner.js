@@ -160,8 +160,10 @@ export async function render(page, _params, query) {
       save();
     },
     hasPlan: () => Boolean(trip.plan && activityCount(trip.plan)),
-    getContext: () =>
-      trip.plan ? `${trip.plan.destination} ${trip.plan.days.length} 天：` + trip.plan.days.map((d) => `Day ${d.day} ${d.activities.map((a) => a.name).join("、")}`).join("；") : "",
+    getTrip: () =>
+      trip.plan
+        ? { destination: trip.plan.destination.slice(0, 200), outline: trip.plan.days.map((d) => `Day ${d.day} ${d.activities.map((a) => a.name).join("、")}`).join("；").slice(0, 3000) }
+        : null,
     linkify: (name) => {
       const d = dests.find((x) => x.name === name || x.city === name);
       return d ? `#/destination/${encodeURIComponent(d.id)}` : null;
@@ -189,6 +191,8 @@ export async function render(page, _params, query) {
     }
     const dayRegen = pendingDayRegen;
     pendingDayRegen = null;
+    // 只讓 AI 產生這一天，比整份重做快，也省 token
+    if (dayRegen && hasPlan) body.regenerateDay = dayRegen;
     showStatus(hasPlan ? "AI 正在調整行程…" : "AI 正在規劃行程…", true);
     let res;
     try {

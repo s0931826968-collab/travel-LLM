@@ -14,6 +14,8 @@ export const PlanRequestSchema = z.object({
   startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   currentPlan: PlanSchema.optional(),
   instruction: z.string().max(500).optional(),
+  /** 只重新產生第幾天（從 1 開始）；需要 currentPlan 與 instruction，其他天原樣保留 */
+  regenerateDay: z.number().int().min(1).max(60).optional(),
 });
 
 /** 對話由前端自己保存並隨請求送出；總長超過單次輸入上限時，伺服器會捨棄較舊的對話 */
@@ -23,6 +25,8 @@ export const ChatRequest = z.object({
     .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(8000) }))
     .max(40)
     .default([]),
+  /** 使用者目前的行程：給 AI 參考，但不混進檢索，避免干擾找到的景點 */
+  trip: z.object({ destination: z.string().max(200), outline: z.string().max(3000) }).optional(),
 });
 
 export const GeocodeRequest = z.object({

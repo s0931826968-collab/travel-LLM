@@ -6,7 +6,7 @@ import { today } from "../../backend/access.js";
 import { globalUsageToday, reserve } from "../../backend/aiBudget.js";
 import { config } from "../../backend/config.js";
 import { db } from "../../backend/firebase.js";
-import { upsertDestination } from "../../backend/rag.js";
+import { listDestinations, upsertDestination } from "../../backend/rag.js";
 import { purgeExpired } from "../../backend/retention.js";
 import { clearAll, clearUsage, login, startServer, until } from "../support/helpers.js";
 
@@ -47,6 +47,32 @@ test("旅遊問答：正常串流、不保存問答內容、結算實際用量",
   const used = await until(async () => { const { used } = await globalUsageToday(); return used.inputTokens === 1000 && used; });
   assert.deepEqual(used, { requests: 1, inputTokens: 1000, outputTokens: 250 });
   assert.equal((await db.collection("chats").listDocuments()).length, 0, "不能再寫入 chats");
+});
+
+test("有行程的問答與只重新規劃一天", async () => {
+  await clearUsage();
+  const chat = await s.call("POST", "/api/chat", { body: { message: "有什麼必吃的？", trip: { destination: "京都", outline: "Day 1 清水寺" } } });
+  assert.match(chat.text, /event: sources[\s\S]*jp-kyoto[\s\S]*event: done/);
+
+  const day = (n: number, name: string) => ({ day: n, title: name, activities: [{ id: `a${n}`, name, note: "筆記" }] });
+  const currentPlan = { destination: "京都", duration: 2, days: [day(1, "清水寺"), day(2, "嵐山")] };
+  const body = { request: "重新規劃 Day 2", instruction: "換景點", currentPlan, regenerateDay: 2 };
+  const r = await s.call("POST", "/api/plan", { body });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.data.plan.days.map((d: any) => [d.day, d.activities[0].name]), [[1, "清水寺"], [2, "模擬景點"]]);
+  assert.equal(r.data.plan.days[0].activities[0].note, "筆記");
+  assert.equal((await s.call("POST", "/api/plan", { body: { ...body, regenerateDay: 3 } })).status, 400);
+});
+
+test("一筆景點資料壞掉，不影響其他景點", async () => {
+  const bad = db.doc("destinations/bad-data");
+  await bad.set({ name: "壞資料", months: [13] });
+  try {
+    assert.deepEqual((await listDestinations()).map((d) => d.id), ["jp-kyoto"]);
+    assert.equal((await s.call("GET", "/api/destinations/bad-data")).status, 404);
+  } finally {
+    await bad.delete();
+  }
 });
 
 test("訪客每日次數用完 → 429 quota，而且不扣全站額度", async () => {

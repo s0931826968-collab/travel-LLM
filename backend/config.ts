@@ -53,6 +53,8 @@ export const config = {
   memoryRejectMB: Number(process.env.MEMORY_REJECT_MB ?? 450),
   // 思考程度：MINIMAL / LOW / MEDIUM / HIGH，越高越慢但推理越深
   geminiThinkingLevel: (process.env.GEMINI_THINKING_LEVEL ?? "LOW").toUpperCase(),
+  /** 行程規劃的思考程度；沒設定就用模型預設（gemini-3.5-flash-lite 是 MINIMAL，最快） */
+  geminiPlanThinkingLevel: (process.env.GEMINI_PLAN_THINKING_LEVEL ?? "").trim().toUpperCase(),
   ragTopK: Number(process.env.RAG_TOP_K ?? 4),
   firebaseProjectId: process.env.FIREBASE_PROJECT_ID,
   logLevel: process.env.LOG_LEVEL ?? "info",

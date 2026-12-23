@@ -5,8 +5,9 @@ import { config } from "./config.js";
 import { logger } from "./logger.js";
 import { startMemoryMonitor } from "./memory.js";
 import { startRetention } from "./retention.js";
+import { aiDrain, closeGracefully } from "./shutdown.js";
 
-app.listen(config.port, () => {
+const server = app.listen(config.port, () => {
   startMemoryMonitor();
   if (!config.maintenance) {
     startRetention();
@@ -14,6 +15,17 @@ app.listen(config.port, () => {
   }
   logger.info(`🌏 Travel RAG server running at http://localhost:${config.port}`);
 });
+
+let stopping = false;
+async function shutdown(signal: string) {
+  if (stopping) return;
+  stopping = true;
+  logger.info({ signal }, "Shutting down, waiting for requests in progress");
+  const drained = await closeGracefully(server, aiDrain);
+  logger.info({ drained }, "Shutdown complete");
+  process.exit(0);
+}
+for (const signal of ["SIGTERM", "SIGINT"] as const) process.on(signal, () => void shutdown(signal));
 
 process.on("unhandledRejection", (reason) => {
   logger.error({ reason }, "Unhandled rejection");

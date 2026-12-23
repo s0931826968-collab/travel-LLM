@@ -5,6 +5,7 @@ import { DestinationSchema, type Destination, type PublicDestination } from "../
 import { embed } from "./embeddings.js";
 import { buildBm25, type Bm25Index } from "./keywordSearch.js";
 import { db } from "./firebase.js";
+import { notify } from "./alerts.js";
 import { childLogger } from "./logger.js";
 import { count } from "./metrics.js";
 import { AUDIENCES, CATEGORIES, CONTINENTS, REGIONS, labelOf, placeOf } from "../shared/taxonomy.js";
@@ -132,6 +133,22 @@ export function scopeCountries(query: string): string[] | null {
   return out.size ? [...out] : null;
 }
 
+/** 指的是目前行程的說法 */
+const HERE = /這裡|那裡|這邊|那邊|當地|附近|行程|這趟|這次|沿途|第.{1,2}天|day\s*\d/i;
+/** 在找別的目的地的說法 */
+const ELSEWHERE = /哪裡|哪個|哪些(國家|城市|地方)|推薦.{0,8}(地點|目的地|國家|城市)|其他(地方|國家|城市)|別的|下次|想去/;
+
+/**
+ * 問答的檢索文字：預設加上行程目的地，「有什麼必吃的？」才找得到當地資料；
+ * 問題已經提到其他地點，或是在找別的目的地時，只用問題本身。
+ */
+export function retrievalQuery(question: string, destination?: string, places: Pick<PublicDestination, "name" | "city">[] = []): string {
+  if (!destination || question.includes(destination)) return question;
+  if (HERE.test(question)) return `${destination} ${question}`;
+  const namesPlace = scopeCountries(question) !== null || places.some((p) => [p.city, ...p.name.split(/[（）()・]/)].some((n) => n.trim().length >= 2 && question.includes(n.trim())));
+  return namesPlace || ELSEWHERE.test(question) ? question : `${destination} ${question}`;
+}
+
 /** 關鍵字加權：問題中出現景點的標籤、名稱、城市、主題或族群同義詞時加分 */
 export function keywordBoost(query: string, d: Destination): number {
   let score = 0;
@@ -184,12 +201,7 @@ async function vectorRetrieve(query: string, topK: number): Promise<RetrievedDoc
     })
     .get();
 
-  const toDoc = (doc: FirebaseFirestore.DocumentSnapshot, distance: number) => ({
-    id: doc.id,
-    ...DestinationSchema.parse(doc.data()),
-    distance,
-  });
-  let candidates: RetrievedDoc[] = snap.docs.map((doc) => toDoc(doc, Number(doc.data().distance ?? 1)));
+  let candidates: RetrievedDoc[] = parseDestinations(snap.docs).map(({ data, raw }) => ({ ...data, distance: Number(raw.distance ?? 1) }));
 
   if (scope) {
     const inScope = candidates.filter((d) => scope.includes(d.country));
@@ -197,7 +209,7 @@ async function vectorRetrieve(query: string, topK: number): Promise<RetrievedDoc
     if (inScope.length < topK) {
       const have = new Set(inScope.map((d) => d.id));
       const extra = await destinations().where("country", "in", scope.slice(0, 30)).select(...PUBLIC_FIELDS).get();
-      for (const doc of extra.docs) if (!have.has(doc.id)) inScope.push(toDoc(doc, 1));
+      for (const { data } of parseDestinations(extra.docs)) if (!have.has(data.id)) inScope.push({ ...data, distance: 1 });
     }
     candidates = inScope;
   }
@@ -246,15 +258,39 @@ export function rankKeyword(index: Bm25Index<PublicDestination>, query: string, 
     .map((x) => ({ ...x.d, distance: 1 - Math.min(x.score, 1) }));
 }
 
+interface RawDoc {
+  id: string;
+  data: () => Record<string, unknown> | undefined;
+}
+/** 逐筆驗證景點；格式錯誤的那幾筆跳過並告警，不影響其他景點（例如有人直接在 Firebase Console 改錯資料） */
+export function parseDestinations(docs: RawDoc[]): { data: PublicDestination; raw: Record<string, unknown> }[] {
+  const out: { data: PublicDestination; raw: Record<string, unknown> }[] = [];
+  const bad: string[] = [];
+  for (const doc of docs) {
+    const raw = doc.data() ?? {};
+    const parsed = DestinationSchema.safeParse(raw);
+    if (parsed.success) {
+      out.push({ data: { id: doc.id, ...parsed.data }, raw });
+    } else {
+      bad.push(doc.id);
+      log.error({ id: doc.id, issues: parsed.error.issues.slice(0, 3).map((i) => `${i.path.join(".")}: ${i.message}`) }, "Invalid destination skipped");
+    }
+  }
+  if (bad.length) {
+    notify("invalid-destination", `⚠️ ${bad.length} 筆景點資料格式錯誤，已暫時隱藏：${bad.slice(0, 5).join("、")}。請到後台修正。`);
+  }
+  return out;
+}
+
 /** 列出所有景點（不含向量） */
 export async function listDestinations(): Promise<PublicDestination[]> {
   const snap = await destinations().select(...PUBLIC_FIELDS).get();
-  return snap.docs.map((doc) => ({ id: doc.id, ...DestinationSchema.parse(doc.data()) }));
+  return parseDestinations(snap.docs).map((x) => x.data);
 }
 
-/** 取得單一景點；找不到時回傳 null */
+/** 取得單一景點；找不到或資料格式錯誤時回傳 null */
 export async function getDestination(id: string): Promise<PublicDestination | null> {
   const doc = await destinations().doc(id).get();
   if (!doc.exists) return null;
-  return { id: doc.id, ...DestinationSchema.parse(doc.data()) };
+  return parseDestinations([doc])[0]?.data ?? null;
 }

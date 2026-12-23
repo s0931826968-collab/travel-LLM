@@ -28,11 +28,16 @@ export interface AnswerResult {
   usage: AiUsage;
 }
 
-function buildUserMessage(question: string, docs: RetrievedDoc[]): string {
+export interface TripContext {
+  destination: string;
+  outline: string;
+}
+
+export function buildUserMessage(question: string, docs: RetrievedDoc[], trip?: TripContext): string {
   const docBlocks = docs
     .map((d, i) => `<document index="${i + 1}" id="${d.id}">\n${toDocumentText(d)}\n</document>`)
     .join("\n");
-  return `<documents>\n${docBlocks || "（沒有檢索到相關資料）"}\n</documents>\n\n使用者問題：${question}`;
+  return `<documents>\n${docBlocks || "（沒有檢索到相關資料）"}\n</documents>\n\n${trip ? `<current_trip>\n目的地：${trip.destination}\n${trip.outline}\n</current_trip>\n（以上是使用者目前的行程，只在與問題有關時參考）\n\n` : ""}使用者問題：${question}`;
 }
 
 /**
@@ -47,10 +52,11 @@ export async function streamAnswer(
   onText: (delta: string) => void,
   signal?: AbortSignal,
   onUsage?: (usage: AiUsage) => void,
+  trip?: TripContext,
 ): Promise<AnswerResult> {
   const start = Date.now();
   // 輸入上限：先保留系統提示、問題與檢索資料，剩下的空間給最近的對話，較舊的對話捨棄
-  const userMessage = buildUserMessage(question, docs);
+  const userMessage = buildUserMessage(question, docs, trip);
   const fixed = estimateTokens(SYSTEM_PROMPT) + estimateTokens(userMessage);
   const kept = trimHistory(history, config.aiMaxInputTokensChat - fixed);
   const inputEstimate = fixed + kept.reduce((n, t) => n + estimateTokens(t.content), 0);

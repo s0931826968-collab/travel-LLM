@@ -119,6 +119,8 @@
 │   ├── users.ts         # 會員資料：收藏、行程、第一次登入的資料合併
 │   ├── embeddings.ts    # Gemini Embedding（逾時、重試、查詢快取）
 │   ├── keywordSearch.ts # 關鍵字檢索 BM25（Embedding 失敗時的備援）
+│   ├── shutdown.ts      # 部署或重啟時，等 AI 請求完成並結算後才關閉
+│   ├── staleCache.ts    # 快取：資料庫暫時失敗時沿用上一份資料
 │   ├── concurrency.ts   # AI 同時處理數上限與記憶體保護
 │   ├── memory.ts        # 記憶體監控（峰值、超過警戒值寫 log）
 │   ├── errors.ts        # Gemini 錯誤 → 中文訊息、暫時性錯誤判斷
@@ -339,7 +341,8 @@ npm run dev:frontend # 終端機 3：前端
 |---|---|---|
 | `GEMINI_API_KEY` | Gemini API 金鑰 | — |
 | `GEMINI_MODEL` | 使用的 Gemini 模型 | `gemini-3.5-flash-lite` |
-| `GEMINI_THINKING_LEVEL` | 思考程度 `LOW` / `MEDIUM` / `HIGH`（部分模型支援 `MINIMAL`），越低回應越快 | `LOW` |
+| `GEMINI_THINKING_LEVEL` | 旅遊問答的思考程度 `LOW` / `MEDIUM` / `HIGH`（部分模型支援 `MINIMAL`），越低回應越快 | `LOW` |
+| `GEMINI_PLAN_THINKING_LEVEL` | 行程規劃的思考程度；調高可能讓行程更周到，但比較慢、用較多 token | 模型預設 |
 | `GOOGLE_APPLICATION_CREDENTIALS` | Firebase 服務帳戶 JSON 路徑 | — |
 | `FIREBASE_PROJECT_ID` | Firebase 專案 ID | — |
 | `FIRESTORE_EMULATOR_HOST` | 設定後改連本機模擬器 | — |
@@ -421,6 +424,8 @@ AI 相關 API 每個 IP 每分鐘 20 次，定位 API 每分鐘 120 次。
 { "request": "京都三天，喜歡寺廟和美食", "days": 3, "travelers": 2, "budget": 60000, "startDate": "2027-04-01" }
 // 修改既有行程
 { "request": "行程輕鬆一點", "currentPlan": { ... }, "instruction": "每天減少景點數量" }
+// 只重新規劃第 2 天（其他天原樣保留）
+{ "request": "重新規劃 Day 2", "currentPlan": { ... }, "instruction": "換成不同的景點", "regenerateDay": 2 }
 ```
 
 回應 `{ plan, text, model, sources }`。`plan` 的每天有 `activities`（時間、名稱、類型、停留時間、估算費用、交通方式）；座標只會在活動對應到資料庫景點時填入，其餘由前端再用 `/api/geocode` 定位。Gemini 忙碌（503）時會自動重試一次。
@@ -439,6 +444,8 @@ curl -X POST http://localhost:3000/api/destinations \
 ```json
 { "message": "秋天想去日本賞楓", "history": [] }
 ```
+
+有行程時可以加上 `"trip": { "destination": "京都", "outline": "Day 1 清水寺…" }`：給 AI 參考，但不參與景點檢索。
 
 串流事件依序為：
 - `sources`：檢索到的景點清單
