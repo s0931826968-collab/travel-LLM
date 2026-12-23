@@ -58,6 +58,6 @@ test("料理示意圖：直接用指定的 Commons 檔案，不查維基百科�
   });
   const photos = await wikiImages(["壽司"], "zh", true, DISHES);
   assert.equal(urls.length, 1);
-  assert.match(urls[0], /^https:\/\/commons\.wikimedia\.org/);
+  assert.equal(new URL(urls[0]).hostname, "commons.wikimedia.org");
   assert.equal(photos.get("壽司")?.credit, "作者");
 });
