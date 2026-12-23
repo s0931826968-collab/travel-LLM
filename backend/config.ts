@@ -96,6 +96,13 @@ function parseTrustProxy(v?: string): boolean | number | string {
   return v; // 例如 "loopback" 或 IP 範圍
 }
 
+/**
+ * 呼叫維基與 OpenStreetMap 時的識別字串，要包含聯絡網址：
+ * 維基對沒有聯絡方式的程式每個 IP 每分鐘只給 10 次（有的是 200 次），而 Render 的 IP 是很多人共用的。
+ * https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits
+ */
+export const USER_AGENT = "TravelLLM/1.0 (https://github.com/s0931826968-collab/travel-LLM)";
+
 // Firestore collection names
 export const COLLECTIONS = {
   destinations: "destinations",

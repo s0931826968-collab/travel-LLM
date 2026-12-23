@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { FieldValue } from "firebase-admin/firestore";
+import { USER_AGENT } from "./config.js";
 import { db } from "./firebase.js";
 import { childLogger } from "./logger.js";
 
@@ -11,7 +12,6 @@ const log = childLogger("geocode");
  *  - 快取存在 Firestore 的 geocache 集合，同一地點只查一次
  *  - 以目的地座標為中心限制搜尋範圍，避免查到同名但在別國的地點
  */
-const UA = "travel-rag-demo/1.0 (educational project)";
 const MIN_INTERVAL_MS = 1100;
 const cache = () => db.collection("geocache");
 
@@ -61,7 +61,7 @@ export async function geocode(query: string, near?: { lat: number; lng: number }
 
   const result = await throttled(async () => {
     const res = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, {
-      headers: { "User-Agent": UA, Accept: "application/json" },
+      headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
       signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) throw new Error(`Nominatim ${res.status}`);
@@ -96,7 +96,7 @@ export async function reverseGeocode(lat: number, lng: number): Promise<ReverseR
   const params = new URLSearchParams({ lat: String(lat), lon: String(lng), format: "jsonv2", zoom: "18", "accept-language": "zh-TW" });
   const result = await throttled(async () => {
     const res = await fetch(`https://nominatim.openstreetmap.org/reverse?${params}`, {
-      headers: { "User-Agent": UA, Accept: "application/json" },
+      headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
       signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) throw new Error(`Nominatim ${res.status}`);

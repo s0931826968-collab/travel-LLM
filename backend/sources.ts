@@ -3,12 +3,13 @@
  *  - 座標：OpenStreetMap Nominatim（每秒最多 1 次請求，附 User-Agent）
  *  - 照片：維基百科條目代表圖，取自 Wikimedia Commons，記錄作者與授權
  */
-const UA = "travel-rag-demo/1.0 (educational project)";
+import { USER_AGENT } from "./config.js";
+
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export async function getJson(url: string, tries = 4, signal?: AbortSignal): Promise<any> {
   for (let i = 0; ; i++) {
-    const res = await fetch(url, { signal, headers: { "User-Agent": UA, "Api-User-Agent": UA, Accept: "application/json" } });
+    const res = await fetch(url, { signal, headers: { "User-Agent": USER_AGENT, Accept: "application/json" } });
     if (res.ok) return res.json();
     if (res.status === 429 && i < tries) {
       const wait = Number(res.headers.get("retry-after") ?? 0) * 1000 || 5000 * (i + 1);
