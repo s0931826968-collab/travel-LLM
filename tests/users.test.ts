@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ProfileSchema, StateSchema, TripSchema, mergeState, tripsToUpload, type Trip, type UserState } from "../src/users.js";
+import { ProfileSchema, StateSchema, TripSchema, mergeState, tripsToUpload, type Trip, type UserState } from "../backend/users.js";
 
 const empty: UserState = { favorites: [], lists: [], recent: [], prefs: null, compare: [] };
 const trip = (id: string, updatedAt: number): Trip => ({ id, name: id, createdAt: 1, updatedAt, travelers: 2 }) as Trip;

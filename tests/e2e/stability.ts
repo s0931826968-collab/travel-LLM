@@ -5,9 +5,10 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { cert, initializeApp } from "firebase-admin/app";
 import { getAuth as getAdminAuth } from "firebase-admin/auth";
-import { db } from "../../src/firebase.js";
+import { db } from "../../backend/firebase.js";
 
-const BASE = process.env.BASE_URL ?? "http://localhost:3000/";
+const API = (process.env.API_BASE || "http://localhost:3000").replace(/\/+$/, "") + "/";
+const BASE = process.env.BASE_URL ?? "http://localhost:5173/";
 const LABEL = process.env.LABEL ?? "run";
 // 連續提問的間隔：Gemini 免費額度每分鐘約 15 次，間隔 4.5 秒可避免測試本身觸發額度限制
 const GAP_MS = Number(process.env.QUESTION_GAP_MS ?? 4500);
@@ -43,18 +44,18 @@ const QUESTIONS = [
   "花蓮太魯閣一日遊怎麼安排？",
 ];
 
-const webKey = (await (await fetch(BASE + "api/config")).json()).firebase.apiKey as string;
+const webKey = (await (await fetch(API + "api/config")).json()).firebase.apiKey as string;
 async function idTokenFor(uid: string) {
   const custom = await auth.createCustomToken(uid);
   const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=${webKey}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: custom, returnSecureToken: true }) });
   return (await r.json()).idToken as string;
 }
-const health = async () => (await fetch(BASE + "api/health")).json() as Promise<{ uptimeSec: number }>;
+const health = async () => (await fetch(API + "api/health")).json() as Promise<{ uptimeSec: number }>;
 
 interface ChatResult { ms: number; status: number; sources: number; chars: number; error: string | null; degraded: boolean }
 async function chat(token: string, message: string, i: number): Promise<ChatResult> {
   const t = Date.now();
-  const res = await fetch(BASE + "api/chat", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ message }) });
+  const res = await fetch(API + "api/chat", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ message }) });
   if (!res.ok || !res.body) return { ms: Date.now() - t, status: res.status, sources: 0, chars: 0, error: (await res.json().catch(() => ({})))?.error ?? `HTTP ${res.status}`, degraded: false };
   const text = await res.text();
   let sources = 0, chars = 0, error: string | null = null, degraded = false;
@@ -74,7 +75,7 @@ await auth.createUser({ uid: ADMIN_UID, email: ADMIN_EMAIL, emailVerified: true,
 const report: Record<string, unknown> = { label: LABEL, at: new Date().toISOString() };
 try {
   const token = await idTokenFor(ADMIN_UID);
-  const system = async () => (await (await fetch(BASE + "api/admin/system", { headers: { Authorization: `Bearer ${token}` } })).json()).memoryMB;
+  const system = async () => (await (await fetch(API + "api/admin/system", { headers: { Authorization: `Bearer ${token}` } })).json()).memoryMB;
   const startUptime = (await health()).uptimeSec;
   const mStart = await system();
   console.log(`啟動後記憶體：${mStart.rss} MB（峰值 ${mStart.peak} MB）`);
@@ -114,7 +115,7 @@ try {
   await new Promise((r) => setTimeout(r, 15_000));
   for (const request of ["台灣花蓮三天兩夜，喜歡自然風景", "日本京都四天，想看寺廟和賞楓"]) {
     const t = Date.now();
-    const r = await fetch(BASE + "api/plan", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ request }) });
+    const r = await fetch(API + "api/plan", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ request }) });
     const j = await r.json();
     plans.push({ ms: Date.now() - t, status: r.status, days: j.plan?.days?.length ?? 0, error: j.error ?? null });
   }

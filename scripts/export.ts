@@ -5,11 +5,11 @@
  *       npm run export -- 其他路徑.json
  */
 import { writeFile } from "node:fs/promises";
-import { COLLECTIONS } from "../src/config.js";
-import { db } from "../src/firebase.js";
-import { logger } from "../src/logger.js";
-import { DestinationSchema, LookupSchema } from "../src/rag.js";
-import { DATA_FILE } from "../src/seedData.js";
+import { COLLECTIONS } from "../backend/config.js";
+import { db } from "../backend/firebase.js";
+import { logger } from "../backend/logger.js";
+import { DestinationSchema, LookupSchema } from "../backend/rag.js";
+import { DATA_FILE } from "../backend/seedData.js";
 import { REGIONS, regionOf } from "../shared/taxonomy.js";
 
 const file = process.argv[2] ?? DATA_FILE;

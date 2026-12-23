@@ -5,9 +5,9 @@
  */
 import { readFile } from "node:fs/promises";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
-import { COLLECTIONS } from "../src/config.js";
-import { db } from "../src/firebase.js";
-import { logger } from "../src/logger.js";
+import { COLLECTIONS } from "../backend/config.js";
+import { db } from "../backend/firebase.js";
+import { logger } from "../backend/logger.js";
 
 const file = process.argv[2];
 if (!file) {

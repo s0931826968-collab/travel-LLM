@@ -6,9 +6,9 @@ import { readFileSync } from "node:fs";
 import { cert, initializeApp } from "firebase-admin/app";
 import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import { chromium } from "playwright-core";
-import { db } from "../../src/firebase.js";
+import { db } from "../../backend/firebase.js";
 
-const BASE = process.env.BASE_URL ?? "http://localhost:3000/";
+const BASE = process.env.BASE_URL ?? "http://localhost:5173/";
 const SDK = "https://www.gstatic.com/firebasejs/13.5.1";
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? "e2e-admin@example.com";
 const stamp = Date.now();
@@ -50,7 +50,7 @@ const signIn = async (uid: string) => {
 };
 const idToken = () => page.evaluate(async (sdk) => (await import(`${sdk}/firebase-auth.js`)).getAuth().currentUser?.getIdToken(), SDK);
 const status = (path: string, token?: string, method = "GET") =>
-  page.evaluate(async ([p, t, m]) => (await fetch(p, { method: m, headers: t ? { Authorization: `Bearer ${t}` } : {} })).status, [path, token ?? "", method] as const);
+  page.evaluate(async ([p, t, m]) => (await fetch(document.querySelector<HTMLMetaElement>('meta[name="api-base"]')!.content + p, { method: m, headers: t ? { Authorization: `Bearer ${t}` } : {} })).status, [path, token ?? "", method] as const);
 
 try {
   await page.goto(BASE + "#/admin", { waitUntil: "networkidle" });

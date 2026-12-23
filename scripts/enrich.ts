@@ -7,9 +7,9 @@
  * 用法：npm run enrich        （完成後可執行 npm run export 更新 JSON 備份）
  */
 import { FieldValue } from "firebase-admin/firestore";
-import { COLLECTIONS } from "../src/config.js";
-import { db } from "../src/firebase.js";
-import { geocodeStrict as geocode, sleep, wikiImages } from "../src/sources.js";
+import { COLLECTIONS } from "../backend/config.js";
+import { db } from "../backend/firebase.js";
+import { geocodeStrict as geocode, sleep, wikiImages } from "../backend/sources.js";
 
 /** 分批查詢（維基 API 每次最多 50 個標題） */
 async function imagesFor(titles: string[], lang: string) {

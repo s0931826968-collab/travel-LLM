@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
-import { COLLECTIONS } from "../../src/config.js";
-import { db } from "../../src/firebase.js";
-import { logger } from "../../src/logger.js";
+import { COLLECTIONS } from "../../backend/config.js";
+import { db } from "../../backend/firebase.js";
+import { logger } from "../../backend/logger.js";
 
 /** 把 destinations 全部文件（含向量、時間）備份到 backups/，回傳檔名與現有文件 id */
 export async function backupDestinations() {

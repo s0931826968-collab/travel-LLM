@@ -8,7 +8,7 @@
  */
 import { readFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
-import { config } from "../src/config.js";
+import { config } from "../backend/config.js";
 import { applyRestore, planRestore, restoreAuthUsers, unpack } from "./lib/fullBackup.js";
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: { apply: { type: "boolean" }, auth: { type: "boolean" }, only: { type: "string" }, project: { type: "string" } } });

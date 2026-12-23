@@ -62,7 +62,7 @@
    - 同時處理數上限（預設 3），其餘排隊；排隊滿、等太久或記憶體過高時回 503「目前使用人數較多」。要在送出 SSE 標頭之前判斷，才能回 JSON。
    - 記憶體監控：每 2 秒取樣，記錄峰值；超過 400 MB 寫警告 log；系統狀態頁顯示峰值。
    - Gemini 的 429／5xx 用指數退避重試，只在串流開始前重試。
-   - 啟動指令用單一程序：`node --max-old-space-size=256 --import tsx src/server.ts`。`tsx` CLI 會多開一個父程序；`tsx` 要放在 dependencies。
+   - 啟動指令用單一程序：`node --max-old-space-size=256 --import tsx backend/server.ts`。`tsx` CLI 會多開一個父程序；`tsx` 要放在 dependencies。
 8. **`.env.example`、README 的環境變數表**：補上 `TRUST_PROXY`、`MAINTENANCE_MODE`、`MAINTENANCE_MESSAGE`。
 
 ### 2. 要新增的檔案

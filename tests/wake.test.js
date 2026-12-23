@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createWaker } from "../public/js/core/wake.js";
+import { createWaker } from "../frontend/js/core/wake.js";
 
 /** 假時鐘：sleep 只會把時間往前推，測試不用真的等 */
 function setup(results, opts = {}) {

@@ -6,9 +6,9 @@ import { readFileSync } from "node:fs";
 import { cert, initializeApp } from "firebase-admin/app";
 import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import { chromium } from "playwright-core";
-import { db } from "../../src/firebase.js";
+import { db } from "../../backend/firebase.js";
 
-const BASE = process.env.BASE_URL ?? "http://localhost:3000/";
+const BASE = process.env.BASE_URL ?? "http://localhost:5173/";
 const SDK = "https://www.gstatic.com/firebasejs/13.5.1";
 const UID = `e2e-sync-${Date.now()}`;
 // 用服務帳戶金鑰在本機簽發 custom token（不需要啟用 IAM Credentials API）
@@ -98,7 +98,7 @@ try {
   ok((await page.locator(".trip-card").count()) === 1 && (await page.locator(".sync-banner").count()) === 0, "我的行程頁顯示雲端行程、不再顯示登入提示");
 
   // 6. 不能讀寫別人的資料：API 只用 token 裡的 uid
-  const status = await page.evaluate(async () => (await fetch("/api/me", { headers: { Authorization: "Bearer forged" } })).status);
+  const status = await page.evaluate(async () => (await fetch(document.querySelector<HTMLMetaElement>('meta[name="api-base"]')!.content + "/api/me", { headers: { Authorization: "Bearer forged" } })).status);
   ok(status === 401, "偽造的 token 會被拒絕");
 
   // 7. 會員中心：個人資料、統計、修改暱稱

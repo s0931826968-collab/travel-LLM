@@ -77,7 +77,7 @@ Firebase Console → Authentication → 設定 → **授權網域** → 新增 `
 | 種類 | 名稱 | 值 |
 |---|---|---|
 | Secrets | `RENDER_DEPLOY_HOOK_URL` | Render 服務 → Settings → **Deploy Hook** 的網址（`https://api.render.com/deploy/srv-...?key=...`） |
-| Variables | `SITE_URL` | 網站網址，例如 `https://travel-llm.onrender.com`（結尾不要加 `/`） |
+| Variables | `SITE_URL` | 後端 API 網址，例如 `https://travel-llm.onrender.com`（結尾不要加 `/`） |
 
 Deploy Hook 網址等於部署權限，只能放在 Secrets，不要貼到任何地方。如果外洩，到 Render 按 **Regenerate**，再更新 GitHub Secret。
 
@@ -222,7 +222,7 @@ git push -u origin hotfix/revert   # 開 Pull Request，合併後自動部署
 
 ### C. 開啟維護模式
 
-網站先停下來，所有人看到「維護中」頁面，API 一律回 503。健康檢查照常運作，所以部署不受影響。
+靜態頁面與已發布的景點目錄仍可瀏覽，API 回 503。健康檢查照常運作，所以部署不受影響。
 
 1. Render → 服務 → **Environment** → **Add Environment Variable**：
    - `MAINTENANCE_MODE` = `1`
@@ -230,7 +230,7 @@ git push -u origin hotfix/revert   # 開 Pull Request，合併後自動部署
 2. 按 **Save Changes**。Render 會重新啟動服務，約 1 分鐘後生效。
 3. 處理完畢後，把 `MAINTENANCE_MODE` 改成 `0` 或刪掉，再存檔。
 
-維護模式開啟時，管理後台也進不去。如果要在維護期間修資料，用本機的 `npm run dev` 連同一個 Firebase 操作。
+維護模式開啟時，管理後台也進不去。如果要在維護期間修資料，用本機的 `npm run dev:backend` 與 `npm run dev:frontend` 連同一個 Firebase 操作。
 
 ### D. 關閉或限制 AI
 
@@ -311,7 +311,7 @@ Render 免費方案只有 **512 MB 記憶體**，超過會被強制重啟，使�
 
 ## 前後端分離（Cloudflare Pages）
 
-選用。前端與景點目錄放到 Cloudflare 的 CDN，API 留在 Render。Render 休眠時，使用者仍可立刻瀏覽景點；AI 與登入同步要等它醒來。原本的 Render 網址照常可用，隨時可以切回去。
+前端與景點目錄放到 Cloudflare 的 CDN，API 留在 Render。Render 休眠時，使用者仍可立刻瀏覽景點；AI 與登入同步要等它醒來。Render 僅提供 API，請使用 Pages 網址進入網站。
 
 1. **先部署後端。** 這個版本要先在 Render 上線。
 2. Cloudflare → **Workers & Pages → Create → Pages → Connect to Git**，選這個 repo：
@@ -417,7 +417,7 @@ AI 額度、保留天數等完整清單見 README 的「環境變數」。
 |---|---|---|
 | `TRUST_PROXY` | 部署在代理後面時要設，才能拿到訪客真正的 IP（數字＝信任幾層代理） | 不設定（本機） |
 | `MAINTENANCE_MODE` | `1` 開啟維護模式 | 關閉 |
-| `MAINTENANCE_MESSAGE` | 維護頁面的說明文字 | 「網站維護中，請稍後再回來。」 |
+| `MAINTENANCE_MESSAGE` | API 維護訊息 | 「網站維護中，請稍後再回來。」 |
 | `CORS_ORIGINS` | 允許呼叫 API 的前端網址 | 不允許跨網域 |
 | `PAGES_DEPLOY_HOOK_URL` | 景點變更後重建 Cloudflare Pages | — |
 | `ALERT_WEBHOOK_URL` | Discord／Slack 告警 | 只寫 log |

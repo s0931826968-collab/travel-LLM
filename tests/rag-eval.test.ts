@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { buildKeywordIndex, rankKeyword } from "../src/rag.js";
+import { buildKeywordIndex, rankKeyword } from "../backend/rag.js";
 import { evaluate, unknownNames, type Case } from "./eval/metrics.js";
 
 const cases: Case[] = JSON.parse(readFileSync("tests/eval/cases.json", "utf-8"));

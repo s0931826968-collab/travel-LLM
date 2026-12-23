@@ -86,7 +86,7 @@ export const isEnvAdmin = (email: string | null | undefined) => Boolean(email &&
 /** 以台灣時間計算「今天」 */
 export const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei" }).format(new Date());
 
-/** 保留 N 天後過期的時間（src/retention.ts 每天刪除過期資料） */
+/** 保留 N 天後過期的時間（backend/retention.ts 每天刪除過期資料） */
 export const retentionDate = (days: number) => new Date(Date.now() + days * 86_400_000);
 
 /** 計數用的識別：會員用 uid；訪客用 IP 加鹽雜湊（不保存原始 IP） */

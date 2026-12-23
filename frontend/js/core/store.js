@@ -157,7 +157,7 @@ export function newTrip(partial = {}) {
     updatedAt: Date.now(),
     startDate: null,
     travelers: 2,
-    plan: null, // 見 src/plan.ts 的 PlanSchema
+    plan: null, // 見 backend/plan.ts 的 PlanSchema
     budget: { total: null, expenses: [] },
     checklist: [],
     messages: [], // 規劃頁的聊天紀錄

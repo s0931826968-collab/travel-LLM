@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isGoodMonth, quizRecommend, recommendForUser, seasonalPicks } from "../public/js/lib/recommend.js";
+import { isGoodMonth, quizRecommend, recommendForUser, seasonalPicks } from "../frontend/js/lib/recommend.js";
 import { DESTS } from "./fixtures.js";
 
 test("季節推薦只使用資料庫的月份資料", () => {

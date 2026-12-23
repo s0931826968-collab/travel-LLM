@@ -4,9 +4,9 @@
  * 用法：npm run seed                       （預設 data/destinations.json）
  *       npm run seed -- 其他檔案.json
  */
-import { logger } from "../src/logger.js";
-import { upsertDestination } from "../src/rag.js";
-import { DATA_FILE, loadSeedData } from "../src/seedData.js";
+import { logger } from "../backend/logger.js";
+import { upsertDestination } from "../backend/rag.js";
+import { DATA_FILE, loadSeedData } from "../backend/seedData.js";
 
 const file = process.argv[2] ?? DATA_FILE;
 const items = await loadSeedData(file);

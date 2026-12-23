@@ -7,10 +7,10 @@
  * 用法：npm run migrate:v3   （加 --dry-run 只預覽；可指定來源檔：npm run migrate:v3 -- 檔案.json）
  */
 import { FieldValue } from "firebase-admin/firestore";
-import { COLLECTIONS } from "../src/config.js";
-import { db } from "../src/firebase.js";
-import { logger } from "../src/logger.js";
-import { loadSeedData } from "../src/seedData.js";
+import { COLLECTIONS } from "../backend/config.js";
+import { db } from "../backend/firebase.js";
+import { logger } from "../backend/logger.js";
+import { loadSeedData } from "../backend/seedData.js";
 import { backupDestinations } from "./lib/backup.js";
 
 const dryRun = process.argv.includes("--dry-run");

@@ -24,12 +24,12 @@
 ## 1. 整體架構
 
 ```
-┌──────────────────────── 瀏覽器（public/） ────────────────────────┐
+┌──────────────────────── 瀏覽器（frontend/） ────────────────────────┐
 │  原生 ES Modules：hash 路由、頁面、元件、localStorage 快取           │
 │  Google 登入（Firebase Auth SDK）→ 取得 ID Token                     │
 └───────────────┬──────────────────────────────────────────────────┘
                 │  fetch /api/*（SSE 串流、JSON、Authorization: Bearer）
-┌───────────────▼──────────── Express 後端（src/） ──────────────────┐
+┌───────────────▼──────────── Express 後端（backend/） ──────────────────┐
 │  rateLimit → zod 驗證 → 路由                                         │
 │  ├─ /api/chat   問答：RAG 檢索 → Gemini 串流 → 寫入對話紀錄           │
 │  ├─ /api/plan   結構化 JSON 行程：RAG → Gemini(JSON Schema) → 驗證    │
@@ -72,7 +72,7 @@ Gemini Embedding Firestore          Google Gemini       外部免費 API
 
 ```
 .
-├── src/
+├── backend/
 │   ├── server.ts        # Express：中介層、路由、錯誤處理
 │   ├── config.ts        # 讀 .env，集中所有設定與集合名稱
 │   ├── logger.ts        # pino：終端機 + logs/app.log + logs/error.log
@@ -89,7 +89,7 @@ Gemini Embedding Firestore          Google Gemini       外部免費 API
 ├── shared/              # 前後端共用（分類、常數），純 JS + .d.ts
 ├── scripts/             # seed / export / enrich / migrate / rollback / list-models
 ├── data/                # 資料 JSON 備份（由 export 產生）
-├── public/
+├── frontend/
 │   ├── index.html
 │   ├── css/             # tokens.css（設計變數）、base、components、layout、pages、print
 │   └── js/{core,lib,components,pages}/
@@ -105,10 +105,10 @@ Gemini Embedding Firestore          Google Gemini       外部免費 API
 
 ```json
 {
-  "dev": "tsx watch src/server.ts",
-  "start": "tsx src/server.ts",
+  "dev": "tsx watch backend/server.ts",
+  "start": "tsx backend/server.ts",
   "typecheck": "tsc --noEmit",
-  "lint": "eslint public/js shared tests",
+  "lint": "eslint frontend/js shared tests",
   "test": "tsx --test tests/*.test.js tests/*.test.ts",
   "seed": "tsx scripts/seed.ts",
   "export": "tsx scripts/export.ts",
@@ -272,7 +272,7 @@ const vector = v.map((x) => x / n);       // 縮減維度後要自己正規化
 ```
 
 - **不要用本機模型**（`@huggingface/transformers`）：第一次使用就多佔約 500 MB 記憶體，部署在 Render 免費方案（512 MB）會被強制重啟。
-- 要有逾時、有限次數重試（429／5xx）；仍失敗就改用記憶體內的關鍵字 BM25 檢索（中文用二元組分詞），見本專案 `src/keywordSearch.ts`、`src/rag.ts`。
+- 要有逾時、有限次數重試（429／5xx）；仍失敗就改用記憶體內的關鍵字 BM25 檢索（中文用二元組分詞），見本專案 `backend/keywordSearch.ts`、`backend/rag.ts`。
 - **換模型 = 換向量**：寫可回復的 migration 重新產生全部向量（本專案 `npm run migrate:embeddings`）；維度不同時還要改索引。
 
 ### 5.2 寫入 Firestore

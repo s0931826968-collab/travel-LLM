@@ -5,8 +5,8 @@
  */
 import "dotenv/config";
 import { readFileSync } from "node:fs";
-import { config } from "../../src/config.js";
-import { buildKeywordIndex, rankKeyword, retrieve } from "../../src/rag.js";
+import { config } from "../../backend/config.js";
+import { buildKeywordIndex, rankKeyword, retrieve } from "../../backend/rag.js";
 import { evaluate, type Case } from "./metrics.js";
 
 const cases: Case[] = JSON.parse(readFileSync("tests/eval/cases.json", "utf-8"));

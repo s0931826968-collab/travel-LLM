@@ -1,7 +1,7 @@
 import { FieldValue } from "firebase-admin/firestore";
 import { z } from "zod";
 import { COLLECTIONS, config } from "./config.js";
-import { DestinationSchema, type Destination, type PublicDestination } from "./destinationSchema.js";
+import { DestinationSchema, type Destination, type PublicDestination } from "../shared/destinationSchema.js";
 import { embed } from "./embeddings.js";
 import { buildBm25, type Bm25Index } from "./keywordSearch.js";
 import { db } from "./firebase.js";
@@ -10,7 +10,7 @@ import { count } from "./metrics.js";
 import { AUDIENCES, CATEGORIES, CONTINENTS, REGIONS, labelOf, placeOf } from "../shared/taxonomy.js";
 
 const log = childLogger("rag");
-export { DestinationSchema, type Destination, type PublicDestination } from "./destinationSchema.js";
+export { DestinationSchema, type Destination, type PublicDestination } from "../shared/destinationSchema.js";
 
 /** log 預設只記錄問題長度，不記錄使用者輸入的內容（LOG_USER_CONTENT=1 才記錄，除錯用） */
 const queryInfo = (query: string) => (config.logUserContent ? { query } : { queryChars: query.length });

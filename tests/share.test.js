@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { decodeTrip, encodeTrip } from "../public/js/lib/share.js";
+import { decodeTrip, encodeTrip } from "../frontend/js/lib/share.js";
 
 test("分享連結只包含行程，不含支出、清單與對話", async () => {
   const trip = {

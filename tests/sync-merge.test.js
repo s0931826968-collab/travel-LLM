@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applyLocalChanges } from "../public/js/lib/syncMerge.js";
+import { applyLocalChanges } from "../frontend/js/lib/syncMerge.js";
 
 const KEYS = ["favorites", "lists", "recent", "prefs", "compare"];
 const base = { favorites: [], lists: [], recent: [], prefs: null, compare: [], trips: [] };

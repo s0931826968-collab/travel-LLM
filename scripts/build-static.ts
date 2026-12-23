@@ -1,16 +1,17 @@
+import { assets } from "./frontend-assets.js";
 /**
  * 建置靜態前端到 dist/（部署到 Cloudflare Pages，後端留在 Render）。
- *  - 複製 public/、shared/ 與第三方套件
+ *  - 複製 frontend/、shared/ 與第三方套件
  *  - 把景點目錄產生成 /catalog/destinations.json，由 CDN 快取
- *  - 寫入 API 網址與安全標頭（_headers，和後端共用 src/security.ts）
+ *  - 寫入 API 網址與安全標頭（_headers，和後端共用 shared/headers.ts）
  *
  * 環境變數：
  *  API_BASE     後端網址，例如 https://travel-llm-t92z.onrender.com（在 Cloudflare 上建置時必填）
  * 目錄來源：有 API_BASE 時抓線上最新資料，抓不到則用 repo 裡的 data/destinations.json。
  */
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import { DestinationSchema, type PublicDestination } from "../src/destinationSchema.js";
-import { securityHeaders } from "../src/security.js";
+import { DestinationSchema, type PublicDestination } from "../shared/destinationSchema.js";
+import { securityHeaders } from "../shared/headers.js";
 
 const OUT = "dist";
 const CATALOG = "/catalog/destinations.json";
@@ -49,15 +50,9 @@ async function loadCatalog(): Promise<{ list: PublicDestination[]; from: string 
 
 const { list, from } = await loadCatalog();
 await rm(OUT, { recursive: true, force: true });
-await cp("public", OUT, { recursive: true });
+await cp("frontend", OUT, { recursive: true });
 await cp("shared/taxonomy.js", `${OUT}/shared/taxonomy.js`);
-for (const [src, dst] of [
-  ["leaflet/dist/leaflet.js", "leaflet/leaflet.js"],
-  ["leaflet/dist/leaflet.css", "leaflet/leaflet.css"],
-  ["leaflet/dist/images", "leaflet/images"],
-  ["sortablejs/Sortable.min.js", "sortablejs/Sortable.min.js"],
-  ["lucide/dist/umd/lucide.min.js", "lucide/lucide.min.js"],
-]) await cp(`node_modules/${src}`, `${OUT}/vendor/${dst}`, { recursive: true });
+for (const [src, dst] of assets) await cp(`node_modules/${src}`, `${OUT}/vendor/${dst}`, { recursive: true });
 
 await mkdir(`${OUT}/catalog`, { recursive: true });
 await writeFile(OUT + CATALOG, JSON.stringify(list));

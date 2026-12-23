@@ -7,7 +7,7 @@ import { z } from "zod";
 import { CreateBody, FeaturedBody, ImportBody, LookupBody, AutoLookupBody, SaveBody } from "./admin.js";
 import { DeleteBody, UpdateBody } from "./adminUsers.js";
 import { PoliciesSchema } from "./access.js";
-import { DestinationSchema } from "./destinationSchema.js";
+import { DestinationSchema } from "../shared/destinationSchema.js";
 import { ChatRequest, GeocodeRequest, ImportRequest, PlanRequestSchema, ReverseRequest } from "./requests.js";
 import { ProfileSchema, StateSchema, TripSchema } from "./users.js";
 

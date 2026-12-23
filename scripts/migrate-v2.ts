@@ -8,9 +8,9 @@
  *
  * 用法：npm run migrate        （加 --dry-run 只顯示會更新哪些文件）
  */
-import { logger } from "../src/logger.js";
-import { upsertDestination } from "../src/rag.js";
-import { loadSeedData } from "../src/seedData.js";
+import { logger } from "../backend/logger.js";
+import { upsertDestination } from "../backend/rag.js";
+import { loadSeedData } from "../backend/seedData.js";
 import { backupDestinations } from "./lib/backup.js";
 
 const dryRun = process.argv.includes("--dry-run");

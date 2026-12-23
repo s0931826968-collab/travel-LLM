@@ -1,4 +1,4 @@
-/** 行程資料的共用工具（資料結構與後端 src/plan.ts 的 PlanSchema 相同） */
+/** 行程資料的共用工具（資料結構與後端 backend/plan.ts 的 PlanSchema 相同） */
 import { uid } from "./uid.js";
 
 export const KIND = {
