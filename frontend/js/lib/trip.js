@@ -123,3 +123,8 @@ export const BUDGET_CATEGORIES = [
   { id: "shopping", label: "購物", color: "#a16207" },
   { id: "other", label: "其他", color: "#475569" },
 ];
+
+const norm = (s) => s.replace(/[\s・·（）()「」]/g, "").toLowerCase();
+/** 活動就是資料庫的這個景點時才用它的照片；「京都車站」不能用「京都」的代表照（規則同 backend/plan.ts 的 isSamePlace） */
+export const isSamePlace = (name, place) =>
+  [place.name, ...place.name.split(/[（）()・]/)].map(norm).some((p) => p.length >= 2 && p === norm(name));

@@ -29,3 +29,10 @@ test("行程照片只選取可辨識的照片，保留作者、授權和位置",
   assert.deepEqual(photos.get("渡月橋")?.location, { lat: 35, lng: 135 });
   for (const name of ["同名", "標誌", "無照片"]) assert.equal(photos.get(name), null);
 });
+
+test("行程照片：只有活動就是該景點時才用資料庫照片", async () => {
+  const { isSamePlace } = await import("../frontend/js/lib/trip.js" as string);
+  assert.equal(isSamePlace("京都", { name: "京都" }), true);
+  assert.equal(isSamePlace("小樽", { name: "北海道（札幌・小樽）" }), true);
+  assert.equal(isSamePlace("京都車站", { name: "京都" }), false);
+});

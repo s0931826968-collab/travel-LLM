@@ -110,6 +110,9 @@ const SYSTEM = `你是「旅途小幫手」的行程規劃引擎，只輸出符�
 4. destinationId 與 placeId 只能填 <documents> 裡出現的 id，否則填 null。
 5. 修改既有行程時，只改使用者要求的部分，其他天與活動盡量保持原樣（名稱、時間、順序）。`;
 
+/** 重新規劃一天：和「修改行程盡量保持原樣」相反，要換成不同的安排 */
+const DAY_SYSTEM = SYSTEM.replace(/\n5\. [^\n]*/, "\n5. 這次是重新規劃其中一天：景點與餐廳都要換成不同的地點，不能只改標題、時間或介紹。使用者另有要求時以使用者為準。");
+
 export interface PlanRequest {
   request: string;
   days?: number;
@@ -153,7 +156,7 @@ export function buildPrompt(req: PlanRequest, docs: RetrievedDoc[]): string {
 
   const target = req.regenerateDay ? req.currentPlan?.days[req.regenerateDay - 1] : undefined;
   if (req.currentPlan && req.instruction && target) {
-    const { days } = stripForPrompt({ ...req.currentPlan, days: [target] });
+    const names = target.activities.map((a) => a.name).join("、");
     const others = req.currentPlan.days.flatMap((d, i) => (d === target ? [] : [`Day ${i + 1}：${d.activities.map((a) => a.name).join("、")}`]));
     return `<documents>\n${docText}\n</documents>
 
@@ -161,8 +164,8 @@ export function buildPrompt(req: PlanRequest, docs: RetrievedDoc[]): string {
 其他天已安排的地點（不要重複，也不要輸出）：
 ${others.join("\n") || "（無）"}
 
-目前的 Day ${req.regenerateDay}（JSON）：
-${JSON.stringify(days[0])}
+Day ${req.regenerateDay} 原本的地點（使用者想換掉，不要再安排）：
+${names || "（無）"}
 
 修改要求：${req.instruction}
 ${conditions ? `使用者條件：\n${conditions}\n` : ""}
@@ -291,7 +294,7 @@ export async function generatePlan(
       model: config.geminiModel,
       contents: [{ role: "user", parts: [{ text: prompt }] }],
       config: {
-        systemInstruction: SYSTEM,
+        systemInstruction: req.regenerateDay ? DAY_SYSTEM : SYSTEM,
         maxOutputTokens: config.aiMaxOutputTokensPlan,
         responseMimeType: "application/json",
         responseJsonSchema: req.regenerateDay ? dayResponseSchema() : RESPONSE_SCHEMA,

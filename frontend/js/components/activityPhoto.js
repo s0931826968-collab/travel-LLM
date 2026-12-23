@@ -1,6 +1,7 @@
 import { h, icon } from "../core/dom.js";
 import { api } from "../core/api.js";
 import { haversineKm } from "../lib/format.js";
+import { isSamePlace } from "../lib/trip.js";
 
 // 每個時間軸共用查詢結果，重新排序或定位時不重複請求。
 export function createActivityPhotos(lookup = api.placePhotos) {
@@ -32,7 +33,7 @@ export function createActivityPhotos(lookup = api.placePhotos) {
   return function thumbnail(activity, fallback, destinations = []) {
     const box = h("div", { class: "thumb" }, icon(fallback));
     const name = activity.name.trim();
-    const local = destinations.find((d) => activity.placeId ? d.id === activity.placeId : d.name === name)?.image;
+    const local = destinations.find((d) => (activity.placeId ? d.id === activity.placeId : true) && isSamePlace(name, d))?.image;
 
     function show(photo) {
       if (!photo?.url || !box.isConnected) return;
