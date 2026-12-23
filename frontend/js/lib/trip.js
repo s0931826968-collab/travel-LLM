@@ -22,6 +22,7 @@ export function newActivity(partial = {}) {
     time: null,
     name: "",
     description: "",
+    dish: null,
     durationMinutes: 60,
     estimatedCost: null,
     transport: null,

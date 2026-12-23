@@ -19,7 +19,7 @@ test("前端獨立提供頁面與資源，跨來源連到 API", async (t) => {
   const page = await fetch(web);
   assert.ok((await page.text()).includes(`name="api-base" content="${api}"`));
   assert.ok(page.headers.get("content-security-policy")?.includes(api));
-  for (const path of ["/shared/taxonomy.js", "/vendor/leaflet/leaflet.js", "/vendor/lucide/lucide.min.js", "/vendor/sortablejs/Sortable.min.js"]) {
+  for (const path of ["/shared/taxonomy.js", "/shared/dishes.js", "/vendor/leaflet/leaflet.js", "/vendor/lucide/lucide.min.js", "/vendor/sortablejs/Sortable.min.js"]) {
     assert.equal((await fetch(web + path)).status, 200);
     assert.equal((await fetch(api + path)).status, 404);
   }

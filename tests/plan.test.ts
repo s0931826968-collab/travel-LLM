@@ -78,3 +78,9 @@ test("混合檢索：地區範圍與關鍵字加權", async () => {
   assert.ok(keywordBoost("北歐看極光", base) > keywordBoost("北歐美食", base));
   assert.ok(keywordBoost("便宜的美食", { ...base, budget: "低", categories: ["food"] }) > keywordBoost("便宜的美食", { ...base, categories: ["food"] }));
 });
+
+test("normalizePlan：代表料理只保留餐廳、而且在清單內的", () => {
+  const acts = [{ kind: "food", name: "A", dish: "鰻魚飯" }, { kind: "food", name: "B", dish: "不存在的料理" }, { kind: "sight", name: "C", dish: "壽司" }];
+  const p = normalizePlan({ ...raw, days: [{ day: 1, activities: acts }] }, known)!;
+  assert.deepEqual(p.days[0].activities.map((a) => a.dish), ["鰻魚飯", null, null]);
+});

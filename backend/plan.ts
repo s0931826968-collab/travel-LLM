@@ -5,6 +5,7 @@ import { config } from "./config.js";
 import { withRetry } from "./errors.js";
 import { ai } from "./genai.js";
 import { childLogger } from "./logger.js";
+import { DISHES, isDish } from "../shared/dishes.js";
 import { toDocumentText, type PublicDestination, type RetrievedDoc } from "./rag.js";
 
 const log = childLogger("plan");
@@ -20,6 +21,8 @@ export const ActivitySchema = z.object({
   time: z.string().regex(/^\d{1,2}:\d{2}$/).nullable().default(null),
   name: z.string().min(1).max(80),
   description: z.string().max(400).default(""),
+  /** 餐廳的代表料理（shared/dishes.js 其中之一），用來顯示料理示意圖 */
+  dish: z.string().max(40).nullable().default(null),
   durationMinutes: z.number().int().min(0).max(1440).nullable().default(null),
   /** 每人預估費用（TWD），AI 估算 */
   estimatedCost: z.number().min(0).max(1_000_000).nullable().default(null),
@@ -86,12 +89,13 @@ const RESPONSE_SCHEMA = {
                 time: { type: "string", description: "抵達時間 HH:MM" },
                 name: { type: "string", description: "真實存在的地點名稱（用當地常用名稱，方便地圖查詢）" },
                 description: { type: "string", description: "一句話介紹" },
+                dish: { type: ["string", "null"], description: `kind 是 food 時，從這份清單選一個最符合的代表料理，沒有符合的填 null；其他類型填 null。清單：${Object.keys(DISHES).join("、")}` },
                 durationMinutes: { type: "integer", description: "建議停留分鐘數" },
                 estimatedCost: { type: ["integer", "null"], description: "每人預估費用（新台幣），免費填 0，不確定填 null" },
                 transport: { type: ["string", "null"], description: "前往下一站的交通方式，最後一站填 null" },
                 transportMinutes: { type: ["integer", "null"], description: "前往下一站約需分鐘數，不確定填 null" },
               },
-              required: ["kind", "time", "name", "description", "durationMinutes", "estimatedCost", "transport", "transportMinutes", "placeId"],
+              required: ["kind", "time", "name", "description", "dish", "durationMinutes", "estimatedCost", "transport", "transportMinutes", "placeId"],
             },
           },
         },
@@ -237,6 +241,7 @@ export function normalizePlan(raw: unknown, known: Map<string, PublicDestination
       a.longitude = null;
       a.geoSource = null;
       a.imageUrl = null;
+      if (a.kind !== "food" || !isDish(a.dish)) a.dish = null;
       if (a.placeId && !known.has(a.placeId)) a.placeId = null;
       // 只有活動就是該景點本身時才套用資料庫座標與照片；
       // 例如「聖誕老人村」掛在「羅瓦涅米」底下時，不能用城市中心的座標代替，改由前端定位
