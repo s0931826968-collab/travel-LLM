@@ -12,8 +12,7 @@ import { reserve, type AiKind, type AiUsage } from "./aiBudget.js";
 import { adminRole, isAdmin, maybeUserOf, optionalUser, requireUser, tierOf, userOf, type AuthUser } from "./auth.js";
 import { scheduleCatalogPublish } from "./catalogPublish.js";
 import { aiErrorMessage } from "./errors.js";
-import { DISHES } from "../shared/dishes.js";
-import { wikiImages } from "./sources.js";
+import { placePhotos } from "./placePhotos.js";
 import { geocode, reverseGeocode } from "./geocode.js";
 import { streamAnswer } from "./llm.js";
 import { logger } from "./logger.js";
@@ -346,9 +345,9 @@ app.post("/api/place-photos", photoLimiter, async (req, res) => {
   const parsed = PhotoRequest.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "地點名稱格式錯誤" });
   try {
-    const photos = await wikiImages([...new Set(parsed.data.names)], "zh", true, DISHES);
-    return res.json(Object.fromEntries(photos));
-  } catch {
+    return res.json(await placePhotos([...new Set(parsed.data.names)]));
+  } catch (err) {
+    req.log.warn({ err }, "Place photos failed");
     return res.status(502).json({ error: "暫時無法取得照片" });
   }
 });
@@ -385,31 +384,8 @@ app.post("/api/reverse-geocode", geoLimiter, async (req, res) => {
 });
 
 
-/* ------------------------------------------------------------------ */
-/* 分享行程的短網址                                                      */
-/* ------------------------------------------------------------------ */
-
-const shareLimiter = rateLimit({ windowMs: 60_000, max: 20 });
+/** 讀取分享的行程（不用登入；建立短網址是 POST /api/me/shares） */
 const shareReadLimiter = rateLimit({ windowMs: 60_000, max: 120 });
-
-/** 建立短網址，回傳 { id }；前端組成 #/s/{id}。同一個人分享同樣的內容會得到同一個代碼 */
-app.post("/api/shares", shareLimiter, optionalUser, async (req, res, next) => {
-  const parsed = ShareRequest.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ error: "行程資料格式錯誤", issues: parsed.error.issues.slice(0, 5) });
-    return;
-  }
-  try {
-    const u = maybeUserOf(res);
-    const [tier, policies, admin] = await Promise.all([tierOf(u), getPolicies(), isAdmin(u)]);
-    if (!admin && !policies[tier].features.share) return denyFeature(res, "share", tier);
-    res.status(201).json({ id: await createShare(u?.uid ?? null, parsed.data) });
-  } catch (err) {
-    next(err);
-  }
-});
-
-/** 讀取分享的行程（不用登入） */
 app.get("/api/shares/:id", shareReadLimiter, async (req, res, next) => {
   try {
     const trip = await getShare(String(req.params.id));
@@ -507,6 +483,21 @@ app.delete("/api/me/trips/:id", async (req, res, next) => {
   try {
     await deleteTrip(userOf(res).uid, String(req.params.id));
     res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/** 分享行程：建立短網址，回傳 { id }，前端組成 #/s/{id}。同樣的內容會得到同一個代碼 */
+const shareLimiter = rateLimit({ windowMs: 60_000, max: 20 });
+app.post("/api/me/shares", shareLimiter, async (req, res, next) => {
+  const parsed = ShareRequest.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "行程資料格式錯誤", issues: parsed.error.issues.slice(0, 5) });
+  try {
+    const u = userOf(res);
+    const [tier, policies, admin] = await Promise.all([tierOf(u), getPolicies(), isAdmin(u)]);
+    if (!admin && !policies[tier].features.share) return denyFeature(res, "share", tier);
+    res.status(201).json({ id: await createShare(u.uid, parsed.data) });
   } catch (err) {
     next(err);
   }

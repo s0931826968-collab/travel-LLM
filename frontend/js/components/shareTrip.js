@@ -1,6 +1,6 @@
 /** 分享行程：建立短網址，再開啟系統分享（不支援時複製）。行程規劃頁與「我的行程」共用 */
 import { api } from "../core/api.js";
-import { authReady } from "../core/auth.js";
+import { authReady, currentUser } from "../core/auth.js";
 import { h, icon } from "../core/dom.js";
 import { openModal } from "../core/modal.js";
 import { toast } from "../core/toast.js";
@@ -27,10 +27,13 @@ export async function shareTrip(trip) {
   };
   const message = { title: trip.name, text: `${trip.name}｜旅途小幫手` };
   try {
-    await authReady(); // 剛打開網頁時登入狀態可能還沒確認，太早送出會被當成訪客
-    const { id } = await api.createShare(shareablePayload(trip), AbortSignal.timeout(TIMEOUT_MS));
+    await authReady(); // 剛打開網頁時，登入狀態可能還沒確認
+    // 短網址要存到伺服器，只給會員用；後台開放訪客分享時，訪客用長網址
+    const url = currentUser()
+      ? shortShareUrl((await api.createShare(shareablePayload(trip), AbortSignal.timeout(TIMEOUT_MS))).id)
+      : await longShareUrl(trip);
     stopNotice();
-    const share = { ...message, url: shortShareUrl(id) };
+    const share = { ...message, url };
     const result = await shareOrCopy(share);
     if (result === "copied") toast(`已複製分享連結（${NOTE.replace("。", "")}）`);
     // 等伺服器太久時，瀏覽器會要求使用者再按一次才能分享或複製

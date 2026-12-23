@@ -22,7 +22,7 @@
 - 💰 **預算管理**：設定總預算、記錄實際支出、依類別的圓餅圖、AI 估算與實際花費對照、AI 省錢建議
 - 🧳 **行李清單**：依目的地與季節建議項目，可勾選
 - ☁️ **天氣**：Open-Meteo 16 天預報（超過範圍時清楚說明）
-- 📤 **輸出**：自動儲存、複製行程、列印／另存 PDF、分享短網址（`#/s/代碼`，不含預算支出、清單與對話；伺服器連不上時改用不需要伺服器的長網址）
+- 📤 **輸出**：自動儲存、複製行程、列印／另存 PDF、分享短網址（`#/s/代碼`，不含預算支出、清單與對話；訪客或伺服器連不上時，改用不需要伺服器的長網址）
 
 ### 其他
 - 🌙 深色模式、RWD（桌機三欄／平板／手機分頁＋底部導覽）、鍵盤操作與螢幕閱讀器標示
@@ -118,6 +118,7 @@
 │   ├── auth.ts          # 驗證 Firebase ID Token（Google 登入）
 │   ├── users.ts         # 會員資料：收藏、行程、第一次登入的資料合併
 │   ├── shares.ts        # 分享行程的短網址
+│   ├── placePhotos.ts   # 行程照片：批次查維基縮圖與快取
 │   ├── embeddings.ts    # Gemini Embedding（逾時、重試、查詢快取）
 │   ├── keywordSearch.ts # 關鍵字檢索 BM25（Embedding 失敗時的備援）
 │   ├── shutdown.ts      # 部署或重啟時，等 AI 請求完成並結算後才關閉
@@ -390,13 +391,13 @@ npm run dev:frontend # 終端機 3：前端
 | `POST` | `/api/reverse-geocode` | 座標 → 地名（在行程地圖上點選地點時使用；OpenStreetMap Nominatim） |
 | `GET` | `/api/config` | 前端設定（Firebase 網頁設定，不含密鑰） |
 | `GET` | `/api/access` | 目前的等級、權限與今日 AI 使用次數（可帶也可不帶登入 token） |
-| `POST` | `/api/shares` | 建立分享行程的短網址，回傳 `{ id }`；同一個人分享同樣的內容會得到同一個代碼 |
 | `GET` | `/api/shares/:id` | 讀取分享的行程（不用登入） |
 | `GET` | `/api/me` 🔐 | 取得會員的所有資料（第一次呼叫時建立會員文件） |
 | `POST` | `/api/me/import` 🔐 | 第一次登入：合併瀏覽器中的訪客資料 |
 | `PUT` | `/api/me/state` 🔐 | 更新收藏、收藏清單、最近瀏覽、偏好、比較清單 |
 | `PUT` | `/api/me/trips/:id` 🔐 | 新增或更新行程 |
 | `DELETE` | `/api/me/trips/:id` 🔐 | 刪除行程 |
+| `POST` | `/api/me/shares` 🔐 | 分享行程：存一份並回傳短網址的代碼 `{ id }`；同樣的內容會得到同一個代碼 |
 | `PUT` | `/api/me/profile` 🔐 | 修改暱稱（`{ nickname: string | null }`，最多 30 字） |
 | `DELETE` | `/api/me` 🔐 | 刪除自己的所有雲端資料（保留帳號） |
 | `DELETE` | `/api/me/account` 🔐 | 刪除帳號：雲端資料＋Firebase 登入帳號 |
@@ -472,7 +473,7 @@ Firestore 是文件資料庫：「集合（collection）」相當於資料表，
 | `settings` | 網站設定；`settings/tiers` 是等級權限 | 設定名稱 | 管理後台 |
 | `usage` | 一個人一天的 AI 使用次數；`日期_global` 是全站合計 | `日期_u_uid`、`日期_g_IP雜湊`、`日期_global` | `/api/plan`、`/api/chat` |
 | `auditLogs` | 一次管理操作 | 自動產生 | 管理 API |
-| `shares` | 一份分享出去的行程 | 短網址的代碼（10 個字，猜不到） | `POST /api/shares` |
+| `shares` | 一份分享出去的行程 | 短網址的代碼（10 個字，猜不到） | `POST /api/me/shares` |
 
 `chats` 是舊版的問答紀錄，現在不再寫入，用 `npm run purge:chats` 清除。
 

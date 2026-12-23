@@ -2,7 +2,7 @@ import { OWNER_EMAIL } from "../support/env.js";
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { getAuth } from "firebase-admin/auth";
-import { today } from "../../backend/access.js";
+import { getPolicies, savePolicies, today } from "../../backend/access.js";
 import { globalUsageToday, reserve } from "../../backend/aiBudget.js";
 import { config } from "../../backend/config.js";
 import { db } from "../../backend/firebase.js";
@@ -153,14 +153,19 @@ test("分享行程：短網址不用登入就能看，只含行程；清除資�
   const u = await login("share@example.com");
   const plan = { destination: "京都", duration: 1, days: [{ day: 1, activities: [{ id: "a1", name: "清水寺", note: "早點去" }] }] };
   const body = { name: "京都一日", startDate: null, travelers: 2, plan, budget: { total: 99999 }, messages: [{ role: "user", content: "祕密" }] };
-  const share = (token?: string, extra = {}) => s.call("POST", "/api/shares", { token, body: { ...body, ...extra } });
+  const share = (token?: string, extra = {}) => s.call("POST", "/api/me/shares", { token, body: { ...body, ...extra } });
 
-  assert.equal((await share()).data.code, "feature_disabled", "預設訪客不能分享");
+  assert.equal((await share()).status, 401, "要登入才能存到伺服器");
   assert.equal((await share(u.token, { plan: null })).status, 400);
   const r = await share(u.token);
   assert.equal(r.status, 201);
   assert.equal((await share(u.token)).data.id, r.data.id, "同樣的內容是同一個網址");
   assert.notEqual((await share(u.token, { name: "改過的行程" })).data.id, r.data.id);
+
+  const policies = await getPolicies();
+  await savePolicies({ ...policies, normal: { ...policies.normal, features: { ...policies.normal.features, share: false } } }, "test");
+  assert.equal((await share(u.token)).data.code, "feature_disabled", "後台關閉分享後，直接呼叫 API 也不行");
+  await savePolicies(policies, "test");
 
   const open = await s.call("GET", `/api/shares/${r.data.id}`);
   assert.equal(open.status, 200);

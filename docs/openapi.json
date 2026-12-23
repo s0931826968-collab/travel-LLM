@@ -1414,406 +1414,6 @@
         }
       }
     },
-    "/api/shares": {
-      "post": {
-        "summary": "建立分享行程的短網址；同一個人分享同樣的內容會得到同一個代碼",
-        "description": "可不登入（當作訪客）。",
-        "tags": [
-          "公開"
-        ],
-        "security": [
-          {},
-          {
-            "firebase": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "name": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 80
-                  },
-                  "startDate": {
-                    "default": null,
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "maxLength": 10
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "travelers": {
-                    "default": 2,
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 50
-                  },
-                  "plan": {
-                    "type": "object",
-                    "properties": {
-                      "destination": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 200
-                      },
-                      "destinationId": {
-                        "default": null,
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "maxLength": 100
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "duration": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": 30
-                      },
-                      "travelers": {
-                        "default": 1,
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": 50
-                      },
-                      "startDate": {
-                        "default": null,
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "maxLength": 20
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "currency": {
-                        "default": "TWD",
-                        "type": "string",
-                        "const": "TWD"
-                      },
-                      "estimatedBudget": {
-                        "default": null,
-                        "anyOf": [
-                          {
-                            "type": "number",
-                            "minimum": 0
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "summary": {
-                        "default": "",
-                        "type": "string",
-                        "maxLength": 1000
-                      },
-                      "tips": {
-                        "default": [],
-                        "maxItems": 10,
-                        "type": "array",
-                        "items": {
-                          "type": "string",
-                          "maxLength": 200
-                        }
-                      },
-                      "days": {
-                        "minItems": 1,
-                        "maxItems": 60,
-                        "type": "array",
-                        "items": {
-                          "type": "object",
-                          "properties": {
-                            "day": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "maximum": 9007199254740991
-                            },
-                            "title": {
-                              "default": "",
-                              "type": "string",
-                              "maxLength": 60
-                            },
-                            "activities": {
-                              "default": [],
-                              "maxItems": 40,
-                              "type": "array",
-                              "items": {
-                                "type": "object",
-                                "properties": {
-                                  "id": {
-                                    "type": "string",
-                                    "maxLength": 100
-                                  },
-                                  "placeId": {
-                                    "default": null,
-                                    "anyOf": [
-                                      {
-                                        "type": "string",
-                                        "maxLength": 100
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
-                                  },
-                                  "kind": {
-                                    "default": "sight",
-                                    "type": "string",
-                                    "enum": [
-                                      "sight",
-                                      "food",
-                                      "hotel",
-                                      "shopping",
-                                      "transport",
-                                      "other"
-                                    ]
-                                  },
-                                  "time": {
-                                    "default": null,
-                                    "anyOf": [
-                                      {
-                                        "type": "string",
-                                        "pattern": "^\\d{1,2}:\\d{2}$"
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
-                                  },
-                                  "name": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "maxLength": 80
-                                  },
-                                  "description": {
-                                    "default": "",
-                                    "type": "string",
-                                    "maxLength": 400
-                                  },
-                                  "dish": {
-                                    "default": null,
-                                    "anyOf": [
-                                      {
-                                        "type": "string",
-                                        "maxLength": 40
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
-                                  },
-                                  "durationMinutes": {
-                                    "default": null,
-                                    "anyOf": [
-                                      {
-                                        "type": "integer",
-                                        "minimum": 0,
-                                        "maximum": 1440
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
-                                  },
-                                  "estimatedCost": {
-                                    "default": null,
-                                    "anyOf": [
-                                      {
-                                        "type": "number",
-                                        "minimum": 0,
-                                        "maximum": 1000000
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
-                                  },
-                                  "transport": {
-                                    "default": null,
-                                    "anyOf": [
-                                      {
-                                        "type": "string",
-                                        "maxLength": 40
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
-                                  },
-                                  "transportMinutes": {
-                                    "default": null,
-                                    "anyOf": [
-                                      {
-                                        "type": "integer",
-                                        "minimum": 0,
-                                        "maximum": 1440
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
-                                  },
-                                  "latitude": {
-                                    "default": null,
-                                    "anyOf": [
-                                      {
-                                        "type": "number",
-                                        "minimum": -90,
-                                        "maximum": 90
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
-                                  },
-                                  "longitude": {
-                                    "default": null,
-                                    "anyOf": [
-                                      {
-                                        "type": "number",
-                                        "minimum": -180,
-                                        "maximum": 180
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
-                                  },
-                                  "geoSource": {
-                                    "default": null,
-                                    "anyOf": [
-                                      {
-                                        "type": "string",
-                                        "maxLength": 300
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
-                                  },
-                                  "imageUrl": {
-                                    "default": null,
-                                    "anyOf": [
-                                      {
-                                        "type": "string",
-                                        "maxLength": 2000
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
-                                  },
-                                  "note": {
-                                    "default": "",
-                                    "type": "string",
-                                    "maxLength": 500
-                                  }
-                                },
-                                "required": [
-                                  "name"
-                                ]
-                              }
-                            }
-                          },
-                          "required": [
-                            "day"
-                          ]
-                        }
-                      }
-                    },
-                    "required": [
-                      "destination",
-                      "duration",
-                      "days"
-                    ]
-                  }
-                },
-                "required": [
-                  "name",
-                  "plan"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "成功",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "id"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "資料格式錯誤",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "未登入或登入已過期",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "沒有權限，或功能已關閉",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "超過每分鐘、個人每日（code: quota）或全站每日（code: global_quota）上限",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/shares/{id}": {
       "get": {
         "summary": "讀取分享的行程",
@@ -2947,6 +2547,405 @@
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "未登入或登入已過期",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "沒有權限，或功能已關閉",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "超過每分鐘、個人每日（code: quota）或全站每日（code: global_quota）上限",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/shares": {
+      "post": {
+        "summary": "分享行程：建立短網址的代碼；同樣的內容會得到同一個代碼",
+        "description": "需要登入。",
+        "tags": [
+          "會員"
+        ],
+        "security": [
+          {
+            "firebase": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "startDate": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 10
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "travelers": {
+                    "default": 2,
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 50
+                  },
+                  "plan": {
+                    "type": "object",
+                    "properties": {
+                      "destination": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "destinationId": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "duration": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 30
+                      },
+                      "travelers": {
+                        "default": 1,
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 50
+                      },
+                      "startDate": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 20
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "currency": {
+                        "default": "TWD",
+                        "type": "string",
+                        "const": "TWD"
+                      },
+                      "estimatedBudget": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "summary": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 1000
+                      },
+                      "tips": {
+                        "default": [],
+                        "maxItems": 10,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 200
+                        }
+                      },
+                      "days": {
+                        "minItems": 1,
+                        "maxItems": 60,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "day": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            },
+                            "title": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 60
+                            },
+                            "activities": {
+                              "default": [],
+                              "maxItems": 40,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "maxLength": 100
+                                  },
+                                  "placeId": {
+                                    "default": null,
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "maxLength": 100
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "kind": {
+                                    "default": "sight",
+                                    "type": "string",
+                                    "enum": [
+                                      "sight",
+                                      "food",
+                                      "hotel",
+                                      "shopping",
+                                      "transport",
+                                      "other"
+                                    ]
+                                  },
+                                  "time": {
+                                    "default": null,
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "pattern": "^\\d{1,2}:\\d{2}$"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 80
+                                  },
+                                  "description": {
+                                    "default": "",
+                                    "type": "string",
+                                    "maxLength": 400
+                                  },
+                                  "dish": {
+                                    "default": null,
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "maxLength": 40
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "durationMinutes": {
+                                    "default": null,
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 1440
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "estimatedCost": {
+                                    "default": null,
+                                    "anyOf": [
+                                      {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1000000
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "transport": {
+                                    "default": null,
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "maxLength": 40
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "transportMinutes": {
+                                    "default": null,
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 1440
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "latitude": {
+                                    "default": null,
+                                    "anyOf": [
+                                      {
+                                        "type": "number",
+                                        "minimum": -90,
+                                        "maximum": 90
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "longitude": {
+                                    "default": null,
+                                    "anyOf": [
+                                      {
+                                        "type": "number",
+                                        "minimum": -180,
+                                        "maximum": 180
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "geoSource": {
+                                    "default": null,
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "maxLength": 300
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "imageUrl": {
+                                    "default": null,
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "maxLength": 2000
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "note": {
+                                    "default": "",
+                                    "type": "string",
+                                    "maxLength": 500
+                                  }
+                                },
+                                "required": [
+                                  "name"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "day"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "destination",
+                      "duration",
+                      "days"
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "plan"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "資料格式錯誤",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
               }
             }
           },
