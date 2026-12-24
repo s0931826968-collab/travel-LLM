@@ -1,6 +1,9 @@
 /**
- * 行程分享連結：把行程壓縮後放在網址的 # 後面。
- * 資料不會上傳到伺服器；連結只包含行程內容，不包含預算支出、行李清單與聊天紀錄。
+ * 行程分享連結，有兩種：
+ *  - 短網址 #/s/{代碼}：行程存在伺服器（backend/shares.ts），會員分享時用這種
+ *  - 長網址 #/share/{壓縮後的行程}：整份行程放在網址的 # 後面，不需要伺服器。
+ *    訪客或伺服器連不上時用它；以前分享出去的連結也是這種，要一直能打開
+ * 兩種都只包含行程內容，不包含預算支出、行李清單與聊天紀錄。
  */
 const toB64Url = (bytes) => {
   let bin = "";
@@ -33,11 +36,20 @@ export async function decodeTrip(code) {
   return data;
 }
 
-export async function shareUrl(trip) {
-  return `${location.origin}${location.pathname}#/share/${await encodeTrip(trip)}`;
+const baseUrl = () => `${location.origin}${location.pathname}`;
+export const shortShareUrl = (id) => `${baseUrl()}#/s/${id}`;
+export const longShareUrl = async (trip) => `${baseUrl()}#/share/${await encodeTrip(trip)}`;
+
+export async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
-/** 使用系統分享，不支援時複製到剪貼簿；回傳 "shared" | "copied" | "failed" */
+/** 使用系統分享，不支援時複製到剪貼簿；回傳 "shared" | "cancelled" | "copied" | "failed" */
 export async function shareOrCopy({ title, text, url }) {
   if (navigator.share) {
     try {
@@ -47,10 +59,5 @@ export async function shareOrCopy({ title, text, url }) {
       if (err?.name === "AbortError") return "cancelled";
     }
   }
-  try {
-    await navigator.clipboard.writeText(url);
-    return "copied";
-  } catch {
-    return "failed";
-  }
+  return (await copyText(url)) ? "copied" : "failed";
 }

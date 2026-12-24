@@ -85,6 +85,8 @@ export const api = {
   saveTrip: (trip) => authed(`/api/me/trips/${encodeURIComponent(trip.id)}`, json("PUT", trip)),
   deleteTrip: (id) => authed(`/api/me/trips/${encodeURIComponent(id)}`, { method: "DELETE" }),
   deleteMe: () => authed("/api/me", { method: "DELETE" }),
+  /** 分享行程：存到伺服器，回傳短網址的代碼 { id } */
+  createShare: (trip, signal) => authed("/api/me/shares", { ...json("POST", trip), signal }),
   updateProfile: (body) => authed("/api/me/profile", json("PUT", body)),
   deleteAccount: () => authed("/api/me/account", { method: "DELETE" }),
   /* ---- 管理後台（需管理員權限） ---- */
@@ -146,6 +148,8 @@ export const api = {
     }
   },
   placePhotos: (names) => request("/api/place-photos", json("POST", { names })),
+  /** 用短網址的代碼讀取分享的行程（不用登入） */
+  share: (id) => request(`/api/shares/${encodeURIComponent(id)}`),
   geocode(query, near) {
     return request("/api/geocode", { method: "POST", body: JSON.stringify({ query, near }) }).then((r) => r.result);
   },

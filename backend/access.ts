@@ -20,7 +20,7 @@ export const TIERS = ["guest", "normal", "vip"] as const;
 export type Tier = (typeof TIERS)[number];
 export const TIER_LABELS: Record<Tier, string> = { guest: "訪客", normal: "一般會員", vip: "VIP 會員" };
 
-/** 可開關的功能（plan、chat 由後端強制；pdf、share 在前端隱藏或停用按鈕） */
+/** 可開關的功能（plan、chat、share 由後端強制；pdf 在前端隱藏或停用按鈕） */
 export const FEATURES = ["plan", "chat", "pdf", "share"] as const;
 export type Feature = (typeof FEATURES)[number];
 export const FEATURE_LABELS: Record<Feature, string> = { plan: "AI 行程規劃", chat: "AI 旅遊問答", pdf: "匯出 PDF／列印", share: "分享行程連結" };
@@ -123,8 +123,11 @@ export async function refund(key: string) {
 }
 
 /** 刪除帳號時一併刪除該會員的使用紀錄 */
-export async function deleteUsageOf(uid: string) {
-  const snap = await db.collection(COLLECTIONS.usage).where("uid", "==", uid).get();
+export const deleteUsageOf = (uid: string) => deleteByUid(COLLECTIONS.usage, uid);
+
+/** 刪除某個集合中 uid 欄位是這位會員的所有文件 */
+export async function deleteByUid(collection: string, uid: string) {
+  const snap = await db.collection(collection).where("uid", "==", uid).select().get();
   for (let i = 0; i < snap.docs.length; i += 400) {
     const batch = db.batch();
     for (const d of snap.docs.slice(i, i + 400)) batch.delete(d.ref);

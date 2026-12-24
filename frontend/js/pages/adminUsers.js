@@ -13,7 +13,7 @@ const FEATURES = [
   { id: "plan", label: "AI 行程規劃", note: "後端限制" },
   { id: "chat", label: "AI 旅遊問答", note: "後端限制" },
   { id: "pdf", label: "匯出 PDF／列印", note: "網頁上停用按鈕與列印" },
-  { id: "share", label: "分享行程連結", note: "網頁上停用按鈕" },
+  { id: "share", label: "分享行程連結", note: "後端限制" },
 ];
 const dateTime = (ms) => (ms ? new Intl.DateTimeFormat("zh-TW", { dateStyle: "medium", timeStyle: "short" }).format(new Date(ms)) : "—");
 
@@ -201,7 +201,7 @@ export function TiersPanel() {
             h("th", { scope: "row" }, f.label, h("div", { class: "xs muted", style: { fontWeight: 400 } }, f.note)),
             tiers.map((t) => h("td", null, h("label", { class: "checkbox" }, h("input", { type: "checkbox", checked: draft[t].features[f.id], "aria-label": `${TIER_LABEL[t]}：${f.label}`, onChange: (e) => { draft[t].features[f.id] = e.target.checked; draw(); } }), draft[t].features[f.id] ? "開放" : "關閉"))))),
         ))),
-      h("p", { class: "xs muted" }, "「匯出 PDF」與「分享行程」是在網頁上停用按鈕與列印，無法阻止使用者自行截圖。"),
+      h("p", { class: "xs muted" }, "「匯出 PDF」是在網頁上停用按鈕與列印，無法阻止使用者自行截圖。"),
       h("div", { class: "admin-save-bar" },
         dirty ? h("span", { class: "small", style: { color: "var(--color-warning)" } }, "有尚未儲存的變更") : h("span", { class: "small muted" }, "已儲存"),
         h("button", { class: "btn", type: "button", disabled: !dirty, onClick: () => { draft = structuredClone(saved); draw(); } }, "復原"),

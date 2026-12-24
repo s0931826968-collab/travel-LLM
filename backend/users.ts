@@ -12,6 +12,7 @@ import { deleteUsageOf } from "./access.js";
 import { COLLECTIONS } from "./config.js";
 import { db } from "./firebase.js";
 import { childLogger } from "./logger.js";
+import { deleteSharesOf } from "./shares.js";
 
 const log = childLogger("users");
 const users = () => db.collection(COLLECTIONS.users);
@@ -117,22 +118,22 @@ export async function updateProfile(uid: string, input: ProfileInput) {
 }
 
 /**
- * 刪除帳號：雲端資料（行程、對話、收藏）、AI 使用紀錄與 Firebase 登入帳號。
+ * 刪除帳號：雲端資料（行程、對話、收藏、分享連結）、AI 使用紀錄與 Firebase 登入帳號。
  * 登入帳號最後才刪，中途失敗時使用者還能登入重試。
  */
 export async function deleteAccount(uid: string) {
   await db.recursiveDelete(users().doc(uid));
-  await deleteUsageOf(uid);
+  await Promise.all([deleteUsageOf(uid), deleteSharesOf(uid)]);
   await getAuth().deleteUser(uid);
   // 刪除途中，其他分頁已通過驗證的請求可能剛好又寫入資料，再清一次
-  await db.recursiveDelete(users().doc(uid));
+  await Promise.all([db.recursiveDelete(users().doc(uid)), deleteSharesOf(uid)]);
   log.info({ uid }, "Account deleted");
 }
 
 /** 刪除該會員在雲端的所有資料；帳號還在，所以保留等級與管理員設定（那是網站的設定，不是使用者的資料） */
 export async function deleteUserData(uid: string) {
   const { tier, isAdmin, createdAt } = (await users().doc(uid).get()).data() ?? {};
-  await db.recursiveDelete(users().doc(uid));
+  await Promise.all([db.recursiveDelete(users().doc(uid)), deleteSharesOf(uid)]);
   if (tier || isAdmin) {
     await users().doc(uid).set(Object.fromEntries(Object.entries({ tier, isAdmin, createdAt }).filter(([, v]) => v !== undefined)));
   }

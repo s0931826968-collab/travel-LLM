@@ -350,6 +350,18 @@
   .detail-side { position: static; }
 }
 
+/* 分享的行程：桌機左右並排；手機單欄，地圖放在行程上面 */
+.share-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding-bottom: var(--sp-6); }
+.share-layout .detail-side { top: calc(var(--nav-h) + 16px); }
+.share-layout .detail-map { height: min(70vh, 600px); }
+.share-layout .map-legend { position: static; max-width: none; box-shadow: none; padding: 0; background: none; }
+.share-layout .day-tabs { top: var(--nav-h); margin-top: 0; }
+@media (max-width: 1023px) {
+  .share-layout { grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); }
+  .share-layout .detail-side { order: -1; }
+  .share-layout .detail-map { height: clamp(220px, 38vh, 340px); }
+}
+
 /* Weather */
 .weather { display: grid; gap: var(--sp-3); }
 .weather-now { display: flex; align-items: center; gap: var(--sp-3); }

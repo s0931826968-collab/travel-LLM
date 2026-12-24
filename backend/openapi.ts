@@ -8,7 +8,7 @@ import { CreateBody, FeaturedBody, ImportBody, LookupBody, AutoLookupBody, SaveB
 import { DeleteBody, UpdateBody } from "./adminUsers.js";
 import { PoliciesSchema } from "./access.js";
 import { DestinationSchema } from "../shared/destinationSchema.js";
-import { ChatRequest, PhotoRequest, GeocodeRequest, ImportRequest, PlanRequestSchema, ReverseRequest } from "./requests.js";
+import { ChatRequest, PhotoRequest, GeocodeRequest, ImportRequest, PlanRequestSchema, ReverseRequest, ShareRequest } from "./requests.js";
 import { ProfileSchema, StateSchema, TripSchema } from "./users.js";
 
 type Auth = "public" | "optional" | "user" | "admin" | "owner";
@@ -39,12 +39,14 @@ export const OPERATIONS: Op[] = [
   { method: "post", path: "/api/place-photos", summary: "批次查詢地點實景縮圖與授權", auth: "public", body: PhotoRequest, errors: [400, 429, 502] },
   { method: "post", path: "/api/geocode", summary: "地點名稱 → 座標", auth: "public", body: GeocodeRequest, errors: [400, 429, 502] },
   { method: "post", path: "/api/reverse-geocode", summary: "座標 → 地名", auth: "public", body: ReverseRequest, errors: [400, 429, 502] },
+  { method: "get", path: "/api/shares/{id}", summary: "讀取分享的行程", auth: "public", errors: [404, 429], ok: { schema: ShareRequest } },
   { method: "get", path: "/api/me", summary: "會員的所有資料", auth: "user" },
   { method: "delete", path: "/api/me", summary: "刪除雲端資料，保留帳號", auth: "user" },
   { method: "post", path: "/api/me/import", summary: "第一次登入時合併瀏覽器中的資料", auth: "user", body: ImportRequest, errors: [400] },
   { method: "put", path: "/api/me/state", summary: "更新收藏、清單、偏好等（可只傳部分欄位）", auth: "user", body: StateSchema.partial(), errors: [400] },
   { method: "put", path: "/api/me/trips/{id}", summary: "儲存一個行程（包含規劃對話）", auth: "user", body: TripSchema, errors: [400] },
   { method: "delete", path: "/api/me/trips/{id}", summary: "刪除一個行程（包含規劃對話）", auth: "user" },
+  { method: "post", path: "/api/me/shares", summary: "分享行程：建立短網址的代碼；同樣的內容會得到同一個代碼", auth: "user", body: ShareRequest, errors: [400], ok: { status: 201, schema: z.object({ id: z.string() }) } },
   { method: "put", path: "/api/me/profile", summary: "修改暱稱", auth: "user", body: ProfileSchema, errors: [400] },
   { method: "delete", path: "/api/me/account", summary: "刪除帳號、所有雲端資料與使用紀錄", auth: "user" },
   { method: "get", path: "/api/admin/destinations", summary: "景點列表（含查詢設定）", auth: "admin" },

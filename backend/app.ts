@@ -7,13 +7,12 @@ import { z } from "zod";
 import { COLLECTIONS, config } from "./config.js";
 import { db } from "./firebase.js";
 import { createAdminRouter } from "./admin.js";
-import { FEATURE_LABELS, TIER_LABELS, consume, getPolicies, logDenied, refund, usageKey, usageToday } from "./access.js";
+import { FEATURE_LABELS, TIER_LABELS, consume, getPolicies, logDenied, refund, usageKey, usageToday, type Feature, type Tier } from "./access.js";
 import { reserve, type AiKind, type AiUsage } from "./aiBudget.js";
 import { adminRole, isAdmin, maybeUserOf, optionalUser, requireUser, tierOf, userOf, type AuthUser } from "./auth.js";
 import { scheduleCatalogPublish } from "./catalogPublish.js";
 import { aiErrorMessage } from "./errors.js";
-import { DISHES } from "../shared/dishes.js";
-import { wikiImages } from "./sources.js";
+import { placePhotos } from "./placePhotos.js";
 import { geocode, reverseGeocode } from "./geocode.js";
 import { streamAnswer } from "./llm.js";
 import { logger } from "./logger.js";
@@ -25,8 +24,9 @@ import { generatePlan, planInputTooLarge } from "./plan.js";
 import { rateLimit } from "./rateLimit.js";
 import { RESTARTING_MESSAGE, aiDrain } from "./shutdown.js";
 import { createStaleCache } from "./staleCache.js";
-import { ChatRequest, PhotoRequest, GeocodeRequest, ImportRequest, PlanRequestSchema, ReverseRequest } from "./requests.js";
+import { ChatRequest, PhotoRequest, GeocodeRequest, ImportRequest, PlanRequestSchema, ReverseRequest, ShareRequest } from "./requests.js";
 import { corsMiddleware, securityMiddleware } from "./security.js";
+import { createShare, getShare } from "./shares.js";
 import { ProfileSchema, StateSchema, TripSchema, deleteAccount, deleteTrip, deleteUserData, importLocal, loadUser, saveState, saveTrip, updateProfile, type AccountInfo } from "./users.js";
 import { getDestination, listDestinations, retrievalQuery, retrieve, type PublicDestination } from "./rag.js";
 
@@ -46,7 +46,8 @@ app.use(
       return id;
     },
     serializers: {
-      req: (req) => ({ id: req.id, method: req.method, url: req.url }),
+      // 分享代碼等於打開行程的鑰匙，不寫進 log
+      req: (req) => ({ id: req.id, method: req.method, url: req.url?.replace(/^(\/api\/shares\/).+/, "$1…") }),
       res: (res) => ({ statusCode: res.statusCode }),
     },
     customLogLevel: (_req, res, err) =>
@@ -87,6 +88,15 @@ const geoLimiter = rateLimit({ windowMs: 60_000, max: 120 });
 const userLimiter = rateLimit({ windowMs: 60_000, max: 240 });
 const adminLimiter = rateLimit({ windowMs: 60_000, max: 120 });
 
+/** 這個等級不能使用的功能：回 403 並說明原因 */
+function denyFeature(res: Response, feature: Feature, tier: Tier) {
+  logDenied("feature", { feature, tier, uid: maybeUserOf(res)?.uid });
+  res.status(403).json({
+    code: "feature_disabled",
+    error: tier === "guest" ? `訪客無法使用「${FEATURE_LABELS[feature]}」，請先登入` : `${TIER_LABELS[tier]}無法使用「${FEATURE_LABELS[feature]}」`,
+  });
+}
+
 /** AI 執行時回報用量；沒有回報代表還沒送出，不扣額度 */
 interface AiRun {
   usage: AiUsage | null;
@@ -109,14 +119,7 @@ async function executeAi(kind: AiKind, req: Request, res: Response, work: (run: 
   const u = maybeUserOf(res);
   const [tier, policies, admin] = await Promise.all([tierOf(u), getPolicies(), isAdmin(u)]);
   const policy = policies[tier];
-  if (!admin && !policy.features[kind]) {
-    logDenied("feature", { feature: kind, tier, uid: u?.uid });
-    res.status(403).json({
-      code: "feature_disabled",
-      error: tier === "guest" ? `訪客無法使用「${FEATURE_LABELS[kind]}」，請先登入` : `${TIER_LABELS[tier]}無法使用「${FEATURE_LABELS[kind]}」`,
-    });
-    return;
-  }
+  if (!admin && !policy.features[kind]) return denyFeature(res, kind, tier);
 
   const key = usageKey(u?.uid ?? null, req.ip);
   const limit = admin ? null : policy.aiPerDay;
@@ -342,9 +345,9 @@ app.post("/api/place-photos", photoLimiter, async (req, res) => {
   const parsed = PhotoRequest.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "地點名稱格式錯誤" });
   try {
-    const photos = await wikiImages([...new Set(parsed.data.names)], "zh", true, DISHES);
-    return res.json(Object.fromEntries(photos));
-  } catch {
+    return res.json(await placePhotos([...new Set(parsed.data.names)]));
+  } catch (err) {
+    req.log.warn({ err }, "Place photos failed");
     return res.status(502).json({ error: "暫時無法取得照片" });
   }
 });
@@ -380,6 +383,21 @@ app.post("/api/reverse-geocode", geoLimiter, async (req, res) => {
   }
 });
 
+
+/** 讀取分享的行程（不用登入；建立短網址是 POST /api/me/shares） */
+const shareReadLimiter = rateLimit({ windowMs: 60_000, max: 120 });
+app.get("/api/shares/:id", shareReadLimiter, async (req, res, next) => {
+  try {
+    const trip = await getShare(String(req.params.id));
+    if (!trip) {
+      res.status(404).json({ error: "這個分享連結不存在，或已經過期" });
+      return;
+    }
+    res.json(trip);
+  } catch (err) {
+    next(err);
+  }
+});
 
 /* ------------------------------------------------------------------ */
 /* 前端設定與會員資料（Google 登入）                                     */
@@ -465,6 +483,21 @@ app.delete("/api/me/trips/:id", async (req, res, next) => {
   try {
     await deleteTrip(userOf(res).uid, String(req.params.id));
     res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/** 分享行程：建立短網址，回傳 { id }，前端組成 #/s/{id}。同樣的內容會得到同一個代碼 */
+const shareLimiter = rateLimit({ windowMs: 60_000, max: 20 });
+app.post("/api/me/shares", shareLimiter, async (req, res, next) => {
+  const parsed = ShareRequest.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "行程資料格式錯誤", issues: parsed.error.issues.slice(0, 5) });
+  try {
+    const u = userOf(res);
+    const [tier, policies, admin] = await Promise.all([tierOf(u), getPolicies(), isAdmin(u)]);
+    if (!admin && !policies[tier].features.share) return denyFeature(res, "share", tier);
+    res.status(201).json({ id: await createShare(u.uid, parsed.data) });
   } catch (err) {
     next(err);
   }

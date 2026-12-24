@@ -4,6 +4,9 @@ import { haversineKm } from "../lib/format.js";
 import { isSamePlace } from "../lib/trip.js";
 import { dishOf, isDish } from "../../../shared/dishes.js";
 
+const RETRY_MS = 15_000;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
 // 每個時間軸共用查詢結果，重新排序或定位時不重複請求。
 export function createActivityPhotos(lookup = api.placePhotos) {
   const cache = new Map();
@@ -13,7 +16,8 @@ export function createActivityPhotos(lookup = api.placePhotos) {
     const names = [...pending.keys()];
     for (let i = 0; i < names.length; i += 12) {
       const batch = names.slice(i, i + 12);
-      const result = lookup(batch).catch(() => {
+      // 失敗多半是維基暫時忙碌：等一下再試一次。等待期間重新排版也共用這次查詢，不會一直重送
+      const result = lookup(batch).catch(() => wait(RETRY_MS).then(() => lookup(batch))).catch(() => {
         for (const name of batch) cache.delete(name);
         return {};
       });
