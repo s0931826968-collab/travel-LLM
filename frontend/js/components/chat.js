@@ -5,6 +5,7 @@ import { confirmDialog } from "../core/modal.js";
 import { uid } from "../core/store.js";
 import { toast } from "../core/toast.js";
 import { renderMarkdown } from "../lib/markdown.js";
+import { renderChatSources } from "../lib/chatSources.js";
 import { aiRemaining, can, lockedReason, onAccess } from "../core/access.js";
 import { FEATURE_LABELS, allow } from "./featureGate.js";
 
@@ -168,9 +169,7 @@ export function AIChat(container, opts) {
         "div",
         { class: "msg-col" },
         bubble,
-        m.sources?.length
-          ? h("div", { class: "chat-sources" }, h("span", { class: "src db" }, translateUi("資料庫")), m.sources.map((s) => h("a", { href: `#/destination/${encodeURIComponent(s.id)}` }, s.name)))
-          : null,
+        renderChatSources(m.sources),
         h("div", { class: "msg-meta" }, h("time", { datetime: new Date(m.at).toISOString() }, timeText(m.at)), m.mode === "plan" && !isUser ? h("span", { class: "src ai" }, translateUi("AI 行程")) : null, actions),
       ),
     );

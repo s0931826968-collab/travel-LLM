@@ -1,4 +1,4 @@
-import { translateUi } from "../core/i18n.js";
+import { listSeparator, locale, translateUi } from "../core/i18n.js";
 import { h, icon, mount } from "../core/dom.js";
 import { api } from "../core/api.js";
 import { openModal } from "../core/modal.js";
@@ -151,7 +151,7 @@ export function BudgetCalculator(container, o) {
 
   /** 預算總覽：一行一行加減下來，每個數字都看得出怎麼來的 */
   function overview({ total, actual, remaining, pct, over, warn, est }) {
-    const catList = (obj) => Object.entries(obj).filter(([, v]) => v > 0).sort((x, y) => y[1] - x[1]).map(([id, v]) => `${translateUi(catOf(id).label)} ${money(v)}`).join("、");
+    const catList = (obj) => Object.entries(obj).filter(([, v]) => v > 0).sort((x, y) => y[1] - x[1]).map(([id, v]) => `${translateUi(catOf(id).label)} ${money(v)}`).join(listSeparator);
     const line = (sign, label, value, note, cls = "") =>
       h("li", { class: cls }, h("span", { class: "sign", "aria-hidden": "true" }, sign), h("span", { class: "lbl" }, label, note ? h("span", { class: "xs muted" }, note) : null), h("b", null, value));
     const diff = total != null ? total - est.total : null;
@@ -177,14 +177,14 @@ export function BudgetCalculator(container, o) {
     }).filter((x) => x.value > 0);
     const notes = [
       plan && !est.hasHotel && est.actualByCategory.lodging == null ? translateUi("住宿（行程裡沒有住宿項目，可在上方記錄實際住宿費用）") : null,
-      est.actualByCategory.flight == null ? "機票" : null,
+      est.actualByCategory.flight == null ? translateUi("機票") : null,
       est.unknown ? translateUi("@0@ 個沒有費用估算的地點", [est.unknown]) : null,
     ].filter(Boolean);
     return [
       segs.length ? h("div", { class: "donut-wrap" }, donut(segs, translateUi("花費分布圖")), legend(segs)) : h("p", { class: "muted small" }, plan ? translateUi("目前沒有支出記錄，行程也沒有費用估算。") : translateUi("記錄支出或產生行程後會顯示。")),
-      est.replaced.length ? h("p", { class: "xs muted" }, translateUi("@0@已有實際記錄，改用實際金額，不再加上 AI 估算。", [est.replaced.map((id) => translateUi(catOf(id).label)).join("、")])) : null,
-      plan && est.itemized ? h("p", { class: "xs muted" }, translateUi("AI 估算的算法：行程中每個地點的每人估算費用 × @0@ 人@1@。", [travelers, est.hasHotel ? "（住宿以兩人一房計）" : ""])) : null,
-      notes.length ? h("p", { class: "xs muted" }, translateUi("尚未包含："), notes.join("、"), "。") : null,
+      est.replaced.length ? h("p", { class: "xs muted" }, translateUi("@0@已有實際記錄，改用實際金額，不再加上 AI 估算。", [est.replaced.map((id) => translateUi(catOf(id).label)).join(listSeparator)])) : null,
+      plan && est.itemized ? h("p", { class: "xs muted" }, translateUi("AI 估算的算法：行程中每個地點的每人估算費用 × @0@ 人@1@。", [travelers, est.hasHotel ? translateUi("（住宿以兩人一房計）") : ""])) : null,
+      notes.length ? h("p", { class: "xs muted" }, translateUi("尚未包含："), notes.join(listSeparator), locale === "en" ? "." : "。") : null,
       plan?.estimatedBudget != null
         ? h("p", { class: "xs muted" }, translateUi("參考：AI 產生行程時對整趟旅程的粗估為 @0@，可能已含住宿與交通等沒有逐項列出的費用，且不會隨人數變更重新計算。", [money(plan.estimatedBudget)]))
         : null,
