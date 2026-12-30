@@ -1,4 +1,4 @@
-import { translateUi } from "../core/i18n.js";
+import { englishLabel, translateUi } from "../core/i18n.js";
 import { debounce, h, icon, mount } from "../core/dom.js";
 import { api } from "../core/api.js";
 import { confirmDialog, promptDialog } from "../core/modal.js";
@@ -40,7 +40,7 @@ export async function render(page) {
     const list = s.lists.find((l) => l.id === listFilter);
     if (listFilter !== "all" && !list) listFilter = "all";
     let items = list ? favs.filter((d) => list.ids.includes(d.id)) : favs;
-    if (q) items = items.filter((d) => `${d.name}${d.country}${d.city}${(d.tags ?? []).join("")}`.toLowerCase().includes(q));
+    if (q) items = items.filter((d) => [d.name, d.country, d.city, ...(d.tags ?? [])].flatMap((v) => [v, englishLabel(v)]).join(" ").toLowerCase().includes(q));
     for (const id of [...selected]) if (!favs.some((d) => d.id === id)) selected.delete(id);
 
     mount(

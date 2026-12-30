@@ -1,4 +1,4 @@
-import { translateUi } from "../core/i18n.js";
+import { locale, translateUi } from "../core/i18n.js";
 import { h, icon, img, mount } from "../core/dom.js";
 import { api } from "../core/api.js";
 import { store } from "../core/store.js";
@@ -37,13 +37,13 @@ export async function render(page) {
     const rows = [
       [translateUi("洲別・區域"), (d) => { const p = placeOf(d.country); return p.continent ? `${translateUi(p.continent.label)}・${translateUi(p.region.label)}` : "—"; }],
       [translateUi("國家・城市"), (d) => `${translateUi(d.country)}・${translateUi(d.city)}`],
-      [translateUi("最佳季節"), (d) => d.bestSeason || "—"],
+      [translateUi("最佳季節"), (d) => translateUi(d.bestSeason) || "—"],
       [translateUi("適合月份"), (d) => (d.months?.length ? translateUi("@0@ 月", [[...d.months].sort((a, b) => a - b).join("、")]) : "—")],
       [translateUi("建議天數"), (d) => daysRange(d.days) ?? "—"],
       [translateUi("預算等級"), (d) => (d.budget ? labelOf(BUDGET_LEVELS, d.budget) : "—")],
       [translateUi("旅遊主題"), (d) => (d.categories ?? []).map((c) => labelOf(CATEGORIES, c)).join("、") || "—"],
       [translateUi("適合族群"), (d) => (d.audiences ?? []).map((a) => labelOf(AUDIENCES, a)).join("、") || "—"],
-      [translateUi("特色標籤"), (d) => (d.tags ?? []).join("、") || "—"],
+      [translateUi("特色標籤"), (d) => (d.tags ?? []).map((tag) => translateUi(tag)).join(locale === "en" ? ", " : "、") || "—"],
       [translateUi("必吃美食"), (d) => (d.foods ?? []).join("、") || translateUi("資料庫無資料")],
     ];
     mount(

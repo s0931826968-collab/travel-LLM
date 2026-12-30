@@ -183,7 +183,7 @@ export async function render(page) {
               const n = inC.filter((d) => regionOf(d.country) === rg.id).length;
               return n ? h("a", { class: "chip sm glass", href: `#/explore?continents=${c.id}&regions=${rg.id}` }, `${translateUi(rg.label)} ${n}`) : null;
             })),
-            cover?.image ? h("p", { class: "continent-credit" }, translateUi("照片：@0@｜© @1@（@2@）", [cover.name, cover.image.credit.slice(0, 40), cover.image.license])) : null,
+            cover?.image ? h("p", { class: "continent-credit" }, translateUi("照片：@0@｜© @1@（@2@）", [translateUi(cover.name), cover.image.credit.slice(0, 40), cover.image.license])) : null,
           ),
         );
       }),
@@ -205,7 +205,7 @@ export async function render(page) {
     const show = () => {
       imgs.forEach((el, i) => el.classList.toggle("on", i === idx));
       const d = ordered[idx];
-      heroCredit.replaceChildren(translateUi("照片："), h("a", { href: `#/destination/${encodeURIComponent(d.id)}` }, d.name), "｜© ", d.image.credit.slice(0, 60), "，", h("a", { href: d.image.sourceUrl, target: "_blank", rel: "noopener" }, d.image.license || "Wikimedia Commons"));
+      heroCredit.replaceChildren(translateUi("照片："), h("a", { href: `#/destination/${encodeURIComponent(d.id)}` }, translateUi(d.name)), "｜© ", d.image.credit.slice(0, 60), "，", h("a", { href: d.image.sourceUrl, target: "_blank", rel: "noopener" }, d.image.license || "Wikimedia Commons"));
     };
     requestAnimationFrame(show);
     if (imgs.length > 1 && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -259,10 +259,10 @@ export async function render(page) {
     mount(
       seasonalWrap,
       h("div", { class: "magazine" },
-        h("a", { class: "mag-feature", href: `#/destination/${encodeURIComponent(feature.id)}`, "aria-label": `${feature.name}：${feature.bestSeason}` },
+        h("a", { class: "mag-feature", href: `#/destination/${encodeURIComponent(feature.id)}`, "aria-label": `${translateUi(feature.name)}: ${translateUi(feature.bestSeason)}` },
           img({ src: feature.image?.url, alt: "", fallbackText: translateUi(feature.name), fallbackIcon: "mountain" }),
           h("div", { class: "mag-body" },
-            h("span", { class: "tag", style: { justifySelf: "start" } }, translateUi("最佳季節：@0@", [feature.bestSeason])),
+            h("span", { class: "tag", style: { justifySelf: "start" } }, translateUi("最佳季節：@0@", [translateUi(feature.bestSeason)])),
             h("h3", null, translateUi(feature.name)),
             h("p", null, feature.description),
             h("span", { class: "small", style: { color: "rgba(255,255,255,.85)" } }, [feature.days ? translateUi("建議 @0@", [daysRange(feature.days)]) : "", feature.image ? translateUi("照片 © @0@（@1@）", [feature.image.credit.slice(0, 40), feature.image.license]) : ""].filter(Boolean).join("｜")),
@@ -272,7 +272,7 @@ export async function render(page) {
           rest.slice(0, 4).map((d) =>
             h("a", { class: "mag-item", href: `#/destination/${encodeURIComponent(d.id)}` },
               h("div", { class: "thumb" }, img({ src: d.image?.url, alt: "", fallbackText: translateUi(d.name), fallbackIcon: "mountain" })),
-              h("div", null, h("span", { class: "xs muted" }, `${translateUi(d.country)}・${translateUi(d.city)}`), h("h4", null, translateUi(d.name)), h("p", { class: "small" }, d.bestSeason)),
+              h("div", null, h("span", { class: "xs muted" }, `${translateUi(d.country)}・${translateUi(d.city)}`), h("h4", null, translateUi(d.name)), h("p", { class: "small" }, translateUi(d.bestSeason))),
             ),
           ),
           rest.length === 0 ? h("p", { class: "muted small" }, translateUi("本月推薦就是它了！")) : null,

@@ -6,6 +6,7 @@ import { h, icon } from "../core/dom.js";
 import { openModal } from "../core/modal.js";
 import { toast } from "../core/toast.js";
 import { copyText, longShareUrl, shareOrCopy, shareablePayload, shortShareUrl } from "../lib/share.js";
+import { displayTripTitle } from "../lib/tripTitle.js";
 import { allow } from "./featureGate.js";
 
 const TIMEOUT_MS = 90_000; // 後端休眠時要等它啟動
@@ -26,7 +27,7 @@ export async function shareTrip(trip) {
     closeNotice?.();
     closeNotice = null;
   };
-  const message = { title: trip.name, text: translateUi("@0@｜旅途小幫手", [trip.name]) };
+  const message = { title: displayTripTitle(trip), text: translateUi("@0@｜旅途小幫手", [displayTripTitle(trip)]) };
   try {
     await authReady(); // 剛打開網頁時，登入狀態可能還沒確認
     // 短網址要存到伺服器，只給會員用；後台開放訪客分享時，訪客用長網址

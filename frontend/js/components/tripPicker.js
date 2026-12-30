@@ -4,6 +4,7 @@ import { openModal } from "../core/modal.js";
 import { newTrip, store } from "../core/store.js";
 import { toast } from "../core/toast.js";
 import { navigate } from "../core/router.js";
+import { displayTripTitle } from "../lib/tripTitle.js";
 import { emptyPlan } from "../lib/trip.js";
 
 /**
@@ -17,10 +18,10 @@ export function openTripPicker({ activities, title = translateUi("加入行程")
     "select",
     { class: "select", id: "tp-trip" },
     h("option", { value: NEW }, translateUi("＋ 建立新行程")),
-    trips.map((t) => h("option", { value: t.id }, translateUi("@0@（@1@ 天）", [t.name, t.plan?.days?.length ?? 0]))),
+    trips.map((t) => h("option", { value: t.id }, translateUi("@0@（@1@ 天）", [displayTripTitle(t), t.plan?.days?.length ?? 0]))),
   );
   const daySelect = h("select", { class: "select", id: "tp-day" });
-  const nameInput = h("input", { class: "input", id: "tp-name", value: destination ? translateUi("@0@ 之旅", [destination.name]) : translateUi("我的新行程"), maxlength: 40 });
+  const nameInput = h("input", { class: "input", id: "tp-name", value: destination ? translateUi("@0@ 之旅", [translateUi(destination.name)]) : translateUi("我的新行程"), maxlength: 40 });
   const daysInput = h("select", { class: "select", id: "tp-days" }, Array.from({ length: 10 }, (_, i) => h("option", { value: i + 1, selected: i + 1 === (destination?.days?.min ?? 3) }, translateUi("@0@ 天", [i + 1]))));
   const newFields = h("div", { style: { display: "grid", gap: "12px" } },
     h("div", { class: "field" }, h("label", { for: "tp-name" }, translateUi("行程名稱")), nameInput),
@@ -58,7 +59,7 @@ export function openTripPicker({ activities, title = translateUi("加入行程")
     day.activities.push(...toAdd);
     store.saveTrip(trip);
     close();
-    toast(toAdd.length ? translateUi("已加入「@0@」Day @1@", [trip.name, dayIdx + 1]) : translateUi("這些景點已經在行程中了"), {
+    toast(toAdd.length ? translateUi("已加入「@0@」Day @1@", [displayTripTitle(trip, destination), dayIdx + 1]) : translateUi("這些景點已經在行程中了"), {
       type: toAdd.length ? "success" : "info",
       action: { label: translateUi("開啟行程"), onClick: () => navigate(`/planner?trip=${trip.id}`) },
     });

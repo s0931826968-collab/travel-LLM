@@ -217,7 +217,7 @@ export async function render(page, _params, query) {
       budgets: (v) => translateUi("預算@0@", [labelOf(BUDGET_LEVELS, v)]),
       days: (v) => translateUi(DAY_BUCKETS.find((b) => b.id === v)?.label ?? v),
       audiences: (v) => labelOf(AUDIENCES, v),
-      tags: (v) => `#${v}`,
+      tags: (v) => `#${translateUi(v)}`,
     };
     for (const [k, fn] of Object.entries(labelers)) for (const v of f[k]) add(fn(v), () => toggleValue(k, v));
     if (chips.length) chips.push(h("button", { class: "btn btn-ghost btn-sm", type: "button", onClick: clearAll }, translateUi("清除全部")));
@@ -337,7 +337,7 @@ export async function render(page, _params, query) {
       group(translateUi("預算範圍"), checks("budgets", BUDGET_LEVELS.map((b) => ({ id: b.id, label: b.label, count: budgets.get(b.id) })))),
       group(translateUi("建議天數"), checks("days", DAY_BUCKETS.map((b) => ({ ...b, count: days.get(b.id) })))),
       group(translateUi("適合族群"), checks("audiences", AUDIENCES.map((a) => ({ ...a, count: auds.get(a.id) })))),
-      group(translateUi("景點標籤"), chips("tags", [...selectedTags, ...topTags].map((t) => ({ id: t, label: `#${t}`, count: tags.get(t) ?? 0 })))),
+      group(translateUi("景點標籤"), chips("tags", [...selectedTags, ...topTags].map((t) => ({ id: t, label: `#${translateUi(t)}`, count: tags.get(t) ?? 0 })))),
       // 手機版篩選面板底部的操作列（桌機版隱藏，清除全部放在上方標題列）
       h("div", { class: "filters-foot" },
         h("button", { class: "btn btn-block", type: "button", onClick: clearAll, disabled: activeCount(f) === 0 }, translateUi("清除全部")),

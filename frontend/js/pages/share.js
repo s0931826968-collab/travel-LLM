@@ -8,6 +8,7 @@ import { errorState } from "../components/states.js";
 import { Timeline } from "../components/timeline.js";
 import { TravelMap, mapLegend } from "../components/travelMap.js";
 import { shortDate } from "../lib/format.js";
+import { displayDestination, displayTripTitle } from "../lib/tripTitle.js";
 import { activityCount } from "../lib/trip.js";
 
 /** 唯讀的分享行程頁。短網址有 id，向伺服器拿行程；長網址有 code，行程就在網址裡 */
@@ -36,7 +37,7 @@ export async function render(page, { id, code }) {
     page,
     h("div", { class: "container" },
       h("header", { class: "page-head page-head-row" },
-        h("div", null, h("span", { class: "eyebrow" }, icon("share-2"), translateUi("分享的行程")), h("h1", { style: { fontSize: "var(--fs-h2)" } }, data.name), h("p", null, translateUi("@0@・@1@ 天・@2@ 個地點@3@", [data.plan.destination, data.plan.days.length, activityCount(data.plan), data.startDate ? `・${shortDate(data.startDate)} 出發` : ""]))),
+        h("div", null, h("span", { class: "eyebrow" }, icon("share-2"), translateUi("分享的行程")), h("h1", { style: { fontSize: "var(--fs-h2)" } }, displayTripTitle(data)), h("p", null, translateUi("@0@・@1@ 天・@2@ 個地點@3@", [displayDestination(data.plan), data.plan.days.length, activityCount(data.plan), data.startDate ? `・${shortDate(data.startDate)} 出發` : ""]))),
         h("button", { class: "btn btn-accent", type: "button", onClick: copyToMine }, icon("plus"), translateUi("存到我的行程")),
       ),
       h("div", { class: "detail-layout share-layout" },

@@ -62,7 +62,7 @@ export function DestinationCard(d, { reasons = null, headingLevel = "h3" } = {})
       h(
         "div",
         { class: "facts" },
-        d.bestSeason ? h("span", { title: translateUi("最佳旅遊季節") }, icon("sun"), d.bestSeason.split("，")[0]) : null,
+        d.bestSeason ? h("span", { title: translateUi("最佳旅遊季節") }, icon("sun"), locale === "en" ? translateUi(d.bestSeason) : d.bestSeason.split("，")[0]) : null,
         d.days ? h("span", { title: translateUi("建議天數") }, icon("calendar"), translateUi("建議 @0@", [daysRange(d.days)])) : null,
         d.budget ? h("span", { title: translateUi("預算等級") }, icon("wallet"), labelOf(BUDGET_LEVELS, d.budget)) : null,
       ),

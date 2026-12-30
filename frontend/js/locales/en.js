@@ -1,5 +1,20 @@
 // English locale: UI text and stable display labels only.
 export const english = Object.freeze({
+  "@0@（副本）": "@0@ (copy)",
+  "未命名行程": "Untitled trip",
+  "主題符合你想要的「@0@」": "Matches your preferred travel themes: @0@",
+  "資料庫標示預算等級為「@0@」，在你的預算範圍內": "The @0@ budget level fits your budget.",
+  "建議停留 @0@ 天，符合你的天數": "A suggested stay of @0@ days fits your trip.",
+  "適合@0@": "Suitable for @0@",
+  "@0@ 月適合": "Good for month @0@",
+  "@0@ 月是適合前往的季節（@1@）": "Month @0@ is a good time to visit (@1@).",
+  "依資料庫": "according to the catalog",
+  "符合你喜歡的「@0@」": "Matches your interest in @0@",
+  "和你收藏的「@0@」一樣有「@1@」主題": "Shares the @1@ theme with @0@ in your favorites.",
+  "你最近看過「@0@」，這裡也有「@1@」": "Like @0@, which you recently viewed, this offers @1@.",
+  "預算等級「@0@」符合你的預算": "The @0@ budget level fits your budget.",
+  "建議天數符合你想玩的 @0@": "Suggested duration matches your preferred @0@.",
+
   "抱歉，這次沒能整理成行程格式，以下是 AI 的文字回答：\n\n@0@": "Sorry, I could not produce a structured itinerary. Here is the AI response:\n\n@0@",
   "已經@0@，共 @1@ 個地點。\n\n@2@\n\n可以在「每日行程」拖曳調整順序、編輯細節，或點下方的快捷按鈕請我修改。費用與交通時間是 AI 估算，出發前請再確認。": "@0@. Total: @1@ places.\n\n@2@\n\nReorder or edit items in the daily itinerary, or use the quick actions to ask me for changes. Costs and travel times are AI estimates; verify them before traveling.",
   "旅途小幫手": "Travel Helper",

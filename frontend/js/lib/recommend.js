@@ -3,6 +3,7 @@
  * 推薦只根據資料庫欄位與使用者自己的行為計分，並列出可解釋的推薦原因，不使用任何虛構的人氣數據。
  */
 // 路徑說明：瀏覽器中 /js/lib/../../../shared → /shared；Node 中則指向專案根目錄的 shared/
+import { locale, translateMessage } from "../core/i18n.js";
 import { AUDIENCES, BUDGET_LEVELS, CATEGORIES, labelOf } from "../../../shared/taxonomy.js";
 
 export const isGoodMonth = (d, month) => Array.isArray(d.months) && d.months.includes(month);
@@ -56,7 +57,8 @@ const find = (list, id) => list.find((x) => x.id === id);
  * @param {any[]} dests
  * @param {{styles?: string[], budget?: string, days?: string, companion?: string, month?: number}} answers
  */
-export function quizRecommend(dests, answers, limit = 3) {
+export function quizRecommend(dests, answers, limit = 3, language = locale) {
+  const t = (message, args) => translateMessage(language, message, args);
   const styles = (answers.styles ?? []).map((s) => find(QUIZ.styles, s)).filter(Boolean);
   const budget = find(QUIZ.budgets, answers.budget);
   const days = find(QUIZ.days, answers.days);
@@ -71,31 +73,31 @@ export function quizRecommend(dests, answers, limit = 3) {
     const catHits = (d.categories ?? []).filter((c) => wantedCats.has(c));
     if (catHits.length) {
       score += catHits.length * 3;
-      const labels = catHits.map((c) => labelOf(CATEGORIES, c));
+      const labels = catHits.map((c) => t(labelOf(CATEGORIES, c)));
       matches.push(...labels);
-      reasons.push(`主題符合你想要的「${labels.join("、")}」`);
+      reasons.push(t("主題符合你想要的「@0@」", [labels.join(language === "en" ? ", " : "、")]));
     }
     if (budget && budget.levels.includes(d.budget)) {
       score += 2;
-      matches.push(`預算${budget.label}`);
-      reasons.push(`資料庫標示預算等級為「${labelOf(BUDGET_LEVELS, d.budget)}」，在你的預算範圍內`);
+      matches.push(t("預算@0@", [t(budget.label)]));
+      reasons.push(t("資料庫標示預算等級為「@0@」，在你的預算範圍內", [t(labelOf(BUDGET_LEVELS, d.budget))]));
     } else if (budget && d.budget) {
       score -= 1;
     }
     if (days && d.days && overlaps(days, d.days)) {
       score += 1.5;
-      matches.push(days.label);
-      reasons.push(`建議停留 ${d.days.min === d.days.max ? d.days.min : `${d.days.min}–${d.days.max}`} 天，符合你的天數`);
+      matches.push(t(days.label));
+      reasons.push(t("建議停留 @0@ 天，符合你的天數", [d.days.min === d.days.max ? d.days.min : `${d.days.min}–${d.days.max}`]));
     }
     if (comp && (d.audiences ?? []).includes(comp.audience)) {
       score += 1.5;
-      matches.push(comp.label);
-      reasons.push(`適合${labelOf(AUDIENCES, comp.audience)}`);
+      matches.push(t(comp.label));
+      reasons.push(t("適合@0@", [t(labelOf(AUDIENCES, comp.audience))]));
     }
     if (answers.month && isGoodMonth(d, answers.month)) {
       score += 2;
-      matches.push(`${answers.month} 月適合`);
-      reasons.push(`${answers.month} 月是適合前往的季節（${d.bestSeason || "依資料庫"}）`);
+      matches.push(t("@0@ 月適合", [answers.month]));
+      reasons.push(t("@0@ 月是適合前往的季節（@1@）", [answers.month, t(d.bestSeason || "依資料庫")]));
     } else if (answers.month && d.months?.length) {
       // 資料庫標示不在適合月份（例如雨季、颱風季）時小幅扣分
       score -= 1.5;
@@ -117,7 +119,8 @@ export function quizRecommend(dests, answers, limit = 3) {
  * @param {{favorites?: string[], recent?: string[], prefs?: any, month: number}} ctx
  * @returns {{hasSignals: boolean, items: {dest: any, score: number, reasons: string[]}[]}}
  */
-export function recommendForUser(dests, ctx, limit = 4) {
+export function recommendForUser(dests, ctx, limit = 4, language = locale) {
+  const t = (message, args) => translateMessage(language, message, args);
   const favorites = ctx.favorites ?? [];
   const recent = ctx.recent ?? [];
   const prefs = ctx.prefs ?? null;
@@ -151,27 +154,27 @@ export function recommendForUser(dests, ctx, limit = 4) {
         if (!bestCat || src.weight > bestCat.src.weight) bestCat = { c, src };
       }
       if (bestCat) {
-        const label = labelOf(CATEGORIES, bestCat.c);
+        const label = t(labelOf(CATEGORIES, bestCat.c));
         const { src } = bestCat;
-        if (src.from.type === "pref") reasons.push(`符合你喜歡的「${label}」`);
-        else if (src.from.type === "fav") reasons.push(`和你收藏的「${src.from.name}」一樣有「${label}」主題`);
-        else reasons.push(`你最近看過「${src.from.name}」，這裡也有「${label}」`);
+        if (src.from.type === "pref") reasons.push(t("符合你喜歡的「@0@」", [label]));
+        else if (src.from.type === "fav") reasons.push(t("和你收藏的「@0@」一樣有「@1@」主題", [t(src.from.name), label]));
+        else reasons.push(t("你最近看過「@0@」，這裡也有「@1@」", [t(src.from.name), label]));
       }
       if (isGoodMonth(d, ctx.month)) {
         score += 1.5;
-        reasons.push(`適合 ${ctx.month} 月出發`);
+        reasons.push(t("適合 @0@ 月出發", [ctx.month]));
       }
       if (budget?.levels.includes(d.budget)) {
         score += 1;
-        reasons.push(`預算等級「${labelOf(BUDGET_LEVELS, d.budget)}」符合你的預算`);
+        reasons.push(t("預算等級「@0@」符合你的預算", [t(labelOf(BUDGET_LEVELS, d.budget))]));
       }
       if (days && d.days && overlaps(days, d.days)) {
         score += 0.5;
-        reasons.push(`建議天數符合你想玩的 ${days.label}`);
+        reasons.push(t("建議天數符合你想玩的 @0@", [t(days.label)]));
       }
       if (comp && (d.audiences ?? []).includes(comp.audience)) {
         score += 0.5;
-        reasons.push(`適合${labelOf(AUDIENCES, comp.audience)}`);
+        reasons.push(t("適合@0@", [t(labelOf(AUDIENCES, comp.audience))]));
       }
       if (recent.includes(d.id)) score -= 0.5; // 看過的稍微往後
       return { dest: d, score, reasons: reasons.slice(0, 3) };
