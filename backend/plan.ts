@@ -1,3 +1,4 @@
+import { TRAVEL_SCOPE, travelOnlyMessage } from "./travelGuard.js";
 import { ApiError, type ThinkingLevel } from "@google/genai";
 import { z } from "zod";
 import { estimateTokens, type AiUsage } from "./aiBudget.js";
@@ -107,6 +108,8 @@ const RESPONSE_SCHEMA = {
 } as const;
 
 const SYSTEM = `你是「旅途小幫手」的行程規劃引擎，只輸出符合 JSON Schema 的行程資料，所有文字使用繁體中文（台灣）。
+${TRAVEL_SCOPE}
+若需求與旅遊無關，優先於以下規則，整份行程回傳空的 days 陣列，單日重排回傳空的 activities 陣列，其餘必填欄位用空字串、空陣列、0 或 null，不得杜撰地點。
 規則：
 1. 優先使用 <documents> 中資料庫景點的資訊；活動名稱必須是真實存在的地點，不要虛構店名。
 2. 依天數安排，每天 3–6 個活動，時間由早到晚、動線順路，包含用餐。
@@ -131,6 +134,7 @@ export interface PlanRequest {
 }
 
 export interface PlanResult {
+  refused?: boolean;
   plan: Plan | null;
   /** JSON 解析失敗時的文字回答 */
   text: string | null;
@@ -333,6 +337,10 @@ export async function generatePlan(
   let plan: Plan | null = null;
   try {
     const raw = JSON.parse(text);
+    const entries = req.regenerateDay ? raw?.activities : raw?.days;
+    if (Array.isArray(entries) && !entries.length) {
+      return { plan: null, text: travelOnlyMessage(req.language), model: response.modelVersion ?? config.geminiModel, ms: Date.now() - start, usage, refused: true };
+    }
     plan = req.regenerateDay && req.currentPlan ? replaceDay(raw, req.currentPlan, req.regenerateDay, known) : normalizePlan(raw, known, req);
   } catch (err) {
     log.warn({ err: (err as Error).name, chars: text.length, ...(config.logUserContent ? { preview: text.slice(0, 200) } : {}) }, "Plan JSON parse failed");
