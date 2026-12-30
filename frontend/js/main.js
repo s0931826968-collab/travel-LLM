@@ -1,3 +1,4 @@
+import { initLanguage, translateUi } from "./core/i18n.js";
 import { refreshIcons } from "./core/dom.js";
 import { route, startRouter } from "./core/router.js";
 import { toast } from "./core/toast.js";
@@ -29,6 +30,7 @@ route("notfound", "/404", () => import("./pages/notfound.js"));
 prewarm();
 document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && prewarm());
 
+initLanguage();
 initNavbar();
 initCompareTray();
 refreshIcons();
@@ -40,4 +42,4 @@ initAccount();
 initAccess();
 initAuth();
 
-window.addEventListener("store:error", () => toast("瀏覽器儲存空間已滿，最新變更可能沒有保存", { type: "error" }));
+window.addEventListener("store:error", () => toast(translateUi("瀏覽器儲存空間已滿，最新變更可能沒有保存"), { type: "error" }));

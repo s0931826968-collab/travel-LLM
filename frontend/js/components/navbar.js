@@ -1,3 +1,4 @@
+import { translateUi } from "../core/i18n.js";
 import { icon, refreshIcons } from "../core/dom.js";
 import { onRouteChange } from "../core/router.js";
 import { store } from "../core/store.js";
@@ -39,7 +40,7 @@ export function initNavbar() {
   const applyTheme = () => {
     const t = document.documentElement.dataset.theme;
     themeBtn.setAttribute("aria-pressed", String(t === "dark"));
-    themeBtn.setAttribute("aria-label", t === "dark" ? "切換成淺色模式" : "切換成深色模式");
+    themeBtn.setAttribute("aria-label", t === "dark" ? translateUi("切換成淺色模式") : translateUi("切換成深色模式"));
     themeBtn.replaceChildren(icon(t === "dark" ? "sun" : "moon"));
     refreshIcons(themeBtn);
   };

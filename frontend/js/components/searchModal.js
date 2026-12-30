@@ -1,3 +1,4 @@
+import { translateUi, englishLabel } from "../core/i18n.js";
 import { h, icon, img, refreshIcons } from "../core/dom.js";
 import { api } from "../core/api.js";
 import { navigate } from "../core/router.js";
@@ -39,7 +40,7 @@ function bindSearch(input, results, { onGo, idPrefix }) {
     const raw = input.value.trim();
     const q = raw.toLowerCase();
     const matched = q
-      ? dests.filter((d) => [d.name, d.city, d.country, placeOf(d.country).continent?.label, placeOf(d.country).region?.label, ...(d.tags ?? [])].join(" ").toLowerCase().includes(q)).slice(0, 8)
+      ? dests.filter((d) => [d.name, d.city, d.country, placeOf(d.country).continent?.label, placeOf(d.country).region?.label, ...(d.tags ?? [])].flatMap((v) => [v, englishLabel(v)]).join(" ").toLowerCase().includes(q)).slice(0, 8)
       : dests.slice(0, 6);
     items = matched.map((d) => ({ href: `/destination/${encodeURIComponent(d.id)}`, d }));
     if (q) items.push({ href: `/planner?ask=${encodeURIComponent(raw)}`, ai: true });
@@ -51,16 +52,16 @@ function bindSearch(input, results, { onGo, idPrefix }) {
         h("li", { role: "option", "aria-selected": String(i === active), id: `${idPrefix}-${i}`, onMousemove: () => setActive(i) },
           h("a", { href: `#${it.href}`, tabindex: "-1", onMousedown: (e) => e.preventDefault(), onClick: (e) => { e.preventDefault(); go(it); } },
             it.d
-              ? [h("span", { class: "thumb" }, img({ src: it.d.image?.url, alt: "", fallbackIcon: "mountain" })), h("span", null, h("b", { style: { display: "block", color: "var(--color-heading)" } }, it.d.name), h("span", { class: "xs muted" }, `${it.d.country}・${it.d.city}`))]
+              ? [h("span", { class: "thumb" }, img({ src: it.d.image?.url, alt: "", fallbackIcon: "mountain" })), h("span", null, h("b", { style: { display: "block", color: "var(--color-heading)" } }, translateUi(it.d.name)), h("span", { class: "xs muted" }, `${translateUi(it.d.country)}・${translateUi(it.d.city)}`))]
               : it.ai
-                ? [sideIcon("sparkles"), h("span", null, `問 AI：「${raw}」`)]
-                : [sideIcon("map"), h("span", null, `在探索頁搜尋「${raw}」`)],
+                ? [sideIcon("sparkles"), h("span", null, translateUi("問 AI：「@0@」", [raw]))]
+                : [sideIcon("map"), h("span", null, translateUi("在探索頁搜尋「@0@」", [raw]))],
           ),
         ),
       ),
     );
-    if (loadError) results.replaceChildren(h("li", { class: "small", style: { padding: "12px", color: "var(--color-danger)" } }, "景點資料載入失敗"));
-    else if (!items.length) results.append(h("li", { class: "muted small", style: { padding: "12px" } }, dests.length ? "輸入關鍵字開始搜尋" : "景點載入中…"));
+    if (loadError) results.replaceChildren(h("li", { class: "small", style: { padding: "12px", color: "var(--color-danger)" } }, translateUi("景點資料載入失敗")));
+    else if (!items.length) results.append(h("li", { class: "muted small", style: { padding: "12px" } }, dests.length ? translateUi("輸入關鍵字開始搜尋") : translateUi("景點載入中…")));
     input.setAttribute("aria-activedescendant", items.length ? `${idPrefix}-${active}` : "");
     refreshIcons(results);
     results.querySelector('li[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
@@ -78,10 +79,10 @@ function bindSearch(input, results, { onGo, idPrefix }) {
 /** 搜尋對話框 */
 export function openSearch(initial = "") {
   if (document.querySelector("dialog.search-dialog")) return;
-  const input = h("input", { type: "search", placeholder: "搜尋目的地、城市、國家或標籤…", "aria-label": "搜尋", autocomplete: "off", role: "combobox", "aria-expanded": "true", "aria-controls": "search-results" });
+  const input = h("input", { type: "search", placeholder: translateUi("搜尋目的地、城市、國家或標籤…"), "aria-label": translateUi("搜尋"), autocomplete: "off", role: "combobox", "aria-expanded": "true", "aria-controls": "search-results" });
   input.value = initial;
   const results = h("ul", { class: "search-results", id: "search-results", role: "listbox" });
-  const dialog = h("dialog", { class: "modal search-dialog", "aria-label": "搜尋" },
+  const dialog = h("dialog", { class: "modal search-dialog", "aria-label": translateUi("搜尋") },
     h("div", { class: "search-input-wrap" }, icon("search"), input, h("span", { class: "kbd" }, "Esc")),
     results,
   );
@@ -102,7 +103,7 @@ export function openSearch(initial = "") {
  * @returns {{ focus: () => boolean }} focus：搜尋框目前看得到時聚焦並回傳 true
  */
 export function initNavSearch(slot) {
-  const input = h("input", { type: "search", placeholder: "搜尋景點、城市、國家…", "aria-label": "搜尋景點", autocomplete: "off", role: "combobox", "aria-expanded": "false", "aria-controls": "nav-search-results", "aria-autocomplete": "list" });
+  const input = h("input", { type: "search", placeholder: translateUi("搜尋景點、城市、國家…"), "aria-label": translateUi("搜尋景點"), autocomplete: "off", role: "combobox", "aria-expanded": "false", "aria-controls": "nav-search-results", "aria-autocomplete": "list" });
   const results = h("ul", { class: "search-results", id: "nav-search-results", role: "listbox" });
   const pop = h("div", { class: "nav-search-pop", hidden: true }, results);
   const box = h("div", { class: "nav-search", role: "search" }, icon("search"), input, h("span", { class: "kbd", "aria-hidden": "true" }, "/"), pop);

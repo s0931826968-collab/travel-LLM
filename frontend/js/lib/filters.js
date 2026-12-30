@@ -1,6 +1,7 @@
 /**
  * 探索頁的篩選與排序（純函式，可在 Node 測試）
  */
+import { englishLabel } from "../core/i18n.js";
 import { SEASONS, budgetRank, cityKey, continentOf, placeOf, regionOf } from "../../../shared/taxonomy.js";
 
 export const DAY_BUCKETS = [
@@ -52,7 +53,7 @@ const any = (selected, test) => selected.length === 0 || selected.some(test);
 export function matches(d, f, skip = null) {
   if (skip !== "q" && f.q) {
     const place = placeOf(d.country);
-    const hay = [d.name, d.country, d.city, place.continent?.label, place.region?.label, d.description, d.bestSeason, ...(d.tags ?? [])].join(" ").toLowerCase();
+    const hay = [d.name, d.country, d.city, place.continent?.label, place.region?.label, d.description, d.bestSeason, ...(d.tags ?? [])].flatMap((v) => [v, englishLabel(v)]).join(" ").toLowerCase();
     const terms = f.q.toLowerCase().split(/\s+/).filter(Boolean);
     if (!terms.every((t) => hay.includes(t))) return false;
   }

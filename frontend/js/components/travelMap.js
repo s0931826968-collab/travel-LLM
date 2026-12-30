@@ -1,3 +1,4 @@
+import { translateUi } from "../core/i18n.js";
 import { h, icon, refreshIcons } from "../core/dom.js";
 import { dayColor } from "../lib/trip.js";
 
@@ -23,7 +24,7 @@ export class TravelMap {
     this.markers = new Map();
     this.ready = typeof window.L !== "undefined";
     if (!this.ready) {
-      el.replaceChildren(h("div", { class: "state error" }, h("p", null, "地圖元件載入失敗，請重新整理頁面。")));
+      el.replaceChildren(h("div", { class: "state error" }, h("p", null, translateUi("地圖元件載入失敗，請重新整理頁面。"))));
       return;
     }
     const L = window.L;
@@ -133,10 +134,10 @@ export class TravelMap {
   /** 「加入 Day N」的選單與按鈕；沒有行程時改顯示提示 */
   addControls(place) {
     const days = this.addHandler.dayCount();
-    if (!days) return h("span", { class: "small muted" }, "先請 AI 規劃或建立空白行程，就能從地圖加入地點");
+    if (!days) return h("span", { class: "small muted" }, translateUi("先請 AI 規劃或建立空白行程，就能從地圖加入地點"));
     if (this.lastDay > days) this.lastDay = 1;
-    const sel = h("select", { "aria-label": "加入第幾天" }, Array.from({ length: days }, (_, i) => h("option", { value: i + 1, selected: i + 1 === this.lastDay }, `Day ${i + 1}`)));
-    const btn = h("button", { class: "btn btn-sm btn-primary", type: "button" }, icon("plus"), "加入行程");
+    const sel = h("select", { "aria-label": translateUi("加入第幾天") }, Array.from({ length: days }, (_, i) => h("option", { value: i + 1, selected: i + 1 === this.lastDay }, `Day ${i + 1}`)));
+    const btn = h("button", { class: "btn btn-sm btn-primary", type: "button" }, icon("plus"), translateUi("加入行程"));
     btn.addEventListener("click", () => {
       const day = Number(sel.value);
       this.lastDay = day;
@@ -150,7 +151,7 @@ export class TravelMap {
 
   async onMapClick(latlng) {
     const L = window.L;
-    const box = h("div", { class: "map-popup map-add" }, h("span", { class: "small" }, icon("loader-circle", "spin"), " 正在查詢這個位置的地名…"));
+    const box = h("div", { class: "map-popup map-add" }, h("span", { class: "small" }, icon("loader-circle", "spin"), translateUi(" 正在查詢這個位置的地名…")));
     refreshIcons(box);
     const popup = L.popup().setLatLng(latlng).setContent(box).openOn(this.map);
     let place = null;
@@ -167,9 +168,9 @@ export class TravelMap {
             h("b", null, place.name),
             place.displayName && place.displayName !== place.name ? h("span", { class: "small muted" }, place.displayName) : null,
             this.addControls(place),
-            h("span", { class: "xs muted" }, "地名與位置來自 OpenStreetMap"),
+            h("span", { class: "xs muted" }, translateUi("地名與位置來自 OpenStreetMap")),
           ]
-        : [h("span", { class: "small" }, failed ? "地圖定位服務暫時無法使用，請稍後再試" : "這個位置在 OpenStreetMap 上查不到地名，請點近一點的建築或地標")]).filter(Boolean),
+        : [h("span", { class: "small" }, failed ? translateUi("地圖定位服務暫時無法使用，請稍後再試") : translateUi("這個位置在 OpenStreetMap 上查不到地名，請點近一點的建築或地標"))]).filter(Boolean),
     );
     popup.update();
     this.keepPopupInView(popup);
@@ -188,8 +189,8 @@ export class TravelMap {
         const btn = L.DomUtil.create("button", "leaflet-bar");
         btn.type = "button";
         btn.style.cssText = "width:34px;height:34px;display:grid;place-items:center;background:var(--color-surface);color:var(--color-heading);cursor:pointer";
-        btn.setAttribute("aria-label", "全螢幕地圖");
-        btn.title = "全螢幕地圖";
+        btn.setAttribute("aria-label", translateUi("全螢幕地圖"));
+        btn.title = translateUi("全螢幕地圖");
         btn.appendChild(icon("maximize-2"));
         L.DomEvent.on(btn, "click", (e) => {
           L.DomEvent.stop(e);
@@ -206,7 +207,7 @@ export class TravelMap {
     const target = this.el.closest("[data-map-shell]") ?? this.el;
     const on = !target.classList.contains("map-fullscreen");
     target.classList.toggle("map-fullscreen", on);
-    btn.setAttribute("aria-label", on ? "結束全螢幕" : "全螢幕地圖");
+    btn.setAttribute("aria-label", on ? translateUi("結束全螢幕") : translateUi("全螢幕地圖"));
     btn.replaceChildren(icon(on ? "minimize-2" : "maximize-2"));
     refreshIcons(btn);
     const onKey = (e) => {
@@ -246,9 +247,9 @@ export class TravelMap {
       const m = L.marker([d.location.lat, d.location.lng], { icon: this.pin("•", "#64748b", "dest"), keyboard: true, title: d.name, zIndexOffset: -100 })
         .bindPopup(() => h("div", { class: "map-popup map-add" },
           h("b", null, d.name),
-          h("span", { class: "small" }, `${d.country}・${d.city}（資料庫景點）`),
-          this.addHandler ? this.addControls({ name: d.name, lat: d.location.lat, lng: d.location.lng, source: "景點資料庫", destination: d }) : null,
-          h("a", { href: `#/destination/${encodeURIComponent(d.id)}` }, "查看景點"),
+          h("span", { class: "small" }, translateUi("@0@・@1@（資料庫景點）", [d.country, d.city])),
+          this.addHandler ? this.addControls({ name: d.name, lat: d.location.lat, lng: d.location.lng, source: translateUi("景點資料庫"), destination: d }) : null,
+          h("a", { href: `#/destination/${encodeURIComponent(d.id)}` }, translateUi("查看景點")),
         ))
         .addTo(this.layer);
       if (!plan) bounds.push(m.getLatLng());
@@ -265,7 +266,7 @@ export class TravelMap {
         bounds.push(ll);
         const m = L.marker(ll, { icon: this.pin(String(i + 1), color), title: `Day ${day.day}・${a.name}`, riseOnHover: true })
           .bindPopup(
-            `<div class="map-popup"><span class="small">Day ${day.day}${a.time ? "・" + esc(a.time) : ""}</span><b>${esc(a.name)}</b>${a.description ? `<span class="small">${esc(a.description)}</span>` : ""}<span class="small">位置來源：${esc(a.geoSource ?? "未知")}</span></div>`,
+            `<div class="map-popup"><span class="small">Day ${day.day}${a.time ? "・" + esc(a.time) : ""}</span><b>${esc(a.name)}</b>${a.description ? `<span class="small">${esc(a.description)}</span>` : ""}<span class="small">位置來源：${esc(a.geoSource ?? translateUi("未知"))}</span></div>`,
           )
           .on("click", () => this.opts.onSelect?.(a.id))
           .addTo(this.layer);
@@ -273,7 +274,7 @@ export class TravelMap {
       });
       if (pts.length > 1) {
         L.polyline(pts, { color, weight: 3, opacity: 0.75, dashArray: "6 8" })
-          .bindTooltip("示意連線（直線，非實際路線）", { sticky: true })
+          .bindTooltip(translateUi("示意連線（直線，非實際路線）"), { sticky: true })
           .addTo(this.layer);
       }
     }
@@ -344,7 +345,7 @@ export class TravelMap {
 export function mapLegend(plan, { hasPlace = true, canAdd = false } = {}) {
   const days = plan?.days ?? [];
   if (!plan && !hasPlace) {
-    return h("div", { class: "map-legend" }, h("span", { class: "muted" }, "還沒選地點：產生行程後，景點會標在地圖上"));
+    return h("div", { class: "map-legend" }, h("span", { class: "muted" }, translateUi("還沒選地點：產生行程後，景點會標在地圖上")));
   }
   return h(
     "div",
@@ -352,7 +353,7 @@ export function mapLegend(plan, { hasPlace = true, canAdd = false } = {}) {
     days.length
       ? h("div", { class: "days" }, days.map((d) => h("span", null, h("span", { class: "dot", style: { background: dayColor(d.day) } }), `Day ${d.day}`)))
       : null,
-    h("span", { class: "muted" }, "虛線為景點間的示意連線，並非實際交通路線"),
-    canAdd ? h("span", { class: "muted" }, "點地圖任一處或灰色圖釘，可以把地點加入行程") : null,
+    h("span", { class: "muted" }, translateUi("虛線為景點間的示意連線，並非實際交通路線")),
+    canAdd ? h("span", { class: "muted" }, translateUi("點地圖任一處或灰色圖釘，可以把地點加入行程")) : null,
   );
 }

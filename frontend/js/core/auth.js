@@ -1,3 +1,4 @@
+import { locale, translateUi } from "./i18n.js";
 /**
  * Google 登入（Firebase Authentication）。
  * Firebase 網頁設定由後端 /api/config 提供（不是密鑰）；登入後取得的 ID Token
@@ -33,13 +34,13 @@ export async function initAuth() {
     const [{ initializeApp }, mod] = await Promise.all([import(`${SDK}/firebase-app.js`), import(`${SDK}/firebase-auth.js`)]);
     fb = mod;
     auth = fb.getAuth(initializeApp(cfg));
-    auth.languageCode = "zh-TW";
+    auth.languageCode = locale;
     setTokenProvider(() => auth.currentUser?.getIdToken() ?? null);
     enabled = true;
     fb.onAuthStateChanged(auth, (u) => set(u ? { uid: u.uid, name: u.displayName, email: u.email, photo: u.photoURL } : null));
     return true;
   } catch (err) {
-    console.warn("無法載入 Firebase 登入元件", err);
+    console.warn(translateUi("無法載入 Firebase 登入元件"), err);
     set(null);
     return false;
   }
@@ -68,7 +69,7 @@ export function authReady() {
 }
 
 export async function signIn() {
-  if (!enabled) throw new Error("登入功能尚未設定");
+  if (!enabled) throw new Error(translateUi("登入功能尚未設定"));
   const provider = new fb.GoogleAuthProvider();
   provider.setCustomParameters({ prompt: "select_account" });
   try {
@@ -88,12 +89,12 @@ function loginErrorMessage(code) {
   switch (code) {
     case "auth/operation-not-allowed":
     case "auth/configuration-not-found":
-      return "Firebase 尚未啟用 Google 登入，請到 Firebase Console 開啟";
+      return translateUi("Firebase 尚未啟用 Google 登入，請到 Firebase Console 開啟");
     case "auth/unauthorized-domain":
-      return "這個網域尚未加入 Firebase 的授權網域";
+      return translateUi("這個網域尚未加入 Firebase 的授權網域");
     case "auth/network-request-failed":
-      return "網路連線失敗，請稍後再試";
+      return translateUi("網路連線失敗，請稍後再試");
     default:
-      return `登入失敗（${code ?? "未知錯誤"}）`;
+      return translateUi("登入失敗（@0@）", [code ?? "未知錯誤"]);
   }
 }

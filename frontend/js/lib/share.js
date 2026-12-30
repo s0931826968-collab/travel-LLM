@@ -1,3 +1,4 @@
+import { translateUi } from "../core/i18n.js";
 /**
  * 行程分享連結，有兩種：
  *  - 短網址 #/s/{代碼}：行程存在伺服器（backend/shares.ts），會員分享時用這種
@@ -32,7 +33,7 @@ export async function encodeTrip(trip) {
 export async function decodeTrip(code) {
   const bytes = await pipe(fromB64Url(code), new DecompressionStream("deflate-raw"));
   const data = JSON.parse(new TextDecoder().decode(bytes));
-  if (data?.v !== 1 || !data.plan?.days) throw new Error("分享連結格式不正確");
+  if (data?.v !== 1 || !data.plan?.days) throw new Error(translateUi("分享連結格式不正確"));
   return data;
 }
 

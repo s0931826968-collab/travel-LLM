@@ -1,3 +1,4 @@
+import { translateUi } from "./i18n.js";
 /**
  * 目前使用者的會員等級與可用功能（訪客／一般／VIP）。
  * 實際限制由後端執行（AI 次數、行程規劃、問答、分享行程）；這裡用來顯示剩餘次數，
@@ -49,5 +50,5 @@ export function aiRemaining() {
 /** 功能被等級關閉時的說明文字 */
 export function lockedReason(featureLabel) {
   if (!state) return "";
-  return state.tier === "guest" ? `訪客無法使用${featureLabel}，登入後即可使用` : `${state.tierLabel}無法使用${featureLabel}`;
+  return state.tier === "guest" ? translateUi("訪客無法使用@0@，登入後即可使用", [featureLabel]) : translateUi("@0@無法使用@1@", [translateUi(state.tierLabel), featureLabel]);
 }

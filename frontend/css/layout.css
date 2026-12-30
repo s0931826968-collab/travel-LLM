@@ -277,3 +277,22 @@ main { min-height: calc(100dvh - var(--nav-h)); }
   .nav-search-slot { display: block; margin-right: 4px; }
   #open-search { display: none; }
 }
+
+/* Locale selector: stays reachable in the navbar on desktop and mobile. */
+.language-control { display: inline-flex; align-items: center; gap: 3px; flex: none; color: var(--color-text); }
+.language-control svg { width: 15px; height: 15px; }
+.language-control select { color: inherit; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 8px; font: inherit; font-size: 0.75rem; min-height: 34px; padding: 2px 3px; cursor: pointer; }
+.route-home .navbar:not(.scrolled) .language-control { color: #fff; }
+.route-home .navbar:not(.scrolled) .language-control select { color: var(--color-text); }
+html[lang="en"] .nav-link { white-space: nowrap; padding-inline: 9px; }
+@media (max-width: 1279px) {
+  html[lang="en"] .nav-links { display: none; }
+  html[lang="en"] .nav-burger { display: inline-grid; }
+}
+@media (max-width: 767px) {
+  .language-control svg { display: none; }
+  html[lang="en"] .nav-inner .brand > span:last-child { display: none; }
+}
+@media (max-width: 399px) {
+  .nav-inner .brand > span:last-child { display: none; }
+}

@@ -1,3 +1,4 @@
+import { translateUi } from "../core/i18n.js";
 import { h, icon, img, mount } from "../core/dom.js";
 import { api } from "../core/api.js";
 import { confirmDialog } from "../core/modal.js";
@@ -18,10 +19,10 @@ export async function render(page) {
     page,
     h("div", { class: "container" },
       h("header", { class: "page-head page-head-row" },
-        h("div", null, h("h1", { style: { fontSize: "var(--fs-h2)" } }, "我的行程"), h("p", null, "未登入時，行程只存在這台裝置的瀏覽器中。")),
-        h("a", { class: "btn btn-accent", href: "#/planner" }, icon("plus"), "規劃新行程"),
+        h("div", null, h("h1", { style: { fontSize: "var(--fs-h2)" } }, translateUi("我的行程")), h("p", null, translateUi("未登入時，行程只存在這台裝置的瀏覽器中。"))),
+        h("a", { class: "btn btn-accent", href: "#/planner" }, icon("plus"), translateUi("規劃新行程")),
       ),
-      SyncBanner("登入後，行程、預算與行李清單會存到雲端，換電腦或手機也能繼續編輯。"),
+      SyncBanner(translateUi("登入後，行程、預算與行李清單會存到雲端，換電腦或手機也能繼續編輯。")),
       listEl,
     ),
   );
@@ -47,7 +48,7 @@ export async function render(page) {
       return b.updatedAt - a.updatedAt;
     });
     if (!trips.length) {
-      mount(listEl, emptyState({ iconName: "calendar-days", title: "還沒有任何行程", text: "讓 AI 幫你排一份，或從景點頁把喜歡的地方加入行程。", action: h("a", { class: "btn btn-primary", href: "#/planner" }, icon("sparkles"), "開始規劃") }));
+      mount(listEl, emptyState({ iconName: "calendar-days", title: translateUi("還沒有任何行程"), text: translateUi("讓 AI 幫你排一份，或從景點頁把喜歡的地方加入行程。"), action: h("a", { class: "btn btn-primary", href: "#/planner" }, icon("sparkles"), translateUi("開始規劃")) }));
       return;
     }
     mount(
@@ -63,21 +64,21 @@ export async function render(page) {
               h("span", { class: "countdown small" }, countdownText(t.startDate, days || 1)),
               h("h3", null, h("a", { href: `#/planner?trip=${t.id}` }, t.name)),
               h("div", { class: "facts" },
-                h("span", null, icon("calendar"), t.startDate ? shortDate(t.startDate) : "未設定日期"),
-                h("span", null, icon("sun"), days ? `${days} 天` : "尚未產生行程"),
-                h("span", null, icon("map-pin"), `${t.plan ? activityCount(t.plan) : 0} 個地點`),
-                h("span", null, icon("users"), `${t.travelers} 人`),
+                h("span", null, icon("calendar"), t.startDate ? shortDate(t.startDate) : translateUi("未設定日期")),
+                h("span", null, icon("sun"), days ? translateUi("@0@ 天", [days]) : translateUi("尚未產生行程")),
+                h("span", null, icon("map-pin"), translateUi("@0@ 個地點", [t.plan ? activityCount(t.plan) : 0])),
+                h("span", null, icon("users"), translateUi("@0@ 人", [t.travelers])),
               ),
               h("div", { class: "facts" },
-                h("span", null, icon("wallet"), t.budget?.total ? `預算 ${money(t.budget.total)}` : "未設定預算"),
-                spent ? h("span", null, `已支出 ${money(spent)}`) : null,
-                est ? h("span", null, `AI 估算 ${money(est)}`) : null,
+                h("span", null, icon("wallet"), t.budget?.total ? translateUi("預算 @0@", [money(t.budget.total)]) : translateUi("未設定預算")),
+                spent ? h("span", null, translateUi("已支出 @0@", [money(spent)])) : null,
+                est ? h("span", null, translateUi("AI 估算 @0@", [money(est)])) : null,
               ),
               h("div", { class: "actions", style: { gridTemplateColumns: "1fr auto auto auto" } },
-                h("a", { class: "btn btn-sm btn-primary", href: `#/planner?trip=${t.id}` }, icon("pencil"), "編輯行程"),
-                h("button", { class: "icon-btn sm", type: "button", "aria-label": `複製 ${t.name}`, title: "複製", onClick: () => { const c = store.duplicateTrip(t.id); if (c) toast(`已複製為「${c.name}」`); } }, icon("files")),
-                h("button", { class: "icon-btn sm", type: "button", "aria-label": `分享 ${t.name}`, title: "分享", disabled: !t.plan, onClick: () => shareTrip(t) }, icon("share-2")),
-                h("button", { class: "icon-btn sm", type: "button", "aria-label": `刪除 ${t.name}`, title: "刪除", onClick: () => remove(t) }, icon("trash-2")),
+                h("a", { class: "btn btn-sm btn-primary", href: `#/planner?trip=${t.id}` }, icon("pencil"), translateUi("編輯行程")),
+                h("button", { class: "icon-btn sm", type: "button", "aria-label": translateUi("複製 @0@", [t.name]), title: translateUi("複製"), onClick: () => { const c = store.duplicateTrip(t.id); if (c) toast(translateUi("已複製為「@0@」", [c.name])); } }, icon("files")),
+                h("button", { class: "icon-btn sm", type: "button", "aria-label": translateUi("分享 @0@", [t.name]), title: translateUi("分享"), disabled: !t.plan, onClick: () => shareTrip(t) }, icon("share-2")),
+                h("button", { class: "icon-btn sm", type: "button", "aria-label": translateUi("刪除 @0@", [t.name]), title: translateUi("刪除"), onClick: () => remove(t) }, icon("trash-2")),
               ),
             ),
           );
@@ -87,11 +88,11 @@ export async function render(page) {
   }
 
   async function remove(t) {
-    const ok = await confirmDialog({ title: "刪除行程", message: `確定要刪除「${t.name}」嗎？包含預算、行李清單與對話紀錄都會一併刪除。`, confirmText: "刪除", danger: true });
+    const ok = await confirmDialog({ title: translateUi("刪除行程"), message: translateUi("確定要刪除「@0@」嗎？包含預算、行李清單與對話紀錄都會一併刪除。", [t.name]), confirmText: translateUi("刪除"), danger: true });
     if (!ok) return;
     const backup = structuredClone(t);
     store.deleteTrip(t.id);
-    toast(`已刪除「${t.name}」`, { action: { label: "復原", onClick: () => store.saveTrip(backup) } });
+    toast(translateUi("已刪除「@0@」", [t.name]), { action: { label: translateUi("復原"), onClick: () => store.saveTrip(backup) } });
   }
 }
 

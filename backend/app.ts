@@ -285,7 +285,7 @@ app.post("/api/chat", aiLimiter, optionalUser, async (req, res) => {
     res.status(400).json({ error: "資料格式錯誤", issues: parsed.error.issues.slice(0, 5) });
     return;
   }
-  const { message, history, trip } = parsed.data;
+  const { message, history, trip, language } = parsed.data;
   // 排隊等待期間使用者就可能離開，所以在取得名額之前就開始監聽
   const clientGone = new AbortController();
   res.on("close", () => clientGone.abort());
@@ -320,6 +320,7 @@ app.post("/api/chat", aiLimiter, optionalUser, async (req, res) => {
         signal,
         (usage) => (run.usage = usage),
         trip,
+        language,
       );
       count("aiOk");
       send("done", { stopReason: result.stopReason, usage: result.usage });
