@@ -7,6 +7,7 @@ import { newTrip, store } from "../core/store.js";
 import { toast } from "../core/toast.js";
 import { BudgetCalculator } from "../components/budget.js";
 import { AIChat } from "../components/chat.js";
+import { resolveChatDestination } from "../lib/chatSources.js";
 import { Checklist } from "../components/checklist.js";
 import { shareTrip } from "../components/shareTrip.js";
 import { emptyState } from "../components/states.js";
@@ -166,10 +167,7 @@ export async function render(page, _params, query) {
       trip.plan
         ? { destination: trip.plan.destination.slice(0, 200), outline: trip.plan.days.map((d) => `Day ${d.day} ${d.activities.map((a) => a.name).join("、")}`).join("；").slice(0, 3000) }
         : null,
-    linkify: (name) => {
-      const d = dests.find((x) => x.name === name || x.city === name);
-      return d ? `#/destination/${encodeURIComponent(d.id)}` : null;
-    },
+    linkify: (name) => resolveChatDestination(name, dests),
     history: () =>
       store
         .get()
