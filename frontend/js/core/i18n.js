@@ -51,7 +51,7 @@ function localizeShell(root) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) {
     const node = walker.currentNode;
-    if (node.parentElement?.closest("select")) continue;
+    if (node.parentElement?.closest("select, [data-language], [data-language-label]")) continue;
     const value = node.nodeValue;
     const trimmed = value.trim();
     if (trimmed) node.nodeValue = value.replace(trimmed, translateUi(trimmed));
@@ -70,21 +70,57 @@ export function initLanguage() {
   const meta = document.querySelector('meta[name="description"]');
   if (meta) meta.content = translateUi(meta.content);
   document.querySelectorAll(".skip-link, #navbar, #drawer, .footer, .bottom-nav").forEach(localizeShell);
-  const select = document.getElementById("language-select");
-  if (!select) return;
-  select.value = locale;
+  const trigger = document.getElementById("language-select");
+  const menu = document.getElementById("language-options");
+  if (!trigger || !menu) return;
+  const control = trigger.closest(".language-control");
+  const options = [...menu.querySelectorAll("[data-language]")];
+  const current = options.find((option) => option.dataset.language === locale);
+  trigger.querySelector("[data-language-label]").textContent = current.textContent;
+  trigger.setAttribute("aria-label", `${translateUi("語言")}: ${current.textContent}`);
+  options.forEach((option) => option.setAttribute("aria-pressed", String(option === current)));
   // Remember a valid shared-link language choice too.
   try { localStorage.setItem(LANGUAGE_KEY, locale); } catch { /* optional persistence */ }
-  select.setAttribute("aria-label", translateUi("語言"));
-  select.addEventListener("change", () => {
-    const next = normalizeLocale(select.value);
+
+  function setOpen(open, focusTrigger = false) {
+    menu.hidden = !open;
+    trigger.setAttribute("aria-expanded", String(open));
+    if (focusTrigger) trigger.focus();
+  }
+
+  trigger.addEventListener("click", () => setOpen(menu.hidden));
+  document.addEventListener("click", (event) => {
+    if (!control.contains(event.target)) setOpen(false);
+  });
+  control.addEventListener("focusout", (event) => {
+    if (event.relatedTarget && !control.contains(event.relatedTarget)) setOpen(false);
+  });
+  control.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !menu.hidden) {
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(false, true);
+    } else if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+      event.preventDefault();
+      const index = options.indexOf(document.activeElement);
+      const next = event.key === "Home" ? 0 : event.key === "End" ? options.length - 1
+        : index < 0 ? options.indexOf(current)
+          : (index + (event.key === "ArrowDown" ? 1 : -1) + options.length) % options.length;
+      setOpen(true);
+      options[next].focus();
+    }
+  });
+  menu.addEventListener("click", (event) => {
+    const option = event.target.closest("[data-language]");
+    if (!option) return;
+    setOpen(false, true);
+    const next = normalizeLocale(option.dataset.language);
     if (next === locale) return;
     // Avoid interrupting an ongoing chat/planning request. Other planner or
     // admin edits may contain unsaved text; confirm before reloading.
     if (document.querySelector(".chat-input button[type=submit]:disabled") ||
         ((location.hash.startsWith("#/planner") || location.hash.startsWith("#/admin")) &&
           !window.confirm(translateUi("切換語言將重新載入此頁面；尚未送出的輸入可能會遺失。是否繼續？")))) {
-      select.value = locale;
       return;
     }
     try { localStorage.setItem(LANGUAGE_KEY, next); } catch { /* URL is the fallback */ }

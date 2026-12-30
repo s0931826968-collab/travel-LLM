@@ -279,18 +279,38 @@ main { min-height: calc(100dvh - var(--nav-h)); }
 }
 
 /* Locale selector: stays reachable in the navbar on desktop and mobile. */
-.language-control { display: inline-flex; align-items: center; gap: 3px; flex: none; color: var(--color-text); }
-.language-control svg { width: 15px; height: 15px; }
-.language-control select { color: inherit; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 8px; font: inherit; font-size: 0.75rem; min-height: 34px; padding: 2px 3px; cursor: pointer; }
+.language-control { position: relative; display: inline-flex; align-items: center; gap: 3px; flex: none; color: var(--color-text); }
+.language-control > svg { width: 15px; height: 15px; }
+.language-trigger {
+  display: inline-flex; align-items: center; justify-content: space-between; gap: 4px;
+  min-height: 34px; padding: 2px 7px; white-space: nowrap; font-size: 0.75rem;
+  color: var(--color-text); background: var(--color-surface);
+  border: 1px solid var(--color-border); border-radius: 10px;
+}
+.language-trigger svg { width: 12px; height: 12px; }
+.language-trigger[aria-expanded="true"] svg { transform: rotate(180deg); }
+.language-options {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 60;
+  min-width: 96px; padding: 4px; border-radius: 12px;
+  border: 1px solid var(--color-border); background: var(--color-surface);
+  color: var(--color-text); box-shadow: var(--shadow-pop);
+}
+.language-options[hidden] { display: none; }
+.language-option {
+  display: block; width: 100%; min-height: 36px; padding: 6px 9px; text-align: left;
+  color: var(--color-text); background: transparent; border: 0; border-radius: 8px;
+  font-size: 0.8125rem; white-space: nowrap;
+}
+.language-option:hover { background: var(--color-surface-2); color: var(--color-primary); }
+.language-option[aria-pressed="true"] { background: var(--color-primary-soft); color: var(--color-primary); font-weight: 600; }
 .route-home .navbar:not(.scrolled) .language-control { color: #fff; }
-.route-home .navbar:not(.scrolled) .language-control select { color: var(--color-text); }
 html[lang="en"] .nav-link { white-space: nowrap; padding-inline: 9px; }
 @media (max-width: 1279px) {
   html[lang="en"] .nav-links { display: none; }
   html[lang="en"] .nav-burger { display: inline-grid; }
 }
 @media (max-width: 767px) {
-  .language-control svg { display: none; }
+  .language-control > svg { display: none; }
   html[lang="en"] .nav-inner .brand > span:last-child { display: none; }
 }
 @media (max-width: 399px) {
