@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { englishLabel, normalizeLocale, translateMessage } from "../frontend/js/core/i18n.js";
+import { englishLabel, hasUntranslatedCatalogText, monthLabel, normalizeLocale, translateMessage } from "../frontend/js/core/i18n.js";
+import { catalogContentEnglish } from "../frontend/js/locales/catalog-content-en.js";
 import { applyFilters, emptyFilters } from "../frontend/js/lib/filters.js";
 import { quizRecommend, recommendForUser } from "../frontend/js/lib/recommend.js";
 import { DESTS } from "./fixtures.js";
@@ -63,4 +64,38 @@ test("recommendation descriptions translate without changing scores or ranking",
   const b = recommendForUser(catalog, ctx, 4, "en");
   assert.deepEqual(b.items.map((r) => [r.dest.id, r.score]), a.items.map((r) => [r.dest.id, r.score]));
   assert.ok(b.items.flatMap((r) => r.reasons).every((v) => !hasHan(v)));
+});
+
+test("all bundled descriptions, foods and travel tips have English translations", () => {
+  for (const d of catalog) {
+    assert.equal(hasUntranslatedCatalogText(d, "en"), false, d.id);
+    assert.equal(hasUntranslatedCatalogText(d, "zh-TW"), false, d.id);
+    for (const value of [d.description, ...d.foods, ...d.tips]) {
+      const translated = englishLabel(value);
+      if (hasHan(value)) assert.notEqual(translated, value, d.id);
+      assert.ok(!hasHan(translated), d.id);
+      assert.equal(translateMessage("zh-TW", value), value);
+    }
+  }
+  const beijing = catalog.find((d) => d.id === "cn-beijing");
+  assert.match(englishLabel(beijing.description), /Forbidden City/);
+  assert.deepEqual(beijing.foods.map(englishLabel), ["Peking duck", "Noodles with soybean paste (zhajiangmian)", "Mutton hot pot"]);
+  assert.match(englishLabel(beijing.tips[0]), /in advance/);
+  assert.ok(applyFilters(catalog, { ...emptyFilters(), q: "Peking duck" }).some((d) => d.id === "cn-beijing"));
+  assert.equal(hasUntranslatedCatalogText({ ...beijing, description: "後台新增的介紹" }, "en"), true);
+  assert.equal(englishLabel("後台新增的介紹"), "後台新增的介紹");
+  assert.equal(monthLabel(4, "en"), "Apr");
+  assert.equal(monthLabel(4, "zh-TW"), "4月");
+});
+
+test("imported Wikipedia catalog descriptions retain attribution and fallback on edits", () => {
+  const entries = Object.entries(catalogContentEnglish).filter(([source]) => source.includes("摘自維基百科"));
+  assert.equal(entries.length, 13);
+  for (const [source, translation] of entries) {
+    assert.equal(englishLabel(source), translation);
+    assert.ok(!hasHan(translation));
+    assert.match(translation, /Chinese Wikipedia: .+, CC BY-SA 4\.0/);
+    assert.equal(translateMessage("zh-TW", source), source);
+    assert.equal(englishLabel(source + "更新"), source + "更新");
+  }
 });

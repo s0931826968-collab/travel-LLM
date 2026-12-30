@@ -53,7 +53,7 @@ const any = (selected, test) => selected.length === 0 || selected.some(test);
 export function matches(d, f, skip = null) {
   if (skip !== "q" && f.q) {
     const place = placeOf(d.country);
-    const hay = [d.name, d.country, d.city, place.continent?.label, place.region?.label, d.description, d.bestSeason, ...(d.tags ?? [])].flatMap((v) => [v, englishLabel(v)]).join(" ").toLowerCase();
+    const hay = [d.name, d.country, d.city, place.continent?.label, place.region?.label, d.description, d.bestSeason, ...(d.tags ?? []), ...(d.foods ?? []), ...(d.tips ?? [])].flatMap((v) => [v, englishLabel(v)]).join(" ").toLowerCase();
     const terms = f.q.toLowerCase().split(/\s+/).filter(Boolean);
     if (!terms.every((t) => hay.includes(t))) return false;
   }

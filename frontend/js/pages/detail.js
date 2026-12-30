@@ -1,4 +1,4 @@
-import { locale, translateUi } from "../core/i18n.js";
+import { hasUntranslatedCatalogText, listSeparator, monthLabel, translateUi } from "../core/i18n.js";
 import { h, icon, img, mount, refreshIcons } from "../core/dom.js";
 import { api } from "../core/api.js";
 import { store } from "../core/store.js";
@@ -32,6 +32,7 @@ export async function render(page, { id }) {
     return;
   }
   const place = placeOf(d.country);
+  const wikiTitle = d.description.match(/（介紹摘自維基百科「([^」]+)」條目，依 CC BY-SA 4\.0 授權）$/)?.[1];
   store.addRecent(d.id);
   document.title = translateUi("@0@｜旅途小幫手", [translateUi(d.name)]);
 
@@ -49,7 +50,7 @@ export async function render(page, { id }) {
     .slice(0, 3);
 
   const share = async () => {
-    const r = await shareOrCopy({ title: translateUi("@0@｜旅途小幫手", [translateUi(d.name)]), text: d.description.slice(0, 80), url: location.href });
+    const r = await shareOrCopy({ title: translateUi("@0@｜旅途小幫手", [translateUi(d.name)]), text: translateUi(d.description).slice(0, 160), url: location.href });
     if (r === "copied") toast(translateUi("已複製景點連結"));
     else if (r === "failed") toast(translateUi("無法分享，請手動複製網址"), { type: "error" });
   };
@@ -82,7 +83,7 @@ export async function render(page, { id }) {
   mount(
     page,
     h("section", { class: "detail-hero" },
-      img({ src: d.image?.url, alt: translateUi("@0@ 的照片", [translateUi(d.name)]), fallbackText: d.name, fallbackIcon: "mountain", eager: true }),
+      img({ src: d.image?.url, alt: translateUi("@0@ 的照片", [translateUi(d.name)]), fallbackText: translateUi(d.name), fallbackIcon: "mountain", eager: true }),
       h("div", { class: "container" },
         h("nav", { class: "crumbs", "aria-label": translateUi("麵包屑") }, h("a", { href: "#/explore" }, translateUi("探索景點")), icon("chevron-right"), ...(place.continent ? [h("a", { href: `#/explore?continents=${place.continent.id}` }, translateUi(place.continent.label)), icon("chevron-right")] : []), h("a", { href: `#/explore?countries=${encodeURIComponent(d.country)}` }, translateUi(d.country)), icon("chevron-right"), h("span", null, translateUi(d.city))),
         h("h1", null, translateUi(d.name)),
@@ -103,8 +104,9 @@ export async function render(page, { id }) {
       h("div", { class: "detail-main" },
         h("section", { class: "detail-section", id: "sec-intro" },
           h("h2", null, icon("book-open"), translateUi("景點介紹")),
-          locale === "en" ? h("p", { class: "small muted" }, "Original destination information may be in Chinese. Ask AI for an English explanation.") : null,
-          h("p", { style: { fontSize: "1.0625rem" } }, d.description),
+          hasUntranslatedCatalogText(d) ? h("p", { class: "small muted" }, translateUi("部分景點資料尚無英文翻譯，已保留原文。")) : null,
+          h("p", { style: { fontSize: "1.0625rem" } }, translateUi(d.description)),
+          wikiTitle ? h("p", { class: "xs muted" }, h("a", { href: "https://zh.wikipedia.org/wiki/" + encodeURIComponent(wikiTitle), target: "_blank", rel: "noopener" }, translateUi("維基百科原文")), " · ", h("a", { href: "https://creativecommons.org/licenses/by-sa/4.0/", target: "_blank", rel: "noopener" }, "CC BY-SA 4.0")) : null,
           h("p", { class: "xs muted", style: { marginTop: "8px" } }, h("span", { class: "src db" }, translateUi("資料庫")), translateUi(" 以上內容來自旅途小幫手景點資料庫")),
           d.tags?.length ? h("div", { style: { display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "16px" } }, d.tags.map((t) => h("a", { class: "chip sm", href: `#/explore?tags=${encodeURIComponent(t)}` }, `#${translateUi(t)}`))) : null,
         ),
@@ -114,28 +116,28 @@ export async function render(page, { id }) {
             fact("sun", translateUi("最佳旅遊季節"), translateUi(d.bestSeason)),
             fact("calendar", translateUi("建議停留時間"), d.days ? daysRange(d.days) : null),
             fact("wallet", translateUi("預算等級"), d.budget ? labelOf(BUDGET_LEVELS, d.budget) : null),
-            fact("users", translateUi("適合族群"), d.audiences?.length ? d.audiences.map((a) => labelOf(AUDIENCES, a)).join("、") : null),
+            fact("users", translateUi("適合族群"), d.audiences?.length ? d.audiences.map((a) => labelOf(AUDIENCES, a)).join(listSeparator) : null),
             fact("clock", translateUi("營業時間"), null),
             fact("ticket", translateUi("門票資訊"), null),
             fact("train", translateUi("交通方式"), null),
           ),
           d.months?.length
-            ? h("div", { style: { marginTop: "20px" } }, h("h3", { style: { fontSize: "1rem", marginBottom: "8px" } }, translateUi("適合前往的月份")), h("div", { class: "month-strip", role: "list", "aria-label": translateUi("適合月份：@0@ 月", [d.months.join("、")]) }, Array.from({ length: 12 }, (_, i) => h("span", { role: "listitem", class: d.months.includes(i + 1) ? "on" : "" }, translateUi("@0@月", [i + 1])))))
+            ? h("div", { style: { marginTop: "20px" } }, h("h3", { style: { fontSize: "1rem", marginBottom: "8px" } }, translateUi("適合前往的月份")), h("div", { class: "month-strip", role: "list", "aria-label": translateUi("適合月份：@0@ 月", [d.months.join(listSeparator)]) }, Array.from({ length: 12 }, (_, i) => h("span", { role: "listitem", class: d.months.includes(i + 1) ? "on" : "" }, monthLabel(i + 1)))))
             : null,
-          d.foods?.length ? h("div", { style: { marginTop: "20px" } }, h("h3", { style: { fontSize: "1rem", marginBottom: "8px" } }, translateUi("必吃美食")), h("div", { style: { display: "flex", gap: "6px", flexWrap: "wrap" } }, d.foods.map((x) => h("span", { class: "tag neutral" }, icon("utensils"), x)))) : null,
-          d.tips?.length ? h("div", { style: { marginTop: "20px" } }, h("h3", { style: { fontSize: "1rem", marginBottom: "8px" } }, translateUi("旅遊注意事項")), h("ul", { class: "list-check" }, d.tips.map((t) => h("li", null, icon("check"), h("span", null, t))))) : null,
+          d.foods?.length ? h("div", { style: { marginTop: "20px" } }, h("h3", { style: { fontSize: "1rem", marginBottom: "8px" } }, translateUi("必吃美食")), h("div", { style: { display: "flex", gap: "6px", flexWrap: "wrap" } }, d.foods.map((x) => h("span", { class: "tag neutral" }, icon("utensils"), translateUi(x))))) : null,
+          d.tips?.length ? h("div", { style: { marginTop: "20px" } }, h("h3", { style: { fontSize: "1rem", marginBottom: "8px" } }, translateUi("旅遊注意事項")), h("ul", { class: "list-check" }, d.tips.map((t) => h("li", null, icon("check"), h("span", null, translateUi(t)))))) : null,
         ),
         h("section", { class: "detail-section", id: "sec-weather" }, h("h2", null, icon("cloud-sun"), translateUi("當地天氣")), d.location ? h("div", { class: "card card-pad" }, WeatherWidget({ lat: d.location.lat, lng: d.location.lng, days: 7 })) : h("p", { class: "muted" }, translateUi("這個景點沒有座標資料，無法查詢天氣。"))),
         h("section", { class: "detail-section", id: "sec-map" },
           h("h2", null, icon("map"), translateUi("地圖與附近景點")),
           d.location ? [mapEl, h("p", { class: "xs muted", style: { marginTop: "8px" } }, translateUi("座標來源：@0@", [d.location.source]), d.location.sourceUrl ? [" ・ ", h("a", { href: d.location.sourceUrl, target: "_blank", rel: "noopener" }, translateUi("在 OpenStreetMap 查看"))] : null)] : h("p", { class: "muted" }, translateUi("這個景點沒有座標資料。")),
           nearby.length
-            ? h("div", { class: "nearby-list", style: { marginTop: "16px" } }, h("h3", { style: { fontSize: "1rem" } }, translateUi("附近的資料庫景點")), nearby.map(({ d: x, km }) => h("a", { class: "mag-item", href: `#/destination/${encodeURIComponent(x.id)}`, style: { gridTemplateColumns: "96px 1fr" } }, h("div", { class: "thumb" }, img({ src: x.image?.url, alt: "", fallbackIcon: "mountain" })), h("div", null, h("h4", null, x.name), h("p", { class: "small muted" }, translateUi("直線距離約 @0@ 公里（非實際交通距離）", [Math.round(km).toLocaleString()]))))))
+            ? h("div", { class: "nearby-list", style: { marginTop: "16px" } }, h("h3", { style: { fontSize: "1rem" } }, translateUi("附近的資料庫景點")), nearby.map(({ d: x, km }) => h("a", { class: "mag-item", href: `#/destination/${encodeURIComponent(x.id)}`, style: { gridTemplateColumns: "96px 1fr" } }, h("div", { class: "thumb" }, img({ src: x.image?.url, alt: "", fallbackIcon: "mountain" })), h("div", null, h("h4", null, translateUi(x.name)), h("p", { class: "small muted" }, translateUi("直線距離約 @0@ 公里（非實際交通距離）", [Math.round(km).toLocaleString()]))))))
             : null,
         ),
         h("section", { class: "detail-section", id: "sec-more" },
           h("h2", null, icon("sparkles"), translateUi("相似景點推薦")),
-          similar.length ? h("div", { class: "grid-cards", style: { gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))" } }, similar.map((x) => DestinationCard(x.d, { reasons: [translateUi("同樣有「@0@」", [x.shared.slice(0, 3).map((s) => labelOf(CATEGORIES, s)).join("、")])] }))) : h("p", { class: "muted" }, translateUi("資料庫中暫時沒有相似的景點。")),
+          similar.length ? h("div", { class: "grid-cards", style: { gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))" } }, similar.map((x) => DestinationCard(x.d, { reasons: [translateUi("同樣有「@0@」", [x.shared.slice(0, 3).map((s) => labelOf(CATEGORIES, s)).join(listSeparator)])] }))) : h("p", { class: "muted" }, translateUi("資料庫中暫時沒有相似的景點。")),
         ),
       ),
       h("aside", { class: "detail-side" },

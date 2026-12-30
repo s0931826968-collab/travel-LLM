@@ -246,8 +246,8 @@ export class TravelMap {
       if (!d.location) continue;
       const m = L.marker([d.location.lat, d.location.lng], { icon: this.pin("•", "#64748b", "dest"), keyboard: true, title: translateUi(d.name), zIndexOffset: -100 })
         .bindPopup(() => h("div", { class: "map-popup map-add" },
-          h("b", null, d.name),
-          h("span", { class: "small" }, translateUi("@0@・@1@（資料庫景點）", [d.country, d.city])),
+          h("b", null, translateUi(d.name)),
+          h("span", { class: "small" }, translateUi("@0@・@1@（資料庫景點）", [translateUi(d.country), translateUi(d.city)])),
           this.addHandler ? this.addControls({ name: d.name, lat: d.location.lat, lng: d.location.lng, source: translateUi("景點資料庫"), destination: d }) : null,
           h("a", { href: `#/destination/${encodeURIComponent(d.id)}` }, translateUi("查看景點")),
         ))

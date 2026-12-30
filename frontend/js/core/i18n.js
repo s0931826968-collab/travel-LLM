@@ -2,6 +2,7 @@
 // entries fall back to the original text. Never translate IDs or user content.
 import { english } from "../locales/en.js";
 import { catalogEnglish } from "../locales/catalog-en.js";
+import { catalogContentEnglish } from "../locales/catalog-content-en.js";
 
 export const LANGUAGE_KEY = "travel.locale";
 export const LANGUAGES = ["zh-TW", "en"];
@@ -23,13 +24,25 @@ export const locale = readLocale();
 export function translateMessage(language, message, args = []) {
   if (typeof message !== "string") return message;
   const pattern = language === "en"
-    ? (Object.hasOwn(english, message) ? english[message] : Object.hasOwn(catalogEnglish, message) ? catalogEnglish[message] : message)
+    ? (Object.hasOwn(english, message) ? english[message] : Object.hasOwn(catalogEnglish, message) ? catalogEnglish[message] : Object.hasOwn(catalogContentEnglish, message) ? catalogContentEnglish[message] : message)
     : message;
   return pattern.replace(/@(\d+)@/g, (match, i) => Number(i) < args.length ? String(args[Number(i)]) : match);
 }
 
 export const translateUi = (message, args) => translateMessage(locale, message, args);
 export const englishLabel = (message) => translateMessage("en", message);
+export const listSeparator = locale === "en" ? ", " : "、";
+export const monthLabel = (month, language = locale) => language === "en"
+  ? new Intl.DateTimeFormat("en", { month: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2024, month - 1, 1)))
+  : `${month}月`;
+
+// A new or edited catalog value without an English translation must retain its
+// original text rather than showing stale translations or silently hiding it.
+export function hasUntranslatedCatalogText(d, language = locale) {
+  if (language !== "en") return false;
+  return [d.name, d.country, d.city, d.description, d.bestSeason, ...(d.tags ?? []), ...(d.foods ?? []), ...(d.tips ?? [])]
+    .filter(Boolean).some((value) => /\p{Script=Han}/u.test(englishLabel(value)));
+}
 
 // The index shell is static, trusted markup; translate only its initial text
 // and accessibility labels before dynamic views or account data are rendered.
