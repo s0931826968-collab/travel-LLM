@@ -1,3 +1,4 @@
+import { translateUi } from "./i18n.js";
 import { h, icon, refreshIcons } from "./dom.js";
 
 /**
@@ -8,7 +9,7 @@ export function openModal({ title, body, footer, wide = false, onClose }) {
   const dialog = h("dialog", { class: `modal${wide ? " wide" : ""}`, "aria-label": title });
   const close = () => dialog.close();
   dialog.append(
-    h("div", { class: "modal-head" }, h("h2", null, title), h("button", { class: "icon-btn sm", type: "button", "aria-label": "關閉", onClick: close }, icon("x"))),
+    h("div", { class: "modal-head" }, h("h2", null, title), h("button", { class: "icon-btn sm", type: "button", "aria-label": translateUi("關閉"), onClick: close }, icon("x"))),
     h("div", { class: "modal-body" }, body),
     footer ? h("div", { class: "modal-foot" }, footer(close)) : null,
   );
@@ -26,14 +27,14 @@ export function openModal({ title, body, footer, wide = false, onClose }) {
 }
 
 /** 確認對話框，回傳 Promise<boolean> */
-export function confirmDialog({ title, message, confirmText = "確定", danger = false }) {
+export function confirmDialog({ title, message, confirmText = translateUi("確定"), danger = false }) {
   return new Promise((resolve) => {
     let result = false;
     openModal({
       title,
       body: h("p", null, message),
       footer: (close) => [
-        h("button", { class: "btn", type: "button", onClick: close }, "取消"),
+        h("button", { class: "btn", type: "button", onClick: close }, translateUi("取消")),
         h("button", { class: `btn ${danger ? "btn-danger" : "btn-primary"}`, type: "button", onClick: () => { result = true; close(); } }, confirmText),
       ],
       onClose: () => resolve(result),
@@ -42,7 +43,7 @@ export function confirmDialog({ title, message, confirmText = "確定", danger =
 }
 
 /** 文字輸入對話框，回傳 Promise<string|null> */
-export function promptDialog({ title, label, value = "", placeholder = "", confirmText = "確定" }) {
+export function promptDialog({ title, label, value = "", placeholder = "", confirmText = translateUi("確定") }) {
   return new Promise((resolve) => {
     let result = null;
     const input = h("input", { class: "input", value, placeholder, maxlength: 60, "aria-label": label });
@@ -56,7 +57,7 @@ export function promptDialog({ title, label, value = "", placeholder = "", confi
     const { close } = openModal({
       title,
       body: form,
-      footer: (c) => [h("button", { class: "btn", type: "button", onClick: c }, "取消"), h("button", { class: "btn btn-primary", type: "button", onClick: submit }, confirmText)],
+      footer: (c) => [h("button", { class: "btn", type: "button", onClick: c }, translateUi("取消")), h("button", { class: "btn btn-primary", type: "button", onClick: submit }, confirmText)],
       onClose: () => resolve(result),
     });
     closeFn = close;

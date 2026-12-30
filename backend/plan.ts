@@ -70,7 +70,7 @@ const RESPONSE_SCHEMA = {
     duration: { type: "integer", description: "旅遊天數" },
     travelers: { type: "integer", description: "旅遊人數" },
     estimatedBudget: { type: ["integer", "null"], description: "全團預估總花費（新台幣），不確定時 null" },
-    summary: { type: "string", description: "用 2–3 句繁體中文說明這份行程的重點" },
+    summary: { type: "string", description: "用 2–3 句說明這份行程的重點（依系統指定的語言）" },
     tips: { type: "array", items: { type: "string" }, description: "最多 5 條實用提醒" },
     days: {
       type: "array",
@@ -78,7 +78,7 @@ const RESPONSE_SCHEMA = {
         type: "object",
         properties: {
           day: { type: "integer" },
-          title: { type: "string", description: "當天主題，10 字內" },
+          title: { type: "string", description: "當天主題，60 字元內" },
           activities: {
             type: "array",
             items: {
@@ -118,6 +118,7 @@ const SYSTEM = `你是「旅途小幫手」的行程規劃引擎，只輸出符�
 const DAY_SYSTEM = SYSTEM.replace(/\n5\. [^\n]*/, "\n5. 這次是重新規劃其中一天：景點與餐廳都要換成不同的地點，不能只改標題、時間或介紹。使用者另有要求時以使用者為準。");
 
 export interface PlanRequest {
+  language?: "zh-TW" | "en";
   request: string;
   days?: number;
   travelers?: number;
@@ -292,6 +293,10 @@ export async function generatePlan(
 ): Promise<PlanResult> {
   const start = Date.now();
   const prompt = buildPrompt(req, docs);
+  const baseSystem = req.regenerateDay ? DAY_SYSTEM : SYSTEM;
+  const systemInstruction = req.language === "en"
+    ? baseSystem.replace("所有文字使用繁體中文（台灣）。", "Use English for itinerary summaries, day titles, descriptions, tips and transport. Preserve canonical database destination and place names when needed for exact matching and map lookup.")
+    : baseSystem;
   // 不是串流，逾時的話不知道實際用量，先以上限計；正常完成後改成實際值
   onUsage?.({ inputTokens: estimateTokens(prompt), outputTokens: config.aiMaxOutputTokensPlan, thinkingTokens: 0 });
   const call = () =>
@@ -299,7 +304,7 @@ export async function generatePlan(
       model: config.geminiModel,
       contents: [{ role: "user", parts: [{ text: prompt }] }],
       config: {
-        systemInstruction: req.regenerateDay ? DAY_SYSTEM : SYSTEM,
+        systemInstruction,
         maxOutputTokens: config.aiMaxOutputTokensPlan,
         responseMimeType: "application/json",
         responseJsonSchema: req.regenerateDay ? dayResponseSchema() : RESPONSE_SCHEMA,
@@ -323,7 +328,7 @@ export async function generatePlan(
   // 達到單次輸出上限時 JSON 會被截斷，直接告訴使用者原因，不要顯示半截 JSON
   if (response.candidates?.[0]?.finishReason === "MAX_TOKENS") {
     log.warn({ usage }, "Plan hit the output token limit");
-    return { plan: null, text: TOO_LONG, model: response.modelVersion ?? config.geminiModel, ms: Date.now() - start, usage };
+    return { plan: null, text: req.language === "en" ? "This itinerary exceeds the response limit. Reduce the number of days or split the trip into two parts." : TOO_LONG, model: response.modelVersion ?? config.geminiModel, ms: Date.now() - start, usage };
   }
   let plan: Plan | null = null;
   try {

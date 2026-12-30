@@ -5,8 +5,10 @@ import { StateSchema, TripSchema } from "./users.js";
 
 const Lat = z.number().min(-90).max(90);
 const Lng = z.number().min(-180).max(180);
+const Language = z.enum(["zh-TW", "en"]).optional();
 
 export const PlanRequestSchema = z.object({
+  language: Language,
   request: z.string().max(1000).default(""),
   days: z.number().int().min(1).max(30).optional(),
   travelers: z.number().int().min(1).max(50).optional(),
@@ -20,6 +22,7 @@ export const PlanRequestSchema = z.object({
 
 /** 對話由前端自己保存並隨請求送出；總長超過單次輸入上限時，伺服器會捨棄較舊的對話 */
 export const ChatRequest = z.object({
+  language: Language,
   message: z.string().min(1).max(2000),
   history: z
     .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(8000) }))

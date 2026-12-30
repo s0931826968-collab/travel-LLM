@@ -1,3 +1,4 @@
+import { translateUi } from "../core/i18n.js";
 import { h } from "../core/dom.js";
 import { openModal } from "../core/modal.js";
 import { newTrip, store } from "../core/store.js";
@@ -9,23 +10,23 @@ import { emptyPlan } from "../lib/trip.js";
  * 「加入行程」對話框：選擇既有行程與天數，或建立新行程
  * @param {{activities: any[], title?: string, destination?: any}} o
  */
-export function openTripPicker({ activities, title = "加入行程", destination = null }) {
+export function openTripPicker({ activities, title = translateUi("加入行程"), destination = null }) {
   const trips = store.get().trips;
   const NEW = "__new__";
   const tripSelect = h(
     "select",
     { class: "select", id: "tp-trip" },
-    h("option", { value: NEW }, "＋ 建立新行程"),
-    trips.map((t) => h("option", { value: t.id }, `${t.name}（${t.plan?.days?.length ?? 0} 天）`)),
+    h("option", { value: NEW }, translateUi("＋ 建立新行程")),
+    trips.map((t) => h("option", { value: t.id }, translateUi("@0@（@1@ 天）", [t.name, t.plan?.days?.length ?? 0]))),
   );
   const daySelect = h("select", { class: "select", id: "tp-day" });
-  const nameInput = h("input", { class: "input", id: "tp-name", value: destination ? `${destination.name} 之旅` : "我的新行程", maxlength: 40 });
-  const daysInput = h("select", { class: "select", id: "tp-days" }, Array.from({ length: 10 }, (_, i) => h("option", { value: i + 1, selected: i + 1 === (destination?.days?.min ?? 3) }, `${i + 1} 天`)));
+  const nameInput = h("input", { class: "input", id: "tp-name", value: destination ? translateUi("@0@ 之旅", [destination.name]) : translateUi("我的新行程"), maxlength: 40 });
+  const daysInput = h("select", { class: "select", id: "tp-days" }, Array.from({ length: 10 }, (_, i) => h("option", { value: i + 1, selected: i + 1 === (destination?.days?.min ?? 3) }, translateUi("@0@ 天", [i + 1]))));
   const newFields = h("div", { style: { display: "grid", gap: "12px" } },
-    h("div", { class: "field" }, h("label", { for: "tp-name" }, "行程名稱"), nameInput),
-    h("div", { class: "field" }, h("label", { for: "tp-days" }, "旅遊天數"), daysInput),
+    h("div", { class: "field" }, h("label", { for: "tp-name" }, translateUi("行程名稱")), nameInput),
+    h("div", { class: "field" }, h("label", { for: "tp-days" }, translateUi("旅遊天數")), daysInput),
   );
-  const dayField = h("div", { class: "field" }, h("label", { for: "tp-day" }, "加入到"), daySelect);
+  const dayField = h("div", { class: "field" }, h("label", { for: "tp-day" }, translateUi("加入到")), daySelect);
 
   const sync = () => {
     const isNew = tripSelect.value === NEW;
@@ -43,7 +44,7 @@ export function openTripPicker({ activities, title = "加入行程", destination
     if (tripSelect.value === NEW) {
       const days = Number(daysInput.value);
       trip = newTrip({
-        name: nameInput.value.trim() || "我的新行程",
+        name: nameInput.value.trim() || translateUi("我的新行程"),
         plan: emptyPlan({ destination: destination?.name ?? nameInput.value.trim(), destinationId: destination?.id ?? null, days }),
       });
     } else {
@@ -57,23 +58,23 @@ export function openTripPicker({ activities, title = "加入行程", destination
     day.activities.push(...toAdd);
     store.saveTrip(trip);
     close();
-    toast(toAdd.length ? `已加入「${trip.name}」Day ${dayIdx + 1}` : "這些景點已經在行程中了", {
+    toast(toAdd.length ? translateUi("已加入「@0@」Day @1@", [trip.name, dayIdx + 1]) : translateUi("這些景點已經在行程中了"), {
       type: toAdd.length ? "success" : "info",
-      action: { label: "開啟行程", onClick: () => navigate(`/planner?trip=${trip.id}`) },
+      action: { label: translateUi("開啟行程"), onClick: () => navigate(`/planner?trip=${trip.id}`) },
     });
   };
 
   openModal({
     title,
     body: [
-      h("p", { class: "muted small" }, `要加入 ${activities.length} 個地點：${activities.map((a) => a.name).join("、")}`),
-      h("div", { class: "field" }, h("label", { for: "tp-trip" }, "選擇行程"), tripSelect),
+      h("p", { class: "muted small" }, translateUi("要加入 @0@ 個地點：@1@", [activities.length, activities.map((a) => a.name).join("、")])),
+      h("div", { class: "field" }, h("label", { for: "tp-trip" }, translateUi("選擇行程")), tripSelect),
       newFields,
       dayField,
     ],
     footer: (close) => [
-      h("button", { class: "btn", type: "button", onClick: close }, "取消"),
-      h("button", { class: "btn btn-primary", type: "button", onClick: () => submit(close) }, "加入行程"),
+      h("button", { class: "btn", type: "button", onClick: close }, translateUi("取消")),
+      h("button", { class: "btn btn-primary", type: "button", onClick: () => submit(close) }, translateUi("加入行程")),
     ],
   });
 }

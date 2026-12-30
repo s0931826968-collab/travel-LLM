@@ -1,3 +1,4 @@
+import { translateUi } from "../core/i18n.js";
 import { h, icon } from "../core/dom.js";
 import { api } from "../core/api.js";
 import { haversineKm } from "../lib/format.js";
@@ -46,7 +47,7 @@ export function createActivityPhotos(lookup = api.placePhotos) {
       if (photo.location && activity.latitude != null && activity.longitude != null &&
           haversineKm(photo.location, { lat: activity.latitude, lng: activity.longitude }) > 10) return false;
       const image = new Image();
-      const label = dish ? `${dish}示意圖（不是${name}的照片）` : name;
+      const label = dish ? translateUi("@0@示意圖（不是@1@的照片）", [dish, name]) : name;
       image.alt = label;
       image.referrerPolicy = "no-referrer";
       image.onload = () => {
@@ -57,7 +58,7 @@ export function createActivityPhotos(lookup = api.placePhotos) {
           href: photo.sourceUrl, target: "_blank", rel: "noopener noreferrer", title,
           "aria-label": title + "，查看照片來源與授權",
         }, image) : image);
-        if (dish) box.append(h("span", { class: "thumb-note", "aria-hidden": "true" }, "示意圖"));
+        if (dish) box.append(h("span", { class: "thumb-note", "aria-hidden": "true" }, translateUi("示意圖")));
       };
       // 圖片下載成功才替換，失敗時原本的 SVG 仍在。
       image.src = photo.url;

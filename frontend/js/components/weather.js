@@ -1,18 +1,19 @@
+import { translateUi } from "../core/i18n.js";
 import { h, icon, mount } from "../core/dom.js";
 import { addDays, daysUntil, shortDate, toISODate } from "../lib/format.js";
 
 /** WMO 天氣代碼 → 中文與圖示 */
 function describe(code) {
-  if (code === 0) return { label: "晴朗", icon: "sun" };
-  if (code <= 2) return { label: "晴時多雲", icon: "cloud-sun" };
-  if (code === 3) return { label: "陰天", icon: "cloud" };
-  if (code <= 48) return { label: "有霧", icon: "cloud-fog" };
-  if (code <= 57) return { label: "毛毛雨", icon: "cloud-rain" };
-  if (code <= 67) return { label: "下雨", icon: "cloud-rain" };
-  if (code <= 77) return { label: "下雪", icon: "cloud-snow" };
-  if (code <= 82) return { label: "陣雨", icon: "cloud-rain" };
-  if (code <= 86) return { label: "陣雪", icon: "cloud-snow" };
-  return { label: "雷雨", icon: "cloud-lightning" };
+  if (code === 0) return { label: translateUi("晴朗"), icon: "sun" };
+  if (code <= 2) return { label: translateUi("晴時多雲"), icon: "cloud-sun" };
+  if (code === 3) return { label: translateUi("陰天"), icon: "cloud" };
+  if (code <= 48) return { label: translateUi("有霧"), icon: "cloud-fog" };
+  if (code <= 57) return { label: translateUi("毛毛雨"), icon: "cloud-rain" };
+  if (code <= 67) return { label: translateUi("下雨"), icon: "cloud-rain" };
+  if (code <= 77) return { label: translateUi("下雪"), icon: "cloud-snow" };
+  if (code <= 82) return { label: translateUi("陣雨"), icon: "cloud-rain" };
+  if (code <= 86) return { label: translateUi("陣雪"), icon: "cloud-snow" };
+  return { label: translateUi("雷雨"), icon: "cloud-lightning" };
 }
 
 const FORECAST_DAYS = 16; // Open-Meteo 免費預報最多 16 天
@@ -44,17 +45,17 @@ export function WeatherWidget({ lat, lng, startDate = null, days = 7, compact = 
       const end = addDays(startDate, Math.max(0, days - 1));
       const lastForecast = toISODate(new Date(Date.now() + (FORECAST_DAYS - 1) * 86400000));
       if (until > FORECAST_DAYS - 1) {
-        note = `出發日（${shortDate(startDate)}）距今超過 ${FORECAST_DAYS} 天，目前還沒有天氣預報，以下為當地現在的天氣。`;
+        note = translateUi("出發日（@0@）距今超過 @1@ 天，目前還沒有天氣預報，以下為當地現在的天氣。", [shortDate(startDate), FORECAST_DAYS]);
         params.set("forecast_days", "1");
       } else if (daysUntil(end) < 0) {
-        note = "旅程日期已經過去，以下為當地現在的天氣。";
+        note = translateUi("旅程日期已經過去，以下為當地現在的天氣。");
         params.set("forecast_days", "1");
       } else {
         const start = until < 0 ? toISODate(new Date()) : startDate;
         params.set("start_date", start);
         params.set("end_date", end > lastForecast ? lastForecast : end);
         tripRange = true;
-        if (end > lastForecast) note = `預報只到 ${shortDate(lastForecast)}，之後的日期尚無預報。`;
+        if (end > lastForecast) note = translateUi("預報只到 @0@，之後的日期尚無預報。", [shortDate(lastForecast)]);
       }
     } else {
       params.set("forecast_days", String(Math.min(days, FORECAST_DAYS)));
@@ -66,7 +67,7 @@ export function WeatherWidget({ lat, lng, startDate = null, days = 7, compact = 
       const data = await res.json();
       render(data, note, tripRange);
     } catch {
-      mount(root, h("p", { class: "muted small" }, icon("cloud"), " 天氣服務暫時無法使用，其他功能不受影響。"));
+      mount(root, h("p", { class: "muted small" }, icon("cloud"), translateUi(" 天氣服務暫時無法使用，其他功能不受影響。")));
     }
   }
 
@@ -78,7 +79,7 @@ export function WeatherWidget({ lat, lng, startDate = null, days = 7, compact = 
     mount(
       root,
       now && !compact
-        ? h("div", { class: "weather-now" }, icon(now.icon), h("div", null, h("div", { class: "temp num" }, `${Math.round(cur.temperature_2m)}°C`), h("div", { class: "small muted" }, `目前 ${now.label}`)))
+        ? h("div", { class: "weather-now" }, icon(now.icon), h("div", null, h("div", { class: "temp num" }, `${Math.round(cur.temperature_2m)}°C`), h("div", { class: "small muted" }, translateUi("目前 @0@", [now.label]))))
         : null,
       note ? h("p", { class: "small muted" }, note) : null,
       showDaily && daily?.time?.length
@@ -94,12 +95,12 @@ export function WeatherWidget({ lat, lng, startDate = null, days = 7, compact = 
                 h("span", null, shortDate(t).replace(/（.）/, "")),
                 icon(w.icon),
                 h("b", { class: "num" }, `${Math.round(daily.temperature_2m_max[i])}° / ${Math.round(daily.temperature_2m_min[i])}°`),
-                rain != null ? h("span", { class: "muted" }, `降雨 ${rain}%`) : null,
+                rain != null ? h("span", { class: "muted" }, translateUi("降雨 @0@%", [rain])) : null,
               );
             }),
           )
         : null,
-      h("p", { class: "xs muted" }, h("span", { class: "src live" }, "即時資料"), " 天氣資料：", h("a", { href: "https://open-meteo.com/", target: "_blank", rel: "noopener" }, "Open-Meteo")),
+      h("p", { class: "xs muted" }, h("span", { class: "src live" }, translateUi("即時資料")), translateUi(" 天氣資料："), h("a", { href: "https://open-meteo.com/", target: "_blank", rel: "noopener" }, "Open-Meteo")),
     );
   }
 }

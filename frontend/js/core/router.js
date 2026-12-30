@@ -1,3 +1,4 @@
+import { translateUi } from "./i18n.js";
 /**
  * Hash 路由：#/explore?country=日本 → { name: "explore", params: {}, query: {country: "日本"} }
  * 使用 hash 不需要後端設定，重新整理也能停在同一頁。
@@ -88,7 +89,7 @@ async function render() {
     cleanup = done;
   } catch (err) {
     console.error(err);
-    if (token === navToken) page.textContent = "頁面載入失敗，請重新整理再試一次。";
+    if (token === navToken) page.textContent = translateUi("頁面載入失敗，請重新整理再試一次。");
   }
   if (!prev || prev.path !== parsed.path) {
     window.scrollTo({ top: 0, behavior: "instant" });

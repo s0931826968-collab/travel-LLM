@@ -1,3 +1,4 @@
+import { locale, translateUi } from "./i18n.js";
 /** 後端 API 呼叫（所有金鑰都在後端，前端不接觸） */
 import { toast } from "./toast.js";
 import { createWaker } from "./wake.js";
@@ -17,17 +18,23 @@ const waker = createWaker({
     return res.ok;
   },
   onSlow: () => {
-    closeNotice = toast(STATIC_CATALOG ? "伺服器啟動中，約需 1 分鐘。你可以先瀏覽景點，AI 與登入稍後就能使用。" : "伺服器啟動中，約需 1 分鐘，請稍候…", { type: "info", duration: 130_000 });
+    closeNotice = toast(STATIC_CATALOG ? translateUi("伺服器啟動中，約需 1 分鐘。你可以先瀏覽景點，AI 與登入稍後就能使用。") : translateUi("伺服器啟動中，約需 1 分鐘，請稍候…"), { type: "info", duration: 130_000 });
   },
   onDone: (ok) => {
     if (!closeNotice) return;
     closeNotice();
     closeNotice = null;
-    toast(ok ? "伺服器已就緒" : "伺服器暫時無法連線，請稍後再試", { type: ok ? "success" : "error" });
+    toast(ok ? translateUi("伺服器已就緒") : translateUi("伺服器暫時無法連線，請稍後再試"), { type: ok ? "success" : "error" });
   },
 });
 /** 預熱：打開網站或回到分頁時先叫醒後端，等使用者要用 AI 時就不必等 */
 export const prewarm = () => waker.ready().catch(() => {});
+
+function apiErrorMessage(data, fallback) {
+  if (locale === "en" && data?.code === "quota") return "Today's AI request allowance is exhausted. Please try again tomorrow.";
+  if (locale === "en" && data?.code === "global_quota") return "Today's site-wide AI allowance is exhausted. Other features remain available; try AI again tomorrow.";
+  return typeof data?.error === "string" ? translateUi(data.error) : fallback;
+}
 
 async function request(path, options = {}) {
   await waker.ready(options.signal);
@@ -43,7 +50,7 @@ async function request(path, options = {}) {
     /* 非 JSON */
   }
   if (!res.ok) {
-    const err = new Error(data?.error || `伺服器錯誤（${res.status}）`);
+    const err = new Error(apiErrorMessage(data, translateUi("伺服器錯誤（@0@）", [res.status])));
     err.status = res.status;
     throw err;
   }
@@ -58,7 +65,7 @@ export function setTokenProvider(fn) {
 async function authed(path, options = {}) {
   const token = await tokenProvider?.();
   if (!token) {
-    const err = new Error("請先登入");
+    const err = new Error(translateUi("請先登入"));
     err.status = 401;
     throw err;
   }
@@ -125,7 +132,7 @@ export const api = {
         const fresh = latest();
         fresh.then((list) => { destPromise = Promise.resolve(list); }, () => {});
         destPromise = fetch(STATIC_CATALOG)
-          .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`靜態目錄 ${r.status}`))))
+          .then((r) => (r.ok ? r.json() : Promise.reject(new Error(translateUi("靜態目錄 @0@", [r.status])))))
           .catch(() => fresh);
       } else {
         destPromise = latest();
@@ -142,7 +149,7 @@ export const api = {
   },
   async plan(body, signal) {
     try {
-      return await request("/api/plan", { method: "POST", body: JSON.stringify(body), signal, headers: await optionalAuthHeaders() });
+      return await request("/api/plan", { method: "POST", body: JSON.stringify({ ...body, language: locale }), signal, headers: await optionalAuthHeaders() });
     } finally {
       aiUsed();
     }
@@ -169,15 +176,15 @@ export const api = {
     const res = await fetch(`${API_BASE}/api/chat`, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...(await optionalAuthHeaders()) },
-      body: JSON.stringify(body),
+      body: JSON.stringify({ ...body, language: locale }),
       signal,
     });
     if (res.ok) waker.touch();
     aiUsed();
     if (!res.ok || !res.body) {
-      let msg = `伺服器錯誤（${res.status}）`;
+      let msg = translateUi("伺服器錯誤（@0@）", [res.status]);
       try {
-        msg = (await res.json()).error || msg;
+        msg = apiErrorMessage(await res.json(), msg);
       } catch {
         /* ignore */
       }
@@ -205,7 +212,7 @@ export const api = {
           text += data.text;
           onDelta?.(text, data.text);
         } else if (event === "error") {
-          throw new Error(data.error);
+          throw new Error(apiErrorMessage(data, translateUi("伺服器錯誤（@0@）", [res.status])));
         }
       }
     }

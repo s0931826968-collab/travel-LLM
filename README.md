@@ -579,3 +579,11 @@ git push -u origin main
 - Embedding 使用 Gemini API（`gemini-embedding-001`），在免費額度內不收費；使用者問題的向量有快取，同樣的問題不會重複呼叫。
 - Gemini API 有免費額度，超過後依 token 計費；每次的用量記錄在 log，全站每日合計在 Firestore 的 `usage/日期_global`。達到 `AI_DAILY_*` 上限後會停止呼叫 Gemini。
 - Firestore 有免費額度，小型專案通常足夠。
+
+### 中英語系（i18n）
+
+網站公開介面可於導覽列選擇繁體中文（預設）或 English；偏好存於瀏覽器 `travel.locale`，亦可透過網址 `?lang=zh-TW` 或 `?lang=en` 指定。切換會保留目前路由並重新載入頁面；行程規劃／管理頁會提醒未送出資料可能遺失。
+
+- 前端字典：`frontend/js/locales/en.js`，共用翻譯及插值：`frontend/js/core/i18n.js`。新增語系時擴充字典及支援語言清單。
+- AI 聊天及行程規劃 API 接受選填的 `language`（`zh-TW` 或 `en`）；未指定仍使用繁體中文。兩端均需部署才可啟用完整效果。
+- 英文景點名稱是展示與搜尋別名，不改寫資料庫的原始內容、景點 ID、收藏、既有行程或 AI 用量。原始景點介紹、使用者輸入及既有 AI 內容保留原文，管理後台暫維持中文。

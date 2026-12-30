@@ -1,3 +1,4 @@
+import { translateUi } from "../core/i18n.js";
 import { h, icon, mount, refreshIcons } from "../core/dom.js";
 import { api } from "../core/api.js";
 import { openModal, promptDialog } from "../core/modal.js";
@@ -25,9 +26,9 @@ export async function render(page, _params, query) {
 
   /* ---------------- 行程狀態 ---------------- */
   let trip = query.trip ? store.getTrip(query.trip) : null;
-  if (query.trip && !trip) toast("找不到這個行程，已為你開啟新的規劃", { type: "info" });
+  if (query.trip && !trip) toast(translateUi("找不到這個行程，已為你開啟新的規劃"), { type: "info" });
   let persisted = Boolean(trip);
-  trip = trip ? structuredClone(trip) : newTrip({ name: `旅遊規劃 ${shortDate(toISODate(new Date())).split("（")[0]}`, autoName: true, travelers: Number(query.people) || 2, startDate: query.date || null });
+  trip = trip ? structuredClone(trip) : newTrip({ name: translateUi("旅遊規劃 @0@", [shortDate(toISODate(new Date())).split("（")[0]]), autoName: true, travelers: Number(query.people) || 2, startDate: query.date || null });
   const request = { days: Number(query.days) || undefined, budget: Number(query.budget) || undefined };
   const undoStack = [];
   const redoStack = [];
@@ -44,9 +45,9 @@ export async function render(page, _params, query) {
       persisted = true;
       setQuery({ trip: trip.id });
     }
-    saveState.replaceChildren(icon("check"), "已自動儲存");
+    saveState.replaceChildren(icon("check"), translateUi("已自動儲存"));
     refreshIcons(saveState);
-    if (!silent) toast("行程已儲存");
+    if (!silent) toast(translateUi("行程已儲存"));
   }
 
   function snapshot() {
@@ -63,7 +64,7 @@ export async function render(page, _params, query) {
     trip.plan = JSON.parse(undoStack.pop());
     save();
     renderAll();
-    toast("已復原", { type: "info" });
+    toast(translateUi("已復原"), { type: "info" });
   }
   function redo() {
     if (!redoStack.length) return;
@@ -71,7 +72,7 @@ export async function render(page, _params, query) {
     trip.plan = JSON.parse(redoStack.pop());
     save();
     renderAll();
-    toast("已重做", { type: "info" });
+    toast(translateUi("已重做"), { type: "info" });
   }
 
   /** 修改行程：自動記錄 Undo、儲存、同步更新時間軸／地圖／預算 */
@@ -84,7 +85,7 @@ export async function render(page, _params, query) {
     trip.plan = p;
     save();
     renderAll();
-    if (label) toast(label, { type: "info", action: { label: "復原", onClick: undo } });
+    if (label) toast(label, { type: "info", action: { label: translateUi("復原"), onClick: undo } });
     geocodeMissing();
   }
 
@@ -93,7 +94,7 @@ export async function render(page, _params, query) {
   const summaryEl = h("div", { class: "planner-summary" });
   const chatEl = h("div", { class: "col-body", style: { padding: 0 } });
   const chatHead = h("div", { class: "col-head" });
-  const centerTabs = h("div", { class: "tabs center-tabs", role: "tablist", "aria-label": "行程內容" });
+  const centerTabs = h("div", { class: "tabs center-tabs", role: "tablist", "aria-label": translateUi("行程內容") });
   const panels = {
     itinerary: h("div", { class: "tab-panel", dataset: { panel: "itinerary" }, role: "tabpanel" }),
     budget: h("div", { class: "tab-panel", dataset: { panel: "budget" }, role: "tabpanel", hidden: true }),
@@ -104,12 +105,12 @@ export async function render(page, _params, query) {
   const mapStatus = h("div", { class: "map-status", hidden: true, role: "status" });
   const legendSlot = h("div");
   const cols = h("div", { class: "planner-cols" });
-  const colChat = h("section", { class: "planner-col col-chat", "aria-label": "AI 旅遊助理" }, chatHead, chatEl);
-  const colCenter = h("section", { class: "planner-col col-center", "aria-label": "每日行程" },
+  const colChat = h("section", { class: "planner-col col-chat", "aria-label": translateUi("AI 旅遊助理") }, chatHead, chatEl);
+  const colCenter = h("section", { class: "planner-col col-center", "aria-label": translateUi("每日行程") },
     h("div", { class: "col-head" }, centerTabs),
     h("div", { class: "col-body" }, printTitle, panels.itinerary, panels.budget, panels.checklist),
   );
-  const colMap = h("section", { class: "planner-col col-map", "aria-label": "旅遊地圖", "data-map-shell": "" }, mapEl, mapStatus, legendSlot);
+  const colMap = h("section", { class: "planner-col col-map", "aria-label": translateUi("旅遊地圖"), "data-map-shell": "" }, mapEl, mapStatus, legendSlot);
   cols.append(colChat, colCenter, colMap);
   const mobileTabs = h("div", { class: "planner-mobile-tabs" });
 
@@ -124,14 +125,14 @@ export async function render(page, _params, query) {
     add: (place, day) => {
       const act = place.destination
         ? activityFromDestination(place.destination)
-        : newActivity({ name: place.name, latitude: place.lat, longitude: place.lng, geoSource: place.source, note: place.displayName ? `地址：${place.displayName}` : "" });
-      mutate((p) => p.days[day - 1].activities.push(act), `已把「${place.name}」加入 Day ${day}`);
+        : newActivity({ name: place.name, latitude: place.lat, longitude: place.lng, geoSource: place.source, note: place.displayName ? translateUi("地址：@0@", [place.displayName]) : "" });
+      mutate((p) => p.days[day - 1].activities.push(act), translateUi("已把「@0@」加入 Day @1@", [place.name, day]));
     },
   });
   map.onTileError = () => {
     if (!mapStatus.dataset.tileErr) {
       mapStatus.dataset.tileErr = "1";
-      showStatus("地圖圖磚載入失敗，請檢查網路連線");
+      showStatus(translateUi("地圖圖磚載入失敗，請檢查網路連線"));
     }
   };
   const timeline = Timeline(panels.itinerary, {
@@ -140,12 +141,12 @@ export async function render(page, _params, query) {
     mutate,
     onFocus: (id) => {
       setMobileTab("map");
-      if (!map.focus(id)) toast("這個地點還沒有地圖座標", { type: "info" });
+      if (!map.focus(id)) toast(translateUi("這個地點還沒有地圖座標"), { type: "info" });
     },
     onRegenerateDay: (day) => {
       pendingDayRegen = day;
       setMobileTab("chat");
-      chat.send(`重新規劃 Day ${day}`, { mode: "plan", instruction: `只重新規劃 Day ${day}（可以換成不同的景點與餐廳），其他天的內容必須完全保持不變。` });
+      chat.send(translateUi("重新規劃 Day @0@", [day]), { mode: "plan", instruction: `只重新規劃 Day ${day}（可以換成不同的景點與餐廳），其他天的內容必須完全保持不變。` });
     },
     getDestinations: () => dests,
     getFavorites: () => store.get().favorites,
@@ -193,7 +194,7 @@ export async function render(page, _params, query) {
     pendingDayRegen = null;
     // 只讓 AI 產生這一天，比整份重做快，也省 token
     if (dayRegen && hasPlan) body.regenerateDay = dayRegen;
-    showStatus(hasPlan ? "AI 正在調整行程…" : "AI 正在規劃行程…", true);
+    showStatus(hasPlan ? translateUi("AI 正在調整行程…") : translateUi("AI 正在規劃行程…"), true);
     let res;
     try {
       res = await api.plan(body);
@@ -201,7 +202,7 @@ export async function render(page, _params, query) {
       hideStatus();
     }
     if (!res.plan) {
-      return { content: res.text ? `抱歉，這次沒能整理成行程格式，以下是 AI 的文字回答：\n\n${res.text}` : "抱歉，這次沒有產生行程，請換個說法再試一次。", sources: res.sources };
+      return { content: res.text ? translateUi("抱歉，這次沒能整理成行程格式，以下是 AI 的文字回答：\n\n@0@", [res.text]) : translateUi("抱歉，這次沒有產生行程，請換個說法再試一次。"), sources: res.sources };
     }
     pushHistory();
     let next = res.plan;
@@ -212,16 +213,16 @@ export async function render(page, _params, query) {
       next = merged;
     }
     trip.plan = next;
-    if (trip.autoName) trip.name = `${next.destination} ${next.days.length} 天行程`;
+    if (trip.autoName) trip.name = translateUi("@0@ @1@ 天行程", [next.destination, next.days.length]);
     if (!trip.startDate && body.startDate) trip.startDate = body.startDate;
     save();
     renderAll();
     setMobileTab("itinerary");
     geocodeMissing();
     const n = activityCount(next);
-    const verb = dayRegen ? `重新規劃了 Day ${dayRegen}` : hasPlan ? "更新了行程" : `規劃好【${next.destination}】${next.days.length} 天行程`;
+    const verb = dayRegen ? translateUi("重新規劃了 Day @0@", [dayRegen]) : hasPlan ? translateUi("更新了行程") : translateUi("規劃好【@0@】@1@ 天行程", [next.destination, next.days.length]);
     return {
-      content: `已經${verb}，共 ${n} 個地點。\n\n${next.summary || ""}\n\n可以在「每日行程」拖曳調整順序、編輯細節，或點下方的快捷按鈕請我修改。費用與交通時間是 AI 估算，出發前請再確認。`,
+      content: translateUi("已經@0@，共 @1@ 個地點。\n\n@2@\n\n可以在「每日行程」拖曳調整順序、編輯細節，或點下方的快捷按鈕請我修改。費用與交通時間是 AI 估算，出發前請再確認。", [verb, n, next.summary || ""]),
       sources: res.sources,
     };
   }
@@ -245,13 +246,13 @@ export async function render(page, _params, query) {
         const todo = allActivities(trip.plan).filter((a) => a.latitude == null && a.geoSource !== "not_found");
         if (!todo.length) break;
         const total = allActivities(trip.plan).length;
-        showStatus(`正在定位地點 ${total - todo.length + 1} / ${total}…`, true);
+        showStatus(translateUi("正在定位地點 @0@ / @1@…", [total - todo.length + 1, total]), true);
         const a = todo[0];
         let r = null;
         try {
           r = await api.geocode(a.name, center ?? undefined);
         } catch {
-          showStatus("地圖定位服務暫時無法使用");
+          showStatus(translateUi("地圖定位服務暫時無法使用"));
           return;
         }
         // 行程可能在等待時被修改，依 id 找回最新的活動
@@ -290,8 +291,8 @@ export async function render(page, _params, query) {
     // 預估總花費：行程地點估算 × 目前人數，加上已記錄的機票、住宿等；都沒有時才用 AI 產生行程時的整體估算
     const proj = plan ? projectTrip(plan, travelers, trip.budget?.expenses ?? []) : null;
     const estimate = proj?.total || plan?.estimatedBudget || null;
-    const dateInput = h("input", { type: "date", value: trip.startDate ?? "", "aria-label": "出發日期", onChange: (e) => { trip.startDate = e.target.value || null; save(); renderAll(); } });
-    const peopleSelect = h("select", { "aria-label": "旅遊人數", onChange: (e) => { trip.travelers = Number(e.target.value); if (trip.plan) trip.plan.travelers = trip.travelers; save(); renderSummary(); budget.render(); } }, Array.from({ length: 20 }, (_, i) => h("option", { value: i + 1, selected: i + 1 === travelers }, `${i + 1} 人`)));
+    const dateInput = h("input", { type: "date", value: trip.startDate ?? "", "aria-label": translateUi("出發日期"), onChange: (e) => { trip.startDate = e.target.value || null; save(); renderAll(); } });
+    const peopleSelect = h("select", { "aria-label": translateUi("旅遊人數"), onChange: (e) => { trip.travelers = Number(e.target.value); if (trip.plan) trip.plan.travelers = trip.travelers; save(); renderSummary(); budget.render(); } }, Array.from({ length: 20 }, (_, i) => h("option", { value: i + 1, selected: i + 1 === travelers }, translateUi("@0@ 人", [i + 1]))));
     peopleSelect.className = "";
     peopleSelect.style.cssText = "min-height:32px;padding:2px 8px;border-radius:8px;border:1px solid var(--color-border);background:var(--color-surface)";
     const end = trip.startDate && plan ? addDays(trip.startDate, plan.days.length - 1) : null;
@@ -303,33 +304,33 @@ export async function render(page, _params, query) {
       h("div", { class: "title" },
         h("div", { style: { display: "flex", alignItems: "center", gap: "6px" } },
           h("h1", null, trip.name),
-          h("button", { class: "icon-btn sm", type: "button", "aria-label": "重新命名行程", title: "重新命名", onClick: rename }, icon("pencil")),
+          h("button", { class: "icon-btn sm", type: "button", "aria-label": translateUi("重新命名行程"), title: translateUi("重新命名"), onClick: rename }, icon("pencil")),
         ),
-        h("span", { class: "xs muted" }, plan ? `目的地：${plan.destination}` : "還沒有行程，先和 AI 聊聊想去哪裡吧", " ", saveState),
+        h("span", { class: "xs muted" }, plan ? translateUi("目的地：@0@", [plan.destination]) : translateUi("還沒有行程，先和 AI 聊聊想去哪裡吧"), " ", saveState),
       ),
       h("div", { class: "summary-stats" },
         h("div", null, icon("calendar"), dateInput, end ? h("span", { class: "muted" }, `～ ${shortDate(end)}`) : null),
-        h("div", null, icon("sun"), h("b", null, plan ? `${plan.days.length} 天` : "—")),
+        h("div", null, icon("sun"), h("b", null, plan ? translateUi("@0@ 天", [plan.days.length]) : "—")),
         h("div", null, icon("users"), peopleSelect),
-        h("div", { title: "預估總花費：行程地點的 AI 估算 × 人數，加上已記錄的機票、住宿等支出。詳見「預算」分頁" }, icon("wallet"), h("b", null, estimate != null ? money(estimate) : "—"), h("span", { class: "src ai" }, "估算")),
-        h("div", null, icon("map-pin"), h("b", null, `${plan ? activityCount(plan) : 0} 個地點`)),
-        loc ? h("button", { class: "btn btn-sm btn-ghost", type: "button", onClick: () => openModal({ title: `${plan.destination} 天氣`, body: WeatherWidget({ lat: loc.lat, lng: loc.lng, startDate: trip.startDate, days: plan.days.length }) }) }, icon("cloud-sun"), "天氣") : null,
+        h("div", { title: translateUi("預估總花費：行程地點的 AI 估算 × 人數，加上已記錄的機票、住宿等支出。詳見「預算」分頁") }, icon("wallet"), h("b", null, estimate != null ? money(estimate) : "—"), h("span", { class: "src ai" }, translateUi("估算"))),
+        h("div", null, icon("map-pin"), h("b", null, translateUi("@0@ 個地點", [plan ? activityCount(plan) : 0]))),
+        loc ? h("button", { class: "btn btn-sm btn-ghost", type: "button", onClick: () => openModal({ title: translateUi("@0@ 天氣", [plan.destination]), body: WeatherWidget({ lat: loc.lat, lng: loc.lng, startDate: trip.startDate, days: plan.days.length }) }) }, icon("cloud-sun"), translateUi("天氣")) : null,
       ),
-      h("div", { class: "planner-toolbar", role: "toolbar", "aria-label": "行程工具" },
-        btn("undo-2", "復原（Ctrl+Z）", undo, { disabled: !undoStack.length }),
-        btn("redo-2", "重做（Ctrl+Y）", redo, { disabled: !redoStack.length }),
-        btn("save", "儲存行程", () => save({ silent: false }), { disabled: !plan && !trip.messages.length }),
-        btn("files", "複製行程", duplicate, { disabled: !plan }),
-        btn(can("pdf") ? "printer" : "lock", can("pdf") ? "匯出 PDF／列印" : lockedReason(`「${FEATURE_LABELS.pdf}」`), exportPdf, { disabled: !plan, cls: can("pdf") ? "" : "locked" }),
-        btn(can("share") ? "share-2" : "lock", can("share") ? "分享行程" : lockedReason(`「${FEATURE_LABELS.share}」`), () => shareTrip(trip), { disabled: !plan, cls: can("share") ? "" : "locked" }),
-        btn("panel-left-close", cols.classList.contains("no-chat") ? "顯示 AI 助理" : "收合 AI 助理", () => toggleCol("no-chat"), { cls: "collapse-btn", pressed: String(cols.classList.contains("no-chat")) }),
-        btn("panel-right-close", cols.classList.contains("no-map") ? "顯示地圖" : "收合地圖", () => toggleCol("no-map"), { cls: "collapse-btn", pressed: String(cols.classList.contains("no-map")) }),
+      h("div", { class: "planner-toolbar", role: "toolbar", "aria-label": translateUi("行程工具") },
+        btn("undo-2", translateUi("復原（Ctrl+Z）"), undo, { disabled: !undoStack.length }),
+        btn("redo-2", translateUi("重做（Ctrl+Y）"), redo, { disabled: !redoStack.length }),
+        btn("save", translateUi("儲存行程"), () => save({ silent: false }), { disabled: !plan && !trip.messages.length }),
+        btn("files", translateUi("複製行程"), duplicate, { disabled: !plan }),
+        btn(can("pdf") ? "printer" : "lock", can("pdf") ? translateUi("匯出 PDF／列印") : lockedReason(`「${FEATURE_LABELS.pdf}」`), exportPdf, { disabled: !plan, cls: can("pdf") ? "" : "locked" }),
+        btn(can("share") ? "share-2" : "lock", can("share") ? translateUi("分享行程") : lockedReason(`「${FEATURE_LABELS.share}」`), () => shareTrip(trip), { disabled: !plan, cls: can("share") ? "" : "locked" }),
+        btn("panel-left-close", cols.classList.contains("no-chat") ? translateUi("顯示 AI 助理") : translateUi("收合 AI 助理"), () => toggleCol("no-chat"), { cls: "collapse-btn", pressed: String(cols.classList.contains("no-chat")) }),
+        btn("panel-right-close", cols.classList.contains("no-map") ? translateUi("顯示地圖") : translateUi("收合地圖"), () => toggleCol("no-map"), { cls: "collapse-btn", pressed: String(cols.classList.contains("no-map")) }),
       ),
     );
-    if (persisted) saveState.replaceChildren(icon("check"), "已自動儲存");
+    if (persisted) saveState.replaceChildren(icon("check"), translateUi("已自動儲存"));
     printTitle.replaceChildren(
       h("h1", { style: { fontSize: "1.5rem" } }, trip.name),
-      h("p", null, [plan ? `${plan.destination}・${plan.days.length} 天・${travelers} 人` : "", trip.startDate ? `・${shortDate(trip.startDate)} 出發` : "", estimate != null ? `・預估總花費 ${money(estimate)}（AI 估算，僅供參考）` : ""].join("")),
+      h("p", null, [plan ? translateUi("@0@・@1@ 天・@2@ 人", [plan.destination, plan.days.length, travelers]) : "", trip.startDate ? translateUi("・@0@ 出發", [shortDate(trip.startDate)]) : "", estimate != null ? translateUi("・預估總花費 @0@（AI 估算，僅供參考）", [money(estimate)]) : ""].join("")),
     );
     refreshIcons(summaryEl);
   }
@@ -340,11 +341,11 @@ export async function render(page, _params, query) {
         panels.itinerary,
         emptyState({
           iconName: "route",
-          title: "還沒有行程",
-          text: "在左側告訴 AI 想去哪裡、玩幾天、預算多少，就會產生每日行程與地圖。也可以先建立空白行程自己排。",
+          title: translateUi("還沒有行程"),
+          text: translateUi("在左側告訴 AI 想去哪裡、玩幾天、預算多少，就會產生每日行程與地圖。也可以先建立空白行程自己排。"),
           action: h("div", { style: { display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "center" } },
-            h("button", { class: "btn btn-primary", type: "button", onClick: () => { setMobileTab("chat"); chat.focus(); } }, icon("sparkles"), "和 AI 聊聊"),
-            h("button", { class: "btn", type: "button", onClick: createBlank }, icon("plus"), "建立空白行程"),
+            h("button", { class: "btn btn-primary", type: "button", onClick: () => { setMobileTab("chat"); chat.focus(); } }, icon("sparkles"), translateUi("和 AI 聊聊")),
+            h("button", { class: "btn", type: "button", onClick: createBlank }, icon("plus"), translateUi("建立空白行程")),
           ),
         }),
       );
@@ -375,9 +376,9 @@ export async function render(page, _params, query) {
 
   function renderTabs() {
     const tabs = [
-      { id: "itinerary", label: "每日行程", icon: "calendar-days" },
-      { id: "budget", label: "預算", icon: "wallet" },
-      { id: "checklist", label: "行李清單", icon: "luggage" },
+      { id: "itinerary", label: translateUi("每日行程"), icon: "calendar-days" },
+      { id: "budget", label: translateUi("預算"), icon: "wallet" },
+      { id: "checklist", label: translateUi("行李清單"), icon: "luggage" },
     ];
     let active = "itinerary";
     const draw = () => {
@@ -397,11 +398,11 @@ export async function render(page, _params, query) {
   }
   function renderMobileTabs() {
     const items = [
-      { id: "chat", label: "AI 助理", icon: "bot" },
-      { id: "itinerary", label: "每日行程", icon: "calendar-days" },
-      { id: "map", label: "旅遊地圖", icon: "map" },
+      { id: "chat", label: translateUi("AI 助理"), icon: "bot" },
+      { id: "itinerary", label: translateUi("每日行程"), icon: "calendar-days" },
+      { id: "map", label: translateUi("旅遊地圖"), icon: "map" },
     ];
-    mount(mobileTabs, h("div", { class: "tabs", role: "tablist", "aria-label": "切換區塊" }, items.map((t) => h("button", { class: "tab", type: "button", role: "tab", dataset: { tab: t.id }, onClick: () => setMobileTab(t.id) }, icon(t.icon), t.label))));
+    mount(mobileTabs, h("div", { class: "tabs", role: "tablist", "aria-label": translateUi("切換區塊") }, items.map((t) => h("button", { class: "tab", type: "button", role: "tab", dataset: { tab: t.id }, onClick: () => setMobileTab(t.id) }, icon(t.icon), t.label))));
     setMobileTab(mobileTab);
   }
 
@@ -413,7 +414,7 @@ export async function render(page, _params, query) {
 
   /* ---------------- 動作 ---------------- */
   async function rename() {
-    const name = await promptDialog({ title: "重新命名行程", label: "行程名稱", value: trip.name });
+    const name = await promptDialog({ title: translateUi("重新命名行程"), label: translateUi("行程名稱"), value: trip.name });
     if (!name) return;
     trip.name = name;
     trip.autoName = false;
@@ -421,22 +422,22 @@ export async function render(page, _params, query) {
     renderSummary();
   }
   function createBlank() {
-    const daysSel = h("select", { class: "select", id: "blank-days" }, Array.from({ length: 14 }, (_, i) => h("option", { value: i + 1, selected: i === 2 }, `${i + 1} 天`)));
-    const destSel = h("select", { class: "select", id: "blank-dest" }, h("option", { value: "" }, "自訂（之後再決定）"), dests.map((d) => h("option", { value: d.id }, d.name)));
+    const daysSel = h("select", { class: "select", id: "blank-days" }, Array.from({ length: 14 }, (_, i) => h("option", { value: i + 1, selected: i === 2 }, translateUi("@0@ 天", [i + 1]))));
+    const destSel = h("select", { class: "select", id: "blank-dest" }, h("option", { value: "" }, translateUi("自訂（之後再決定）")), dests.map((d) => h("option", { value: d.id }, translateUi(d.name))));
     openModal({
-      title: "建立空白行程",
-      body: [h("div", { class: "field" }, h("label", { for: "blank-dest" }, "目的地"), destSel), h("div", { class: "field" }, h("label", { for: "blank-days" }, "天數"), daysSel)],
+      title: translateUi("建立空白行程"),
+      body: [h("div", { class: "field" }, h("label", { for: "blank-dest" }, translateUi("目的地")), destSel), h("div", { class: "field" }, h("label", { for: "blank-days" }, translateUi("天數")), daysSel)],
       footer: (close) => [
-        h("button", { class: "btn", type: "button", onClick: close }, "取消"),
+        h("button", { class: "btn", type: "button", onClick: close }, translateUi("取消")),
         h("button", { class: "btn btn-primary", type: "button", onClick: () => {
           const d = byId.get(destSel.value);
           pushHistory();
-          trip.plan = emptyPlan({ destination: d?.name ?? "我的旅程", destinationId: d?.id ?? null, days: Number(daysSel.value), travelers: trip.travelers });
-          if (trip.autoName) trip.name = `${trip.plan.destination} ${trip.plan.days.length} 天行程`;
+          trip.plan = emptyPlan({ destination: d?.name ?? translateUi("我的旅程"), destinationId: d?.id ?? null, days: Number(daysSel.value), travelers: trip.travelers });
+          if (trip.autoName) trip.name = translateUi("@0@ @1@ 天行程", [trip.plan.destination, trip.plan.days.length]);
           save();
           renderAll();
           close();
-        } }, "建立"),
+        } }, translateUi("建立")),
       ],
     });
   }
@@ -444,13 +445,13 @@ export async function render(page, _params, query) {
     save();
     const copy = store.duplicateTrip(trip.id);
     if (copy) {
-      toast(`已複製為「${copy.name}」`);
+      toast(translateUi("已複製為「@0@」", [copy.name]));
       navigate(`/planner?trip=${copy.id}`);
     }
   }
   function exportPdf() {
     if (!allow("pdf")) return;
-    toast("在列印視窗中選擇「另存為 PDF」即可匯出", { type: "info" });
+    toast(translateUi("在列印視窗中選擇「另存為 PDF」即可匯出"), { type: "info" });
     setTimeout(() => window.print(), 300);
   }
 
@@ -469,7 +470,7 @@ export async function render(page, _params, query) {
   });
 
   /* ---------------- 初始化 ---------------- */
-  mount(chatHead, h("h2", null, icon("bot"), "AI 旅遊助理"), h("div", { style: { display: "flex", gap: "2px" } }, chat.headerTools(), h("button", { class: "icon-btn sm collapse-btn", type: "button", "aria-label": "收合 AI 助理", title: "收合", onClick: () => toggleCol("no-chat") }, icon("panel-left-close"))));
+  mount(chatHead, h("h2", null, icon("bot"), translateUi("AI 旅遊助理")), h("div", { style: { display: "flex", gap: "2px" } }, chat.headerTools(), h("button", { class: "icon-btn sm collapse-btn", type: "button", "aria-label": translateUi("收合 AI 助理"), title: translateUi("收合"), onClick: () => toggleCol("no-chat") }, icon("panel-left-close"))));
   renderTabs();
   renderMobileTabs();
   renderAll();

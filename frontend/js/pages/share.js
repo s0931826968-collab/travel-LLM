@@ -1,3 +1,4 @@
+import { translateUi } from "../core/i18n.js";
 import { api } from "../core/api.js";
 import { h, icon, mount } from "../core/dom.js";
 import { navigate } from "../core/router.js";
@@ -15,7 +16,7 @@ export async function render(page, { id, code }) {
   let data;
   try {
     if (id) {
-      state(h("div", { class: "state", role: "status" }, h("div", { class: "state-icon" }, icon("loader-circle", "spin")), h("h3", null, "正在載入分享的行程…")));
+      state(h("div", { class: "state", role: "status" }, h("div", { class: "state-icon" }, icon("loader-circle", "spin")), h("h3", null, translateUi("正在載入分享的行程…"))));
       data = await api.share(id);
     } else {
       const { decodeTrip } = await import("../lib/share.js");
@@ -25,8 +26,8 @@ export async function render(page, { id, code }) {
     // 連不上伺服器時連結可能是好的，讓使用者重試；其他情況代表連結本身有問題
     const temporary = id && err.status !== 404;
     state(errorState(temporary
-      ? { title: "暫時無法載入行程", message: err.message, onRetry: () => navigate(`/s/${id}`) }
-      : { title: "分享連結無效", message: "連結可能不完整或已經過期，請向分享者重新索取。" }));
+      ? { title: translateUi("暫時無法載入行程"), message: err.message, onRetry: () => navigate(`/s/${id}`) }
+      : { title: translateUi("分享連結無效"), message: translateUi("連結可能不完整或已經過期，請向分享者重新索取。") }));
     return;
   }
   const timelineEl = h("div");
@@ -35,8 +36,8 @@ export async function render(page, { id, code }) {
     page,
     h("div", { class: "container" },
       h("header", { class: "page-head page-head-row" },
-        h("div", null, h("span", { class: "eyebrow" }, icon("share-2"), "分享的行程"), h("h1", { style: { fontSize: "var(--fs-h2)" } }, data.name), h("p", null, `${data.plan.destination}・${data.plan.days.length} 天・${activityCount(data.plan)} 個地點${data.startDate ? `・${shortDate(data.startDate)} 出發` : ""}`)),
-        h("button", { class: "btn btn-accent", type: "button", onClick: copyToMine }, icon("plus"), "存到我的行程"),
+        h("div", null, h("span", { class: "eyebrow" }, icon("share-2"), translateUi("分享的行程")), h("h1", { style: { fontSize: "var(--fs-h2)" } }, data.name), h("p", null, translateUi("@0@・@1@ 天・@2@ 個地點@3@", [data.plan.destination, data.plan.days.length, activityCount(data.plan), data.startDate ? `・${shortDate(data.startDate)} 出發` : ""]))),
+        h("button", { class: "btn btn-accent", type: "button", onClick: copyToMine }, icon("plus"), translateUi("存到我的行程")),
       ),
       h("div", { class: "detail-layout share-layout" },
         timelineEl,
@@ -56,7 +57,7 @@ export async function render(page, { id, code }) {
 
   function copyToMine() {
     const trip = store.saveTrip(newTrip({ name: data.name, startDate: data.startDate ?? null, travelers: data.travelers ?? 2, plan: structuredClone(data.plan) }));
-    toast("已存到我的行程");
+    toast(translateUi("已存到我的行程"));
     navigate(`/planner?trip=${trip.id}`);
   }
 }

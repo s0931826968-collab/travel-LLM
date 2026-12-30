@@ -1,3 +1,4 @@
+import { translateUi } from "./i18n.js";
 /**
  * 後端預熱。Render 免費方案 15 分鐘沒有流量就會休眠，喚醒約需 1 分鐘；
  * 期間的請求可能得到 502，而且沒有 CORS 標頭，所以要先等 /api/health 正常才送出其他請求。
@@ -25,7 +26,7 @@ export function createWaker({ ping, awake = false, onSlow, onDone, now = Date.no
     }
     if (ok) lastOk = now();
     onDone?.(ok);
-    if (!ok) throw new Error("伺服器暫時無法連線，請稍後再試");
+    if (!ok) throw new Error(translateUi("伺服器暫時無法連線，請稍後再試"));
   }
 
   return {

@@ -53,11 +53,16 @@ export async function streamAnswer(
   signal?: AbortSignal,
   onUsage?: (usage: AiUsage) => void,
   trip?: TripContext,
+  language: "zh-TW" | "en" = "zh-TW",
 ): Promise<AnswerResult> {
   const start = Date.now();
   // 輸入上限：先保留系統提示、問題與檢索資料，剩下的空間給最近的對話，較舊的對話捨棄
   const userMessage = buildUserMessage(question, docs, trip);
-  const fixed = estimateTokens(SYSTEM_PROMPT) + estimateTokens(userMessage);
+  // Preserve all grounding/safety rules and original source names for links.
+  const systemPrompt = language === "en"
+    ? SYSTEM_PROMPT.replace("使用繁體中文回答。", "Respond in English. Preserve exact source names inside 【】 so database links remain valid.")
+    : SYSTEM_PROMPT;
+  const fixed = estimateTokens(systemPrompt) + estimateTokens(userMessage);
   const kept = trimHistory(history, config.aiMaxInputTokensChat - fixed);
   const inputEstimate = fixed + kept.reduce((n, t) => n + estimateTokens(t.content), 0);
   // Gemini 的角色名稱是 "user" / "model"
@@ -78,7 +83,7 @@ export async function streamAnswer(
         model: config.geminiModel,
         contents,
         config: {
-          systemInstruction: SYSTEM_PROMPT,
+          systemInstruction: systemPrompt,
           maxOutputTokens: config.aiMaxOutputTokensChat,
           thinkingConfig: { thinkingLevel: config.geminiThinkingLevel as ThinkingLevel },
           abortSignal: signal,
@@ -118,10 +123,10 @@ export async function streamAnswer(
   if (!text && (blockReason || stopReason === "SAFETY")) {
     // 被安全機制擋下（沒有產生任何文字）時，給使用者一句說明
     log.warn({ blockReason, stopReason }, "Gemini blocked the request");
-    append("抱歉，這個問題我無法回答，換個方式問問看吧。");
+    append(language === "en" ? "Sorry, I cannot answer that question. Try asking in a different way." : "抱歉，這個問題我無法回答，換個方式問問看吧。");
   } else if (stopReason === "MAX_TOKENS") {
     // 達到單次輸出上限（思考 token 也算在內，所以可能一個字都沒有）
-    append(text ? "\n\n（回答已達長度上限，可以請我「繼續」。）" : "這個問題太複雜，回答超過長度上限，請拆成幾個小問題再試一次。");
+    append(language === "en" ? (text ? "\n\n(Response length limit reached. Ask me to continue.)" : "The response exceeds the length limit. Try breaking your request into smaller questions.") : (text ? "\n\n（回答已達長度上限，可以請我「繼續」。）" : "這個問題太複雜，回答超過長度上限，請拆成幾個小問題再試一次。"));
   }
   return result;
 }

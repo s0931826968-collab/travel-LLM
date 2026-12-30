@@ -1,3 +1,4 @@
+import { translateUi } from "../core/i18n.js";
 import { h, icon } from "../core/dom.js";
 
 /** 空狀態 */
@@ -6,14 +7,14 @@ export function emptyState({ iconName = "compass", title, text = "", action = nu
 }
 
 /** 錯誤狀態（附重試按鈕） */
-export function errorState({ title = "載入失敗", message = "請檢查網路連線後再試一次。", onRetry }) {
+export function errorState({ title = translateUi("載入失敗"), message = translateUi("請檢查網路連線後再試一次。"), onRetry }) {
   return h(
     "div",
     { class: "state error", role: "alert" },
     h("div", { class: "state-icon" }, icon("alert-triangle")),
     h("h3", null, title),
     h("p", null, message),
-    onRetry ? h("button", { class: "btn", type: "button", onClick: onRetry }, icon("refresh-cw"), "重試") : null,
+    onRetry ? h("button", { class: "btn", type: "button", onClick: onRetry }, icon("refresh-cw"), translateUi("重試")) : null,
   );
 }
 
