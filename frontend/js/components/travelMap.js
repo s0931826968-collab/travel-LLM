@@ -244,7 +244,7 @@ export class TravelMap {
 
     for (const d of nearby) {
       if (!d.location) continue;
-      const m = L.marker([d.location.lat, d.location.lng], { icon: this.pin("•", "#64748b", "dest"), keyboard: true, title: d.name, zIndexOffset: -100 })
+      const m = L.marker([d.location.lat, d.location.lng], { icon: this.pin("•", "#64748b", "dest"), keyboard: true, title: translateUi(d.name), zIndexOffset: -100 })
         .bindPopup(() => h("div", { class: "map-popup map-add" },
           h("b", null, d.name),
           h("span", { class: "small" }, translateUi("@0@・@1@（資料庫景點）", [d.country, d.city])),
@@ -295,11 +295,11 @@ export class TravelMap {
       const hl = d.id === highlightId;
       const m = L.marker([d.location.lat, d.location.lng], {
         icon: this.pin(hl ? "★" : "•", hl ? "#c2410c" : "#0f766e", hl ? "" : "dest"),
-        title: d.name,
+        title: translateUi(d.name),
         zIndexOffset: hl ? 1000 : 0,
       })
         .bindPopup(
-          `<div class="map-popup"><b>${esc(d.name)}</b><span class="small">${esc(d.country)}・${esc(d.city)}</span>${d.bestSeason ? `<span class="small">最佳季節：${esc(d.bestSeason)}</span>` : ""}${hl ? "" : `<a href="#/destination/${encodeURIComponent(d.id)}">查看景點</a>`}</div>`,
+          `<div class="map-popup"><b>${esc(translateUi(d.name))}</b><span class="small">${esc(translateUi(d.country))}・${esc(translateUi(d.city))}</span>${d.bestSeason ? `<span class="small">${esc(translateUi("最佳季節：@0@", [translateUi(d.bestSeason)]))}</span>` : ""}${hl ? "" : `<a href="#/destination/${encodeURIComponent(d.id)}">${esc(translateUi("查看景點"))}</a>`}</div>`,
         )
         .addTo(this.layer);
       this.markers.set(d.id, m);

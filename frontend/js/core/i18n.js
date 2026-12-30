@@ -1,6 +1,7 @@
 // UI messages use the original Traditional Chinese text as keys. Missing English
 // entries fall back to the original text. Never translate IDs or user content.
 import { english } from "../locales/en.js";
+import { catalogEnglish } from "../locales/catalog-en.js";
 
 export const LANGUAGE_KEY = "travel.locale";
 export const LANGUAGES = ["zh-TW", "en"];
@@ -21,7 +22,9 @@ export const locale = readLocale();
 
 export function translateMessage(language, message, args = []) {
   if (typeof message !== "string") return message;
-  const pattern = language === "en" && Object.hasOwn(english, message) ? english[message] : message;
+  const pattern = language === "en"
+    ? (Object.hasOwn(english, message) ? english[message] : Object.hasOwn(catalogEnglish, message) ? catalogEnglish[message] : message)
+    : message;
   return pattern.replace(/@(\d+)@/g, (match, i) => Number(i) < args.length ? String(args[Number(i)]) : match);
 }
 

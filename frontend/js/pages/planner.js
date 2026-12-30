@@ -16,6 +16,7 @@ import { WeatherWidget } from "../components/weather.js";
 import { FEATURE_LABELS, allow } from "../components/featureGate.js";
 import { can, lockedReason, onAccess } from "../core/access.js";
 import { addDays, haversineKm, money, shortDate, toISODate } from "../lib/format.js";
+import { displayDestination, displayTripTitle, generatedTripTitle } from "../lib/tripTitle.js";
 import { activityCount, activityFromDestination, allActivities, emptyPlan, newActivity, projectTrip } from "../lib/trip.js";
 
 const MAX_HISTORY = 50;
@@ -173,7 +174,7 @@ export async function render(page, _params, query) {
       store
         .get()
         .trips.filter((t) => t.id !== trip.id && t.messages?.length)
-        .map((t) => ({ title: t.name, href: `#/planner?trip=${t.id}`, count: t.messages.length })),
+        .map((t) => ({ title: displayTripTitle(t, byId.get(t.plan?.destinationId)), href: `#/planner?trip=${t.id}`, count: t.messages.length })),
     onPlan,
   });
 
@@ -213,14 +214,14 @@ export async function render(page, _params, query) {
       next = merged;
     }
     trip.plan = next;
-    if (trip.autoName) trip.name = translateUi("@0@ @1@ 天行程", [next.destination, next.days.length]);
+    if (trip.autoName) trip.name = generatedTripTitle(next, byId.get(next.destinationId));
     if (!trip.startDate && body.startDate) trip.startDate = body.startDate;
     save();
     renderAll();
     setMobileTab("itinerary");
     geocodeMissing();
     const n = activityCount(next);
-    const verb = dayRegen ? translateUi("重新規劃了 Day @0@", [dayRegen]) : hasPlan ? translateUi("更新了行程") : translateUi("規劃好【@0@】@1@ 天行程", [next.destination, next.days.length]);
+    const verb = dayRegen ? translateUi("重新規劃了 Day @0@", [dayRegen]) : hasPlan ? translateUi("更新了行程") : translateUi("規劃好【@0@】@1@ 天行程", [displayDestination(next, byId.get(next.destinationId)), next.days.length]);
     return {
       content: translateUi("已經@0@，共 @1@ 個地點。\n\n@2@\n\n可以在「每日行程」拖曳調整順序、編輯細節，或點下方的快捷按鈕請我修改。費用與交通時間是 AI 估算，出發前請再確認。", [verb, n, next.summary || ""]),
       sources: res.sources,
@@ -303,10 +304,10 @@ export async function render(page, _params, query) {
       summaryEl,
       h("div", { class: "title" },
         h("div", { style: { display: "flex", alignItems: "center", gap: "6px" } },
-          h("h1", null, trip.name),
+          h("h1", null, displayTripTitle(trip, destOf())),
           h("button", { class: "icon-btn sm", type: "button", "aria-label": translateUi("重新命名行程"), title: translateUi("重新命名"), onClick: rename }, icon("pencil")),
         ),
-        h("span", { class: "xs muted" }, plan ? translateUi("目的地：@0@", [plan.destination]) : translateUi("還沒有行程，先和 AI 聊聊想去哪裡吧"), " ", saveState),
+        h("span", { class: "xs muted" }, plan ? translateUi("目的地：@0@", [displayDestination(plan, destOf())]) : translateUi("還沒有行程，先和 AI 聊聊想去哪裡吧"), " ", saveState),
       ),
       h("div", { class: "summary-stats" },
         h("div", null, icon("calendar"), dateInput, end ? h("span", { class: "muted" }, `～ ${shortDate(end)}`) : null),
@@ -314,7 +315,7 @@ export async function render(page, _params, query) {
         h("div", null, icon("users"), peopleSelect),
         h("div", { title: translateUi("預估總花費：行程地點的 AI 估算 × 人數，加上已記錄的機票、住宿等支出。詳見「預算」分頁") }, icon("wallet"), h("b", null, estimate != null ? money(estimate) : "—"), h("span", { class: "src ai" }, translateUi("估算"))),
         h("div", null, icon("map-pin"), h("b", null, translateUi("@0@ 個地點", [plan ? activityCount(plan) : 0]))),
-        loc ? h("button", { class: "btn btn-sm btn-ghost", type: "button", onClick: () => openModal({ title: translateUi("@0@ 天氣", [plan.destination]), body: WeatherWidget({ lat: loc.lat, lng: loc.lng, startDate: trip.startDate, days: plan.days.length }) }) }, icon("cloud-sun"), translateUi("天氣")) : null,
+        loc ? h("button", { class: "btn btn-sm btn-ghost", type: "button", onClick: () => openModal({ title: translateUi("@0@ 天氣", [displayDestination(plan, destOf())]), body: WeatherWidget({ lat: loc.lat, lng: loc.lng, startDate: trip.startDate, days: plan.days.length }) }) }, icon("cloud-sun"), translateUi("天氣")) : null,
       ),
       h("div", { class: "planner-toolbar", role: "toolbar", "aria-label": translateUi("行程工具") },
         btn("undo-2", translateUi("復原（Ctrl+Z）"), undo, { disabled: !undoStack.length }),
@@ -329,8 +330,8 @@ export async function render(page, _params, query) {
     );
     if (persisted) saveState.replaceChildren(icon("check"), translateUi("已自動儲存"));
     printTitle.replaceChildren(
-      h("h1", { style: { fontSize: "1.5rem" } }, trip.name),
-      h("p", null, [plan ? translateUi("@0@・@1@ 天・@2@ 人", [plan.destination, plan.days.length, travelers]) : "", trip.startDate ? translateUi("・@0@ 出發", [shortDate(trip.startDate)]) : "", estimate != null ? translateUi("・預估總花費 @0@（AI 估算，僅供參考）", [money(estimate)]) : ""].join("")),
+      h("h1", { style: { fontSize: "1.5rem" } }, displayTripTitle(trip, destOf())),
+      h("p", null, [plan ? translateUi("@0@・@1@ 天・@2@ 人", [displayDestination(plan, destOf()), plan.days.length, travelers]) : "", trip.startDate ? translateUi("・@0@ 出發", [shortDate(trip.startDate)]) : "", estimate != null ? translateUi("・預估總花費 @0@（AI 估算，僅供參考）", [money(estimate)]) : ""].join("")),
     );
     refreshIcons(summaryEl);
   }
@@ -414,8 +415,8 @@ export async function render(page, _params, query) {
 
   /* ---------------- 動作 ---------------- */
   async function rename() {
-    const name = await promptDialog({ title: translateUi("重新命名行程"), label: translateUi("行程名稱"), value: trip.name });
-    if (!name) return;
+    const name = await promptDialog({ title: translateUi("重新命名行程"), label: translateUi("行程名稱"), value: displayTripTitle(trip, destOf()) });
+    if (!name || name === displayTripTitle(trip, destOf())) return;
     trip.name = name;
     trip.autoName = false;
     save();
@@ -433,7 +434,7 @@ export async function render(page, _params, query) {
           const d = byId.get(destSel.value);
           pushHistory();
           trip.plan = emptyPlan({ destination: d?.name ?? translateUi("我的旅程"), destinationId: d?.id ?? null, days: Number(daysSel.value), travelers: trip.travelers });
-          if (trip.autoName) trip.name = translateUi("@0@ @1@ 天行程", [trip.plan.destination, trip.plan.days.length]);
+          if (trip.autoName) trip.name = generatedTripTitle(trip.plan, destOf());
           save();
           renderAll();
           close();

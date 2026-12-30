@@ -1,4 +1,4 @@
-import { translateUi } from "../core/i18n.js";
+import { englishLabel, translateUi } from "../core/i18n.js";
 import { h, icon, mount, refreshIcons } from "../core/dom.js";
 import { createActivityPhotos } from "./activityPhoto.js";
 import { openModal } from "../core/modal.js";
@@ -256,7 +256,7 @@ export function Timeline(container, o) {
     const destList = h("div", { style: { display: "grid", gap: "6px", maxHeight: "40vh", overflow: "auto" } });
     const renderDests = () => {
       const q = destSearch.value.trim().toLowerCase();
-      const items = sorted.filter((d) => !q || `${d.name}${d.city}${d.country}${(d.tags ?? []).join("")}`.toLowerCase().includes(q));
+      const items = sorted.filter((d) => !q || [d.name, d.city, d.country, ...(d.tags ?? [])].flatMap((v) => [v, englishLabel(v)]).join(" ").toLowerCase().includes(q));
       destList.replaceChildren(
         ...(items.length
           ? items.map((d) =>

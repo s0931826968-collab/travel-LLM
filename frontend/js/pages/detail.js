@@ -111,7 +111,7 @@ export async function render(page, { id }) {
         h("section", { class: "detail-section", id: "sec-info" },
           h("h2", null, icon("info"), translateUi("實用資訊")),
           h("div", { class: "facts-grid" },
-            fact("sun", translateUi("最佳旅遊季節"), d.bestSeason),
+            fact("sun", translateUi("最佳旅遊季節"), translateUi(d.bestSeason)),
             fact("calendar", translateUi("建議停留時間"), d.days ? daysRange(d.days) : null),
             fact("wallet", translateUi("預算等級"), d.budget ? labelOf(BUDGET_LEVELS, d.budget) : null),
             fact("users", translateUi("適合族群"), d.audiences?.length ? d.audiences.map((a) => labelOf(AUDIENCES, a)).join("、") : null),
