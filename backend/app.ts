@@ -1,3 +1,4 @@
+import { allowsTravel, travelOnlyMessage } from "./travelGuard.js";
 /** Express 應用程式：中介軟體與 API 路由（啟動在 server.ts）。API 規格見 backend/openapi.ts、/api/openapi.json */
 import { randomUUID } from "node:crypto";
 import { ApiError } from "@google/genai";
@@ -251,12 +252,21 @@ app.post("/api/plan", aiLimiter, optionalUser, async (req, res) => {
     res.status(400).json({ error: "找不到要重新規劃的那一天" });
     return;
   }
+  const prompts = [body.request, body.instruction].filter((v): v is string => Boolean(v?.trim()));
+  if (!prompts.length || !prompts.every((prompt) => allowsTravel(prompt, Boolean(body.currentPlan)))) {
+    res.status(422).json({ code: "travel_only", error: travelOnlyMessage(body.language) });
+    return;
+  }
   await runAi("plan", req, res, async (run) => {
     try {
       const query = [body.currentPlan?.destination, body.request, body.instruction].filter(Boolean).join(" ");
       const [{ docs }, all] = await Promise.all([retrieve(query), allDestinations()]);
       const known = new Map(all.map((d) => [d.id, d]));
       const result = await generatePlan(body, docs, known, AbortSignal.any([AbortSignal.timeout(90_000), aiDrain.signal]), (usage) => (run.usage = usage));
+      if (result.refused) {
+        res.status(422).json({ code: "travel_only", error: result.text });
+        return;
+      }
       count("aiOk");
       res.json({
         plan: result.plan,
@@ -285,7 +295,12 @@ app.post("/api/chat", aiLimiter, optionalUser, async (req, res) => {
     res.status(400).json({ error: "資料格式錯誤", issues: parsed.error.issues.slice(0, 5) });
     return;
   }
-  const { message, history, trip, language } = parsed.data;
+  const { message, trip, language } = parsed.data;
+  const history = parsed.data.history.filter((turn) => turn.role === "assistant" || allowsTravel(turn.content, true));
+  if (!allowsTravel(message, Boolean(trip) || history.some((turn) => turn.role === "user" && allowsTravel(turn.content)))) {
+    res.status(422).json({ code: "travel_only", error: travelOnlyMessage(language) });
+    return;
+  }
   // 排隊等待期間使用者就可能離開，所以在取得名額之前就開始監聽
   const clientGone = new AbortController();
   res.on("close", () => clientGone.abort());

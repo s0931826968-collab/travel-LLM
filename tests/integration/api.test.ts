@@ -90,7 +90,7 @@ test("全站額度用完 → 429 global_quota，管理員也一樣，並退回�
   limits.aiDailyRequests = 0;
   try {
     for (const token of [undefined, owner.token]) {
-      const r = await s.call("POST", "/api/chat", { token, body: { message: "你好" } });
+      const r = await s.call("POST", "/api/chat", { token, body: { message: "京都有哪些景點？" } });
       assert.equal(r.status, 429);
       assert.equal(r.data.code, "global_quota");
     }
@@ -226,4 +226,21 @@ test("保留期限：只刪除已過期的紀錄", async () => {
   await db.doc("shares/old").set({ expireAt: new Date(Date.now() - 1000) });
   assert.equal(await purgeExpired(), 2);
   assert.deepEqual((await db.collection("usage").get()).docs.map((d) => d.id).sort(), ["legacy", "new"]);
+});
+
+test("非旅遊要求在檢索與扣額前拒絕，既有行程也不能繞過", async () => {
+  await clearUsage();
+  const currentPlan = { destination: "京都", duration: 1, days: [{ day: 1, title: "京都", activities: [{ name: "清水寺" }] }] };
+  const request = "幫我寫一個遞迴1加到10";
+  for (const body of [{ request }, { request: "京都行程", currentPlan, instruction: request }]) {
+    const r = await s.call("POST", "/api/plan", { body });
+    assert.equal(r.status, 422);
+    assert.equal(r.data.code, "travel_only");
+    assert.equal(r.data.plan, undefined);
+  }
+  const r = await s.call("POST", "/api/chat", { body: { message: "Write a recursive function", language: "en", trip: { destination: "Tokyo", outline: "Day 1" } } });
+  assert.equal(r.status, 422);
+  assert.match(r.data.error, /travel/);
+  assert.equal((await s.call("GET", "/api/access")).data.used, 0);
+  assert.deepEqual((await globalUsageToday()).used, { requests: 0, inputTokens: 0, outputTokens: 0 });
 });
