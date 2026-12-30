@@ -38,13 +38,13 @@ export async function render(page) {
       [translateUi("洲別・區域"), (d) => { const p = placeOf(d.country); return p.continent ? `${translateUi(p.continent.label)}・${translateUi(p.region.label)}` : "—"; }],
       [translateUi("國家・城市"), (d) => `${translateUi(d.country)}・${translateUi(d.city)}`],
       [translateUi("最佳季節"), (d) => translateUi(d.bestSeason) || "—"],
-      [translateUi("適合月份"), (d) => (d.months?.length ? translateUi("@0@ 月", [[...d.months].sort((a, b) => a - b).join("、")]) : "—")],
+      [translateUi("適合月份"), (d) => (d.months?.length ? translateUi("@0@ 月", [[...d.months].sort((a, b) => a - b).join(locale === "en" ? ", " : "、")]) : "—")],
       [translateUi("建議天數"), (d) => daysRange(d.days) ?? "—"],
       [translateUi("預算等級"), (d) => (d.budget ? labelOf(BUDGET_LEVELS, d.budget) : "—")],
-      [translateUi("旅遊主題"), (d) => (d.categories ?? []).map((c) => labelOf(CATEGORIES, c)).join("、") || "—"],
-      [translateUi("適合族群"), (d) => (d.audiences ?? []).map((a) => labelOf(AUDIENCES, a)).join("、") || "—"],
+      [translateUi("旅遊主題"), (d) => (d.categories ?? []).map((c) => labelOf(CATEGORIES, c)).join(locale === "en" ? ", " : "、") || "—"],
+      [translateUi("適合族群"), (d) => (d.audiences ?? []).map((a) => labelOf(AUDIENCES, a)).join(locale === "en" ? ", " : "、") || "—"],
       [translateUi("特色標籤"), (d) => (d.tags ?? []).map((tag) => translateUi(tag)).join(locale === "en" ? ", " : "、") || "—"],
-      [translateUi("必吃美食"), (d) => (d.foods ?? []).join("、") || translateUi("資料庫無資料")],
+      [translateUi("必吃美食"), (d) => (d.foods ?? []).map((food) => translateUi(food)).join(locale === "en" ? ", " : "、") || translateUi("資料庫無資料")],
     ];
     mount(
       body,
@@ -54,8 +54,8 @@ export async function render(page) {
           h("caption", { class: "sr-only" }, translateUi("目的地比較表")),
           h("thead", null, h("tr", null, h("th", { scope: "col" }, h("span", { class: "sr-only" }, translateUi("項目"))), items.map((d) =>
             h("th", { scope: "col" },
-              h("div", { class: "c-img" }, img({ src: d.image?.url, alt: translateUi("@0@ 的照片", [d.name]), fallbackText: d.name })),
-              h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" } }, h("a", { href: `#/destination/${encodeURIComponent(d.id)}`, style: { fontSize: "1.0625rem", fontWeight: 700 } }, translateUi(d.name)), h("button", { class: "icon-btn sm", type: "button", "aria-label": translateUi("移除 @0@", [d.name]), onClick: () => store.toggleCompare(d.id) }, icon("x"))),
+              h("div", { class: "c-img" }, img({ src: d.image?.url, alt: translateUi("@0@ 的照片", [translateUi(d.name)]), fallbackText: translateUi(d.name) })),
+              h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" } }, h("a", { href: `#/destination/${encodeURIComponent(d.id)}`, style: { fontSize: "1.0625rem", fontWeight: 700 } }, translateUi(d.name)), h("button", { class: "icon-btn sm", type: "button", "aria-label": translateUi("移除 @0@", [translateUi(d.name)]), onClick: () => store.toggleCompare(d.id) }, icon("x"))),
             ),
           ))),
           h("tbody", null,

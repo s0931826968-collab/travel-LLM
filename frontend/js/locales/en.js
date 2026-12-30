@@ -1,5 +1,7 @@
 // English locale: UI text and stable display labels only.
 export const english = Object.freeze({
+  "維基百科原文": "Original Wikipedia article",
+  "部分景點資料尚無英文翻譯，已保留原文。": "Some destination information is not yet available in English. Original text is shown.",
   "@0@（副本）": "@0@ (copy)",
   "未命名行程": "Untitled trip",
   "主題符合你想要的「@0@」": "Matches your preferred travel themes: @0@",

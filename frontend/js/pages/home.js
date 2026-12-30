@@ -264,7 +264,7 @@ export async function render(page) {
           h("div", { class: "mag-body" },
             h("span", { class: "tag", style: { justifySelf: "start" } }, translateUi("最佳季節：@0@", [translateUi(feature.bestSeason)])),
             h("h3", null, translateUi(feature.name)),
-            h("p", null, feature.description),
+            h("p", null, translateUi(feature.description)),
             h("span", { class: "small", style: { color: "rgba(255,255,255,.85)" } }, [feature.days ? translateUi("建議 @0@", [daysRange(feature.days)]) : "", feature.image ? translateUi("照片 © @0@（@1@）", [feature.image.credit.slice(0, 40), feature.image.license]) : ""].filter(Boolean).join("｜")),
           ),
         ),
